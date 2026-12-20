@@ -1,8 +1,8 @@
 window.CRYSTARIUM_I18N = {
   en: {
-    "meta.title": "Crystarium — Compose plugins by dependency",
+    "meta.title": "Crystarium — Context Paradigm in MoonBit",
     "meta.description":
-      "Crystarium is a MoonBit plugin framework that implements the Context Paradigm. Reversible effects, typed services, and reactive dependencies let plugins start and stop.",
+      "Crystarium is a MoonBit plugin framework. Reversible effects, typed services, and reactive dependencies let plugins start and stop.",
 
     "a11y.skip": "Skip to content",
     "a11y.menu": "Toggle navigation",
@@ -22,12 +22,13 @@ window.CRYSTARIUM_I18N = {
     "nav.github": "GitHub",
 
     "hero.eyebrow": "MoonBit plugin framework",
-    "hero.title": 'Compose plugins <br><span class="accent">by dependency.</span>',
+    "hero.title":
+      'Context Paradigm <br><span class="accent">in MoonBit</span>',
     "hero.lead":
-      "Crystarium is a MoonBit plugin framework that implements the Context Paradigm. Plugins wait for the typed services they need, restart when a provider changes, and wait for async work and cleanup to finish before they stop.",
+      "Crystarium is a MoonBit plugin framework. Plugins wait for the typed services they need, restart when a provider changes, and wait for async work and cleanup to finish before they stop.",
     "hero.ctaStart": "Get started",
     "hero.ctaGitHub": "View on GitHub",
-    "hero.facetsLabel": "Three colors, three ideas",
+    "hero.facetsLabel": "Three features of the Context Paradigm",
     "hero.facet1": "Reversible effects",
     "hero.facet2": "Reactive dependencies",
     "hero.facet3": "Composition through contexts",
@@ -51,9 +52,9 @@ window.CRYSTARIUM_I18N = {
     "spec.status.label": "STATUS",
     "spec.status.value": "Experimental",
 
-    "features.title": "Three ideas. One runtime.",
+    "features.title": "Three features",
     "features.lead":
-      "A small core coordinates plugin lifetimes through three ideas: reversible effects, reactive dependencies, and composition through contexts.",
+      "A small core manages plugin lifetimes through three features of the Context Paradigm: reversible effects, reactive dependencies, and composition through contexts.",
 
     "features.pillar1.title": "Reversible effects",
     "features.pillar1.lead":
@@ -91,7 +92,7 @@ window.CRYSTARIUM_I18N = {
     "features.pillar3.item3.desc":
       "Inspect plugin state, selected providers, errors, and configuration results while the application runs.",
 
-    "how.title": "Three pieces, composed.",
+    "how.title": "How plugins work",
     "how.lead":
       "A plugin defines its contract with keys, declares what it provides and requires, and leaves the rest to the runtime. Crystarium starts plugins as their services become available and recomposes them when they change.",
     "how.step1.title": "Define the contract",
@@ -104,7 +105,7 @@ window.CRYSTARIUM_I18N = {
     "how.step3.desc":
       "install, update, replace, and remove return an Operation. The runtime waits for required services and orders every stop by dependency.",
 
-    "start.title": "Run the clock example.",
+    "start.title": "Clock example",
     "start.lead":
       "Clone the repository, fetch dependencies, and run the example on JavaScript or WebAssembly. Both targets print the same two lines.",
     "start.requirements":
@@ -115,9 +116,9 @@ window.CRYSTARIUM_I18N = {
     "start.tabsAria": "Run target tabs",
     "start.guideLink": "Read the full setup guide",
 
-    "resources.title": "Read, run, and inspect.",
+    "resources.title": "Documentation and examples",
     "resources.lead":
-      "From the overview and examples to tests and the Wasm plugin PoC.",
+      "Links to the README, examples, the Wasm plugin PoC for other languages, and the repository.",
 
     "resources.readmeEn.title": "README",
     "resources.readmeEn.desc":
@@ -128,7 +129,7 @@ window.CRYSTARIUM_I18N = {
 
     "resources.clock.title": "Clock service",
     "resources.clock.desc":
-      "A plugin that provides a time value and another that waits for it.",
+      "A plugin that provides the time and a plugin that waits for it and displays it.",
 
     "resources.reload.title": "Revision updates",
     "resources.reload.desc":
@@ -147,7 +148,7 @@ window.CRYSTARIUM_I18N = {
       "Crystarium is under active development. Features and documentation may be incomplete, and API stability, security, and continued maintenance are not guaranteed.",
     "status.link": "Read the full notice in the README",
 
-    "footer.tagline": "A MoonBit plugin framework implementing the Context Paradigm.",
+    "footer.tagline": "Context Paradigm in MoonBit.",
     "footer.explore": "Explore",
     "footer.project": "Project",
     "footer.features": "Features",
@@ -158,7 +159,7 @@ window.CRYSTARIUM_I18N = {
     "footer.readme": "README",
     "footer.license": "MIT License",
     "footer.rights": "© 2026 ktmage · MIT License",
-    "footer.built": "A MoonBit project. Hosted on GitHub Pages."
+    "footer.built": "Built with MoonBit. Hosted on GitHub Pages."
   },
 
   ja: {
