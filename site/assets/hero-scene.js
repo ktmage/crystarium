@@ -9,17 +9,18 @@
   if (!context) return;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  const SPACING = 1.7;
-  const ROW_SPACING = (SPACING * Math.sqrt(3)) / 2;
-  const APEX_HEIGHT = 0.75;
-  const CAMERA_HEIGHT = 4;
-  const Z_NEAR = 2.5;
-  const Z_FAR = 62;
+  const FILL = 0.6;
+  const viewForward = [
+    1 / Math.sqrt(3),
+    1 / Math.sqrt(3),
+    1 / Math.sqrt(3)
+  ];
+  const viewUpHint = [0, 1, 0];
 
   let width = 0;
   let height = 0;
   let dpr = 1;
+  let scale = 1;
   let elapsed = 0;
   let previousFrame = 0;
   let animationFrame = 0;
@@ -29,16 +30,151 @@
   let resizeObserver = null;
   let intersectionObserver = null;
 
-  function project(x, y, z, cameraX, cameraY, yawCos, yawSin, focal, centerX) {
-    const rotatedX = x * yawCos - z * yawSin;
-    const rotatedZ = x * yawSin + z * yawCos;
-    if (rotatedZ <= 0.2) return null;
+  function dot(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+
+  function cross(a, b) {
     return [
-      centerX + (rotatedX - cameraX) * (focal / rotatedZ),
-      (cameraY - y) * (focal / rotatedZ),
-      rotatedZ
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
     ];
   }
+
+  function normalize(vector) {
+    const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
+    return [vector[0] / length, vector[1] / length, vector[2] / length];
+  }
+
+  const viewUp = normalize(
+    viewUpHint.map(function (value, index) {
+      return value - viewForward[index] * dot(viewUpHint, viewForward);
+    })
+  );
+  const viewRight = normalize(cross(viewUp, viewForward));
+
+  // Build a finite diamond-cubic lattice. Its tetrahedral bonds are the same
+  // structural motif as the Flat Tetra mark.
+  const CELL_RADIUS = 2;
+  const fccBasis = [
+    [0, 0, 0],
+    [0, 0.5, 0.5],
+    [0.5, 0, 0.5],
+    [0.5, 0.5, 0]
+  ];
+  const bondOffsets = [
+    [0.25, 0.25, 0.25],
+    [0.25, -0.25, -0.25],
+    [-0.25, 0.25, -0.25],
+    [-0.25, -0.25, 0.25]
+  ];
+  const nodes = new Map();
+  const aSites = [];
+
+  function pointKey(x, y, z) {
+    return (
+      Math.round(x * 1000) +
+      "," +
+      Math.round(y * 1000) +
+      "," +
+      Math.round(z * 1000)
+    );
+  }
+
+  function addNode(x, y, z) {
+    const key = pointKey(x, y, z);
+    if (!nodes.has(key)) {
+      nodes.set(key, { x: x, y: y, z: z });
+    }
+  }
+
+  for (let i = -CELL_RADIUS; i <= CELL_RADIUS; i += 1) {
+    for (let j = -CELL_RADIUS; j <= CELL_RADIUS; j += 1) {
+      for (let k = -CELL_RADIUS; k <= CELL_RADIUS; k += 1) {
+        for (let b = 0; b < fccBasis.length; b += 1) {
+          const basis = fccBasis[b];
+          const ax = i + basis[0];
+          const ay = j + basis[1];
+          const az = k + basis[2];
+          aSites.push([ax, ay, az]);
+          addNode(ax, ay, az);
+          addNode(ax + 0.25, ay + 0.25, az + 0.25);
+        }
+      }
+    }
+  }
+
+  const edgePairs = [];
+  for (let a = 0; a < aSites.length; a += 1) {
+    const site = aSites[a];
+    const fromKey = pointKey(site[0], site[1], site[2]);
+    const from = nodes.get(fromKey);
+    for (let b = 0; b < bondOffsets.length; b += 1) {
+      const offset = bondOffsets[b];
+      const toKey = pointKey(
+        site[0] + offset[0],
+        site[1] + offset[1],
+        site[2] + offset[2]
+      );
+      const to = nodes.get(toKey);
+      if (to) edgePairs.push([from, to]);
+    }
+  }
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  nodes.forEach(function (node) {
+    minX = Math.min(minX, node.x);
+    maxX = Math.max(maxX, node.x);
+    minY = Math.min(minY, node.y);
+    maxY = Math.max(maxY, node.y);
+    minZ = Math.min(minZ, node.z);
+    maxZ = Math.max(maxZ, node.z);
+  });
+  const center = [
+    (minX + maxX) / 2,
+    (minY + maxY) / 2,
+    (minZ + maxZ) / 2
+  ];
+
+  let projectedMaxX = 0;
+  let projectedMaxY = 0;
+  let depthMin = Infinity;
+  let depthMax = -Infinity;
+
+  nodes.forEach(function (node) {
+    node.x -= center[0];
+    node.y -= center[1];
+    node.z -= center[2];
+    const position = [node.x, node.y, node.z];
+    node.px = dot(position, viewRight);
+    node.py = dot(position, viewUp);
+    node.pz = dot(position, viewForward);
+    projectedMaxX = Math.max(projectedMaxX, Math.abs(node.px));
+    projectedMaxY = Math.max(projectedMaxY, Math.abs(node.py));
+    depthMin = Math.min(depthMin, node.pz);
+    depthMax = Math.max(depthMax, node.pz);
+  });
+
+  const depthSpan = depthMax - depthMin || 1;
+  const edges = edgePairs
+    .map(function (edge) {
+      const depth = (edge[0].pz + edge[1].pz) / 2;
+      const depthRatio = (depth - depthMin) / depthSpan;
+      return {
+        a: edge[0],
+        b: edge[1],
+        alpha: 0.1 + depthRatio * 0.13
+      };
+    })
+    .sort(function (a, b) {
+      return a.b.pz + a.a.pz - (b.a.pz + b.b.pz);
+    });
 
   function resize() {
     const rect = hero.getBoundingClientRect();
@@ -52,164 +188,42 @@
     context.lineJoin = "round";
     context.lineCap = "round";
 
+    // Cover the whole hero, including the tall mobile layout, with a parallel
+    // (orthographic) view of the lattice.
+    scale = Math.max(
+      (width * FILL) / projectedMaxX,
+      (height * FILL) / projectedMaxY
+    );
+
     if (reduced) draw(0);
   }
 
-  function baseRowAlpha(z) {
-    const depth = Math.max(0, Math.min(1, (z - Z_NEAR) / (Z_FAR - Z_NEAR)));
-    return 0.055 + (1 - depth) * 0.085;
-  }
-
   function draw(time) {
-    const focal = height * 1.15;
-    const centerX = width * 0.5;
-    const cameraX = Math.sin(time * 0.18) * 2.4;
-    const cameraY = CAMERA_HEIGHT + Math.sin(time * 0.12) * 0.16;
-    const yaw = Math.sin(time * 0.08) * 0.06;
-    const yawCos = Math.cos(yaw);
-    const yawSin = Math.sin(yaw);
-    const jMin = Math.ceil(Z_NEAR / ROW_SPACING);
-    const jMax = Math.ceil(Z_FAR / ROW_SPACING);
+    const angle = reduced ? 0 : Math.sin(time * 0.12) * 0.08;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const centerX = width / 2;
+    const centerY = height / 2;
 
     context.clearRect(0, 0, width, height);
 
-    for (let j = jMax; j >= jMin; j -= 1) {
-      const z = j * ROW_SPACING;
-      if (z < Z_NEAR || z > Z_FAR) continue;
-
-      const visibleHalf = ((width * 0.5) * z) / focal;
-      const rotationMargin = Math.abs(z * yawSin) + SPACING * 2 + 6;
-      const xMin = cameraX - visibleHalf - rotationMargin;
-      const xMax = cameraX + visibleHalf + rotationMargin;
-      const iMin = Math.floor((xMin - (j * SPACING) / 2) / SPACING) - 1;
-      const iMax = Math.ceil((xMax - (j * SPACING) / 2) / SPACING) + 1;
-      const alpha = baseRowAlpha(z);
-
-      // Edges on the base plane.
-      context.strokeStyle = "rgba(255, 255, 255, " + alpha.toFixed(3) + ")";
-      context.lineWidth = 0.6;
+    for (let i = 0; i < edges.length; i += 1) {
+      const edge = edges[i];
+      const ax = edge.a.px * scale;
+      const ay = edge.a.py * scale;
+      const bx = edge.b.px * scale;
+      const by = edge.b.py * scale;
+      const x1 = centerX + ax * cos - ay * sin;
+      const y1 = centerY - (ax * sin + ay * cos);
+      const x2 = centerX + bx * cos - by * sin;
+      const y2 = centerY - (bx * sin + by * cos);
+      context.strokeStyle =
+        "rgba(255, 255, 255, " + edge.alpha.toFixed(3) + ")";
+      context.lineWidth = 0.65;
       context.beginPath();
-
-      for (let i = iMin; i <= iMax; i += 1) {
-        const x = i * SPACING + (j * SPACING) / 2;
-        const current = project(
-          x,
-          0,
-          z,
-          cameraX,
-          cameraY,
-          yawCos,
-          yawSin,
-          focal,
-          centerX
-        );
-        if (!current) continue;
-
-        const neighbors = [
-          [i + 1, j],
-          [i, j + 1],
-          [i + 1, j - 1]
-        ];
-        for (let n = 0; n < neighbors.length; n += 1) {
-          const ni = neighbors[n][0];
-          const nj = neighbors[n][1];
-          if (nj < jMin || nj > jMax) continue;
-          const nz = nj * ROW_SPACING;
-          if (nz < Z_NEAR || nz > Z_FAR) continue;
-          const nx = ni * SPACING + (nj * SPACING) / 2;
-          const neighbor = project(
-            nx,
-            0,
-            nz,
-            cameraX,
-            cameraY,
-            yawCos,
-            yawSin,
-            focal,
-            centerX
-          );
-          if (!neighbor) continue;
-          context.moveTo(current[0], current[1]);
-          context.lineTo(neighbor[0], neighbor[1]);
-        }
-      }
+      context.moveTo(x1, y1);
+      context.lineTo(x2, y2);
       context.stroke();
-
-      // Sloped edges of the tetrahedral cells.
-      if (j < jMax) {
-        context.strokeStyle =
-          "rgba(255, 255, 255, " + (alpha * 1.55).toFixed(3) + ")";
-        context.lineWidth = 0.62;
-        context.beginPath();
-
-        for (let i = iMin; i <= iMax; i += 1) {
-          const x0 = i * SPACING + (j * SPACING) / 2;
-          const x1 = (i + 1) * SPACING + (j * SPACING) / 2;
-          const x2 = i * SPACING + ((j + 1) * SPACING) / 2;
-          const z2 = (j + 1) * ROW_SPACING;
-          if (z2 > Z_FAR) continue;
-
-          const apex = project(
-            (x0 + x1 + x2) / 3,
-            APEX_HEIGHT,
-            (z + z + z2) / 3,
-            cameraX,
-            cameraY,
-            yawCos,
-            yawSin,
-            focal,
-            centerX
-          );
-          if (!apex) continue;
-
-          const p0 = project(
-            x0,
-            0,
-            z,
-            cameraX,
-            cameraY,
-            yawCos,
-            yawSin,
-            focal,
-            centerX
-          );
-          const p1 = project(
-            x1,
-            0,
-            z,
-            cameraX,
-            cameraY,
-            yawCos,
-            yawSin,
-            focal,
-            centerX
-          );
-          const p2 = project(
-            x2,
-            0,
-            z2,
-            cameraX,
-            cameraY,
-            yawCos,
-            yawSin,
-            focal,
-            centerX
-          );
-          if (p0) {
-            context.moveTo(apex[0], apex[1]);
-            context.lineTo(p0[0], p0[1]);
-          }
-          if (p1) {
-            context.moveTo(apex[0], apex[1]);
-            context.lineTo(p1[0], p1[1]);
-          }
-          if (p2) {
-            context.moveTo(apex[0], apex[1]);
-            context.lineTo(p2[0], p2[1]);
-          }
-        }
-        context.stroke();
-      }
     }
   }
 
