@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="meta.title">Crystarium — プラグインを、依存関係で組み立てる</title>
+  <title data-i18n="meta.title">Crystarium — Cordis の Context Paradigm を実装した MoonBit プラグイン基盤</title>
   <meta name="description" content="Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。" data-i18n-content="meta.description">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark light">
@@ -16,13 +16,13 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Crystarium">
   <meta property="og:url" content="https://ktmage.github.io/crystarium/">
-  <meta property="og:title" content="Crystarium — プラグインを、依存関係で組み立てる" data-i18n-content="meta.title">
+  <meta property="og:title" content="Crystarium — Cordis の Context Paradigm を実装した MoonBit プラグイン基盤" data-i18n-content="meta.title">
   <meta property="og:description" content="Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。" data-i18n-content="meta.description">
   <meta property="og:image" content="https://ktmage.github.io/crystarium/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Crystarium — プラグインを、依存関係で組み立てる" data-i18n-content="meta.title">
+  <meta name="twitter:title" content="Crystarium — Cordis の Context Paradigm を実装した MoonBit プラグイン基盤" data-i18n-content="meta.title">
   <meta name="twitter:description" content="Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。" data-i18n-content="meta.description">
   <meta name="twitter:image" content="https://ktmage.github.io/crystarium/assets/og.png">
 
@@ -101,7 +101,7 @@
         </div>
 
         <div class="hero-statement">
-          <h1 id="hero-title" data-i18n-html="hero.title">プラグインを、<br><span class="accent">依存関係で組み立てる。</span></h1>
+          <h1 id="hero-title" data-i18n-html="hero.title">Cordis の <span class="accent">Context Paradigm</span> を<br>MoonBit で実装したプラグイン基盤</h1>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#start">
               <span data-i18n="hero.ctaStart">はじめる</span>
@@ -116,8 +116,8 @@
         </div>
 
         <div class="hero-copy">
-          <p class="lead" data-i18n="hero.lead">Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。必要な型付きサービスが揃ってから起動し、提供元が変われば起動し直し、停止時は非同期処理と後始末が終わるまで待ちます。</p>
-          <p class="facets-label" data-i18n="hero.facetsLabel">三つの色が表す、三つの考え</p>
+          <p class="lead" data-i18n="hero.lead">プラグインは必要な型付きサービスが揃ってから起動し、提供元が変われば起動し直します。停止時は非同期処理の中断と後始末の完了を待ちます。</p>
+          <p class="facets-label" data-i18n="hero.facetsLabel">Context Paradigm の三つの機能</p>
           <ul class="facets">
             <li style="--facet: var(--pink)"><span class="facet-swatch" aria-hidden="true"></span><span data-i18n="hero.facet1">取り消せる操作</span></li>
             <li style="--facet: var(--magenta)"><span class="facet-swatch" aria-hidden="true"></span><span data-i18n="hero.facet2">依存関係に応じた再構成</span></li>
@@ -175,8 +175,8 @@
     <section class="features" id="features" aria-labelledby="features-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <h2 id="features-title" data-i18n="features.title">三つの考えを、ひとつの基盤へ。</h2>
-          <p class="section-lead" data-i18n="features.lead">小さなコアが、Cordis から受け継いだ三つの考え — 取り消せる操作、依存関係に応じた再構成、コンテキストによる合成 — で、プラグインのライフサイクルを管理します。</p>
+          <h2 id="features-title" data-i18n="features.title">Crystarium の三つの機能</h2>
+          <p class="section-lead" data-i18n="features.lead">小さなコアが、Cordis から受け継いだ三つの機能（取り消せる操作、依存関係に応じた再構成、コンテキストによる合成）でプラグインのライフサイクルを管理します。</p>
         </header>
 
         <div class="pillars">
@@ -251,7 +251,7 @@
         </figure>
 
         <header class="section-head section-head--dark" data-reveal>
-          <h2 id="how-title" data-i18n="how.title">三つの部品で、組み立てる。</h2>
+          <h2 id="how-title" data-i18n="how.title">プラグインの仕組み</h2>
           <p class="section-lead" data-i18n="how.lead">キーで契約を定義し、提供するサービスと必要なサービスを宣言すれば、あとはランタイムが引き受けます。必要なサービスが揃ったプラグインから起動し、変更があれば組み直します。</p>
         </header>
 
@@ -302,7 +302,7 @@
     <section class="start" id="start" aria-labelledby="start-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <h2 id="start-title" data-i18n="start.title">時計のサンプルを動かす。</h2>
+          <h2 id="start-title" data-i18n="start.title">時計のサンプルコード</h2>
           <p class="section-lead" data-i18n="start.lead">リポジトリをクローンして依存関係を取得し、JavaScript または WebAssembly でサンプルを実行します。どちらのターゲットでも同じ 2 行が出力されます。</p>
         </header>
 
@@ -364,8 +364,8 @@ mise exec -- moon update</code></pre>
     <section class="resources" id="resources" aria-labelledby="resources-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <h2 id="resources-title" data-i18n="resources.title">読む、動かす、確かめる。</h2>
-          <p class="section-lead" data-i18n="resources.lead">概要からサンプル、テスト、他言語の Wasm プラグイン PoC まで。</p>
+          <h2 id="resources-title" data-i18n="resources.title">ドキュメントとサンプル</h2>
+          <p class="section-lead" data-i18n="resources.lead">README、サンプルコード、他言語の Wasm プラグイン PoC、リポジトリへのリンク。</p>
         </header>
 
         <div class="resource-grid">
@@ -434,7 +434,7 @@ mise exec -- moon update</code></pre>
             <img class="brand-mark" src="assets/logo-mark-dark.svg" width="30" height="30" alt="">
             <span class="brand-name">CRYSTARIUM</span>
           </a>
-          <p data-i18n="footer.tagline">Cordis の Context Paradigm を MoonBit で。</p>
+          <p data-i18n="footer.tagline">Cordis の Context Paradigm を実装した MoonBit プラグイン基盤。</p>
         </div>
         <nav class="footer-nav" aria-label="フッターナビゲーション" data-i18n-aria-label="a11y.footerNav">
           <div class="footer-col">

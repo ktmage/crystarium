@@ -168,7 +168,7 @@ window.CRYSTARIUM_I18N = {
   },
 
   ja: {
-    "meta.title": "Crystarium — プラグインを、依存関係で組み立てる",
+    "meta.title": "Crystarium — Cordis の Context Paradigm を実装した MoonBit プラグイン基盤",
     "meta.description":
       "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。",
 
@@ -191,12 +191,12 @@ window.CRYSTARIUM_I18N = {
 
     "hero.eyebrow": "MoonBit プラグイン基盤",
     "hero.title":
-      'プラグインを、<br><span class="accent">依存関係で組み立てる。</span>',
+      'Cordis の <span class="accent">Context Paradigm</span> を<br>MoonBit で実装したプラグイン基盤',
     "hero.lead":
-      "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。必要な型付きサービスが揃ってから起動し、提供元が変われば起動し直し、停止時は非同期処理と後始末が終わるまで待ちます。",
+      "プラグインは必要な型付きサービスが揃ってから起動し、提供元が変われば起動し直します。停止時は非同期処理の中断と後始末の完了を待ちます。",
     "hero.ctaStart": "はじめる",
     "hero.ctaGitHub": "GitHub で見る",
-    "hero.facetsLabel": "三つの色が表す、三つの考え",
+    "hero.facetsLabel": "Context Paradigm の三つの機能",
     "hero.facet1": "取り消せる操作",
     "hero.facet2": "依存関係に応じた再構成",
     "hero.facet3": "コンテキストによる合成",
@@ -220,9 +220,9 @@ window.CRYSTARIUM_I18N = {
     "spec.status.label": "状態",
     "spec.status.value": "実験段階",
 
-    "features.title": "三つの考えを、ひとつの基盤へ。",
+    "features.title": "Crystarium の三つの機能",
     "features.lead":
-      "小さなコアが、Cordis から受け継いだ三つの考え — 取り消せる操作、依存関係に応じた再構成、コンテキストによる合成 — で、プラグインのライフサイクルを管理します。",
+      "小さなコアが、Cordis から受け継いだ三つの機能（取り消せる操作、依存関係に応じた再構成、コンテキストによる合成）でプラグインのライフサイクルを管理します。",
 
     "features.pillar1.title": "取り消せる操作",
     "features.pillar1.lead":
@@ -265,7 +265,7 @@ window.CRYSTARIUM_I18N = {
     "quote.source": "Cordis の Context Paradigm 論文より",
     "quote.link": "論文を読む",
 
-    "how.title": "三つの部品で、組み立てる。",
+    "how.title": "プラグインの仕組み",
     "how.lead":
       "キーで契約を定義し、提供するサービスと必要なサービスを宣言すれば、あとはランタイムが引き受けます。必要なサービスが揃ったプラグインから起動し、変更があれば組み直します。",
     "how.step1.title": "契約を定義する",
@@ -278,7 +278,7 @@ window.CRYSTARIUM_I18N = {
     "how.step3.desc":
       "install、update、replace、remove は Operation を返します。ランタイムは必須サービスが揃うのを待ち、依存関係に沿って停止順を決めます。",
 
-    "start.title": "時計のサンプルを動かす。",
+    "start.title": "時計のサンプルコード",
     "start.lead":
       "リポジトリをクローンして依存関係を取得し、JavaScript または WebAssembly でサンプルを実行します。どちらのターゲットでも同じ 2 行が出力されます。",
     "start.requirements":
@@ -289,9 +289,9 @@ window.CRYSTARIUM_I18N = {
     "start.tabsAria": "実行ターゲットのタブ",
     "start.guideLink": "セットアップ手順の全文を読む",
 
-    "resources.title": "読む、動かす、確かめる。",
+    "resources.title": "ドキュメントとサンプル",
     "resources.lead":
-      "概要からサンプル、テスト、他言語の Wasm プラグイン PoC まで。",
+      "README、サンプルコード、他言語の Wasm プラグイン PoC、リポジトリへのリンク。",
 
     "resources.readmeEn.title": "README",
     "resources.readmeEn.desc":
@@ -322,7 +322,7 @@ window.CRYSTARIUM_I18N = {
       "Crystarium は現在開発中です。機能やドキュメントが未整備な部分があり、API の安定性、セキュリティ、継続的なメンテナンスは保証していません。",
     "status.link": "README の注意事項を読む",
 
-    "footer.tagline": "Cordis の Context Paradigm を MoonBit で。",
+    "footer.tagline": "Cordis の Context Paradigm を実装した MoonBit プラグイン基盤。",
     "footer.explore": "目次",
     "footer.project": "プロジェクト",
     "footer.features": "機能",
