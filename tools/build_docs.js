@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { Marked } = require("./vendor/marked.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -34,6 +35,15 @@ function slugify(text) {
 
 function docsUrlFor(page) {
   return `${page.slug}.html`;
+}
+
+function assetUrl(file) {
+  const hash = crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(path.join(ROOT, "site/assets", file)))
+    .digest("hex")
+    .slice(0, 10);
+  return `../assets/${file}?v=${hash}`;
 }
 
 // Lex once so that examples, reference links and nested Markdown survive pagination.
@@ -192,8 +202,8 @@ function pageHtml(page, pages, article) {
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="${canonical}">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../assets/style.css">
-  <link rel="stylesheet" href="../assets/docs.css">
+  <link rel="stylesheet" href="${assetUrl("style.css")}">
+  <link rel="stylesheet" href="${assetUrl("docs.css")}">
 </head>
 <body class="docs-page">
   <a class="skip-link" href="#main">本文へスキップ</a>
@@ -232,7 +242,7 @@ ${article}
       <p><a href="../">Crystarium サイトへ</a></p>
     </div>
   </footer>
-${hasMermaid ? '  <script src="../assets/vendor/mermaid.min.js"></script>\n' : ""}  <script src="../assets/docs.js"></script>
+${hasMermaid ? '  <script src="../assets/vendor/mermaid.min.js"></script>\n' : ""}  <script src="${assetUrl("docs.js")}"></script>
 </body>
 </html>
 `;

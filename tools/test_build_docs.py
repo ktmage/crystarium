@@ -1,5 +1,6 @@
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -17,6 +18,7 @@ class DocumentationBuild(unittest.TestCase):
         # Simulate a checkout without local notes or generated HTML.
         for source in [
             "tools/build_docs.js", "tools/vendor/marked.cjs", "site/index.html",
+            "site/assets/style.css", "site/assets/docs.css", "site/assets/docs.js",
             "docs/external-spec.md", "docs/manifest.json", "examples/clock/moon.pkg",
             "examples/clock/main.mbt", "examples/reload/main.mbt", "pkg.generated.mbti",
             "internal/engine/pkg.generated.mbti", "loader/pkg.generated.mbti",
@@ -92,3 +94,14 @@ class DocumentationBuild(unittest.TestCase):
                 self.local.write_text(before.replace(old, new))
                 self.build("--from-local", error=message)
                 self.assertEqual(self.spec.read_text(), before)
+
+    def test_asset_urls_change_with_their_contents(self):
+        self.build()
+        html = (self.output / "runtime.html").read_text()
+        before = re.search(r"docs\.css\?v=([0-9a-f]{10})", html).group(0)
+        (self.root / "site/assets/docs.css").write_text("/* changed */\n")
+        self.build()
+        after = re.search(
+            r"docs\.css\?v=([0-9a-f]{10})", (self.output / "runtime.html").read_text()
+        ).group(0)
+        self.assertNotEqual(before, after)

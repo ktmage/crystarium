@@ -2,16 +2,33 @@
   "use strict";
 
   const menu = document.querySelector(".docs-menu");
-  const small = window.matchMedia("(max-width: 820px)");
-  function adjustMenu() {
-    menu.open = !small.matches;
-    if (menu.open) {
-      const current = menu.querySelector('[aria-current="page"]');
-      menu.parentElement.scrollTop = current.offsetTop - menu.parentElement.clientHeight / 2;
+  if (menu) {
+    const small = window.matchMedia("(max-width: 820px)");
+    const current = menu.querySelector('[aria-current="page"]');
+    const nav = menu.querySelector(".docs-nav");
+
+    function centerCurrent() {
+      if (!current) return;
+      const scroller = small.matches ? nav : menu.parentElement;
+      if (!scroller) return;
+      const target = current.getBoundingClientRect();
+      const view = scroller.getBoundingClientRect();
+      scroller.scrollTop +=
+        target.top + target.height / 2 - (view.top + view.height / 2);
     }
+
+    function adjustMenu() {
+      menu.open = !small.matches;
+      if (menu.open) requestAnimationFrame(centerCurrent);
+    }
+
+    menu.addEventListener("toggle", function () {
+      if (menu.open && small.matches) requestAnimationFrame(centerCurrent);
+    });
+
+    adjustMenu();
+    small.addEventListener("change", adjustMenu);
   }
-  adjustMenu();
-  small.addEventListener("change", adjustMenu);
 
   if (!window.mermaid) return;
 
