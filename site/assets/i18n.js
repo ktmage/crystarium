@@ -2,7 +2,7 @@ window.CRYSTARIUM_I18N = {
   en: {
     "meta.title": "Crystarium — Compose plugins by dependency",
     "meta.description":
-      "Crystarium is a plugin framework that implements Cordis's Context Paradigm in MoonBit. Reversible effects, typed services, and reactive dependencies let plugins start and stop safely.",
+      "Crystarium is a MoonBit plugin framework that implements the Context Paradigm. Reversible effects, typed services, and reactive dependencies let plugins start and stop.",
 
     "a11y.skip": "Skip to content",
     "a11y.menu": "Toggle navigation",
@@ -24,7 +24,7 @@ window.CRYSTARIUM_I18N = {
     "hero.eyebrow": "MoonBit plugin framework",
     "hero.title": 'Compose plugins <br><span class="accent">by dependency.</span>',
     "hero.lead":
-      "Crystarium is a plugin framework that implements Cordis's Context Paradigm in MoonBit. Plugins wait for the typed services they need, restart when a provider changes, and wait for async work and cleanup to finish before they stop.",
+      "Crystarium is a MoonBit plugin framework that implements the Context Paradigm. Plugins wait for the typed services they need, restart when a provider changes, and wait for async work and cleanup to finish before they stop.",
     "hero.ctaStart": "Get started",
     "hero.ctaGitHub": "View on GitHub",
     "hero.facetsLabel": "Three colors, three ideas",
@@ -53,7 +53,7 @@ window.CRYSTARIUM_I18N = {
 
     "features.title": "Three ideas. One runtime.",
     "features.lead":
-      "A small core coordinates plugin lifetimes through three ideas borrowed from Cordis: reversible effects, reactive dependencies, and composition through contexts.",
+      "A small core coordinates plugin lifetimes through three ideas: reversible effects, reactive dependencies, and composition through contexts.",
 
     "features.pillar1.title": "Reversible effects",
     "features.pillar1.lead":
@@ -152,7 +152,7 @@ window.CRYSTARIUM_I18N = {
       "Crystarium is under active development. Features and documentation may be incomplete, and API stability, security, and continued maintenance are not guaranteed.",
     "status.link": "Read the full notice in the README",
 
-    "footer.tagline": "Cordis's Context Paradigm, in MoonBit.",
+    "footer.tagline": "A MoonBit plugin framework implementing the Context Paradigm.",
     "footer.explore": "Explore",
     "footer.project": "Project",
     "footer.features": "Features",
@@ -168,9 +168,9 @@ window.CRYSTARIUM_I18N = {
   },
 
   ja: {
-    "meta.title": "Crystarium — Cordis の Context Paradigm を実装した MoonBit プラグイン基盤",
+    "meta.title": "Crystarium — Context Paradigm を MoonBit で実装したプラグイン基盤",
     "meta.description":
-      "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。",
+      "Crystarium は、Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。",
 
     "a11y.skip": "本文へスキップ",
     "a11y.menu": "メニューを開閉",
@@ -191,7 +191,7 @@ window.CRYSTARIUM_I18N = {
 
     "hero.eyebrow": "MoonBit プラグイン基盤",
     "hero.title":
-      'Cordis の <span class="accent">Context Paradigm</span> を<br>MoonBit で実装したプラグイン基盤',
+      '<span class="accent">Context Paradigm</span> を<br>MoonBit で実装したプラグイン基盤',
     "hero.lead":
       "プラグインは必要な型付きサービスが揃ってから起動し、提供元が変われば起動し直します。停止時は非同期処理の中断と後始末の完了を待ちます。",
     "hero.ctaStart": "はじめる",
@@ -222,7 +222,7 @@ window.CRYSTARIUM_I18N = {
 
     "features.title": "Crystarium の三つの機能",
     "features.lead":
-      "小さなコアが、Cordis から受け継いだ三つの機能（取り消せる操作、依存関係に応じた再構成、コンテキストによる合成）でプラグインのライフサイクルを管理します。",
+      "小さなコアが、Context Paradigm の三つの機能（取り消せる操作、依存関係に応じた再構成、コンテキストによる合成）でプラグインのライフサイクルを管理します。",
 
     "features.pillar1.title": "取り消せる操作",
     "features.pillar1.lead":
@@ -322,7 +322,7 @@ window.CRYSTARIUM_I18N = {
       "Crystarium は現在開発中です。機能やドキュメントが未整備な部分があり、API の安定性、セキュリティ、継続的なメンテナンスは保証していません。",
     "status.link": "README の注意事項を読む",
 
-    "footer.tagline": "Cordis の Context Paradigm を実装した MoonBit プラグイン基盤。",
+    "footer.tagline": "Context Paradigm を実装した MoonBit プラグイン基盤。",
     "footer.explore": "目次",
     "footer.project": "プロジェクト",
     "footer.features": "機能",
