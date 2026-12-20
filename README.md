@@ -47,7 +47,7 @@ Crystarium supports compilation to JavaScript and WebAssembly. JavaScript tests 
 
 ## Development setup
 
-[mise.toml](mise.toml) specifies the versions and installation methods for MoonBit, Node.js, Python, and other tools. This configuration and CI target macOS on Apple Silicon.
+[mise.toml](mise.toml) specifies the versions and installation methods for MoonBit, Node.js, actionlint, turtles, and Z3. This configuration and CI target macOS on Apple Silicon.
 
 With [mise](https://mise.jdx.dev/getting-started.html) installed, clone the repository and prepare the development environment:
 
@@ -92,18 +92,18 @@ Both commands print two lines: `v1` and `v2`. The [command registry](extensions/
 
 ## Wasm plugins in other languages
 
-The [experimental PoC](poc/wasm-plugins/README.md) connects independently built Rust, TypeScript, and Python Components to Crystarium. It exercises ordinary file APIs, access denial, service-provider changes, and cleanup on a Node.js host. Its setup and tests are separate from the core checks below.
+The [experimental PoC](poc/wasm-plugins/README.md) connects independently built Rust and TypeScript Components to Crystarium. It exercises ordinary file APIs, access denial, service-provider changes, and cleanup on a Node.js host. Its setup and tests are separate from the core checks below.
 
 ## Tests and static checks
 
 Run the following commands from the Crystarium repository root. CI uses the same commands.
 
 ```sh
-mise exec -- python3 tools/check_ci.py --target js
-mise exec -- python3 tools/check_ci.py --target wasm
+mise run ci js
+mise run ci wasm
 ```
 
-[check_ci.py](tools/check_ci.py) checks formatting and workflow syntax, then runs tests for the validation tools themselves. It also checks package dependency directions, verifies that the generated documentation pages are current, and runs Crystarium's tests and examples on the selected target.
+The [mise `ci` task](mise.toml) checks formatting and workflow syntax, then tests the validation tools themselves. It checks package dependency directions, verifies that generated interfaces and documentation are current, and runs Crystarium's tests and examples on the selected target.
 
 | Tests | What they verify |
 | --- | --- |
@@ -111,6 +111,8 @@ mise exec -- python3 tools/check_ci.py --target wasm
 | [Public API integration tests](tests/integration/) | Registration, configuration changes, shutdown, and other operations work together. |
 | [Generated operation sequences](tests/sequences/) | Overlapping updates and removals wait for cleanup to finish and leave unrelated plugins running. |
 | [Compile-fail tests](tests/compile_fail/) | The compiler rejects incorrect types and access to private fields. |
+| [Mutation tests](tools/mutations.mbt) | Tests detect changes that turtles makes to the identifier limit check and the loader's entry comparison. |
+| [Formal proofs](tools/proofs.mbt) | The identifier successor and the lifecycle decision function satisfy their postconditions for every input. These proofs are target-independent and run only in the JS job. |
 
 The test runner compares the number of planned tests with the number completed. Compile-fail tests first compile a valid example, then check that an invalid example is rejected at the expected location for the expected reason.
 
@@ -123,6 +125,7 @@ The test runner compares the number of planned tests with the number completed. 
 | [loader](loader/) | Apply declarative configuration changes, update revisions, and restore configurations after failures. |
 | [extensions/commands](extensions/commands/) | Provide reversible command registration as a service. |
 | [docs](docs/) | External specification, site navigation, and development notes that are not rendered on the site. |
+| [tools](tools/) | Run checks and benchmarks in a separate MoonBit module and generate documentation with Node.js. |
 | [crystarium (module root)](./) | Public API for plugin authors and host applications: `Runtime`, `Plugin`, `Context`, `Scope`, `Handle`, and the service and event contracts. |
 | [internal/engine](internal/engine/) | Hold runtime state, schedule changes, and drive startup, shutdown, and recovery. |
 | [core/dependency](core/dependency/) | Resolve service providers and determine shutdown order from dependencies. |

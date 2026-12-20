@@ -1,0 +1,34 @@
+///|
+predicate eligible(has_activation : Bool, registered : Bool, failed : Bool, may_start : Bool) {
+  !has_activation && registered && !failed && may_start
+}
+
+///|
+predicate stop_ready(has_activation : Bool, stopping : Bool, requested : Bool, blocked : Bool) {
+  has_activation && requested && !stopping && !blocked
+}
+
+///|
+// Each action must be justified. In particular, doing nothing is not allowed
+// when a stop, a start or the first transition to Waiting is due.
+predicate valid_action(
+  action : NextAction,
+  waiting : Bool,
+  has_activation : Bool,
+  stopping : Bool,
+  stop_requested : Bool,
+  blocked_by_consumers : Bool,
+  registered : Bool,
+  failed : Bool,
+  may_start : Bool,
+  missing : Bool,
+) {
+  match action {
+    StartInstance => eligible(has_activation, registered, failed, may_start) && !missing
+    StopInstance => stop_ready(has_activation, stopping, stop_requested, blocked_by_consumers)
+    WaitForServices => eligible(has_activation, registered, failed, may_start) && missing && !waiting
+    NoAction =>
+      !stop_ready(has_activation, stopping, stop_requested, blocked_by_consumers) &&
+      (!eligible(has_activation, registered, failed, may_start) || (missing && waiting))
+  }
+}

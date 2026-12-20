@@ -47,7 +47,7 @@ JavaScriptとWebAssemblyへのコンパイルに対応しています。テス�
 
 ## 開発環境の準備
 
-[mise.toml](mise.toml)に、MoonBit、Node.js、Pythonなどのバージョンとインストール方法を定めています。この設定とCIは、Apple Siliconを搭載したmacOSを対象にしています。
+[mise.toml](mise.toml)でMoonBit、Node.js、actionlint、turtles、Z3のバージョンとインストール方法を定めています。この設定とCIは、Apple Siliconを搭載したmacOSを対象にしています。
 
 [mise](https://mise.jdx.dev/getting-started.html)をインストールした環境で、リポジトリを取得して開発環境を準備します。
 
@@ -92,18 +92,18 @@ mise exec -- moon run examples/reload --target wasm
 
 ## 他言語のWasmプラグイン
 
-[実験用のPoC](poc/wasm-plugins/README.ja.md)では、Rust・TypeScript・Pythonで別々にビルドしたComponentをCrystariumへ接続します。Node.jsのホスト上で、普段のファイルAPIによる読み取り、アクセスの拒否、サービス提供元の変更、終了処理を確かめます。準備とテストは、以下のコアの検査とは別に実行します。
+[実験用のPoC](poc/wasm-plugins/README.ja.md)では、RustとTypeScriptで別々にビルドしたComponentをCrystariumへ接続します。Node.jsのホスト上で、普段のファイルAPIによる読み取り、アクセスの拒否、サービス提供元の変更、終了処理を確かめます。準備とテストは、以下のコアの検査とは別に実行します。
 
 ## テストと静的検査
 
 Crystariumリポジトリのルートディレクトリから、次のコマンドを実行してください。CIでも同じコマンドを使います。
 
 ```sh
-mise exec -- python3 tools/check_ci.py --target js
-mise exec -- python3 tools/check_ci.py --target wasm
+mise run ci js
+mise run ci wasm
 ```
 
-[check_ci.py](tools/check_ci.py)は、整形とワークフローの構文を検査し、検証ツール自体のテストを実行します。その後、パッケージ間の依存方向と生成済みドキュメントが最新であることを確かめ、指定した実行環境でCrystariumのテストとサンプルを実行します。
+[miseの`ci`タスク](mise.toml)は、整形とワークフローの構文を検査し、検証ツール自体をテストします。パッケージ間の依存方向を検査し、型宣言とドキュメントが最新であることを確かめてから、指定した実行環境でテストとサンプルを実行します。
 
 テストの種類と、そこで確かめる内容は次のとおりです。
 
@@ -113,6 +113,8 @@ mise exec -- python3 tools/check_ci.py --target wasm
 | [公開APIを組み合わせるテスト](tests/integration/) | 登録、設定の変更、停止などを続けて行ったときの動作 |
 | [操作順序を生成するテスト](tests/sequences/) | 終了処理を待つ間に更新や解除が重なっても、処理の終了を待ち、関係のないプラグインを止めないこと |
 | [型の誤用を検出するテスト](tests/compile_fail/) | 誤った型や公開されていないフィールドを使うコードを、コンパイラーが拒否すること |
+| [ミューテーションテスト](tools/mutations.mbt) | 識別子の上限判定とローダーの差分判定にturtlesが加えた変更を、テストが検出すること |
+| [形式証明](tools/proofs.mbt) | 次の識別子を計算する関数と、状態から次の操作を選ぶ関数が、すべての入力で事後条件を満たすこと（JSジョブでのみ実行） |
 
 テストは、予定した件数と完了した件数を照合します。型の誤用を検出するテストでは、正しく使ったコードを先にコンパイルします。その上で、誤ったコードが想定した箇所と理由で拒否されることを確認します。
 
@@ -125,6 +127,7 @@ mise exec -- python3 tools/check_ci.py --target wasm
 | [loader](loader/) | 宣言した構成を差分適用し、リビジョン更新と失敗時の復元を進める |
 | [extensions/commands](extensions/commands/) | 可逆なコマンド登録をサービスとして提供する |
 | [docs](docs/) | 外部仕様書とページ構成、サイトには展開しない開発資料を管理する |
+| [tools](tools/) | 本体とは別のMoonBitモジュールで検査・計測を行い、Node.jsでドキュメントを生成する |
 | [crystarium（モジュール直下）](./) | プラグイン作者とホスト向けの公開API。`Runtime`、`Plugin`、`Context`、`Scope`、`Handle`とサービス・イベントの契約を提供する |
 | [internal/engine](internal/engine/) | ランタイムの状態、変更のスケジューリング、起動・停止、復旧を担当する |
 | [core/dependency](core/dependency/) | サービスの提供元を探し、依存関係から停止する順序を決める |

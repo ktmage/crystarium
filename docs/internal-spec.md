@@ -69,7 +69,7 @@ Crystariumを実装・保守する開発者に向けて、コードの分割、�
 flowchart TB
     Commands["要求の受付と検証<br/>runtime・registration・commands"] -->|変更する関数を渡す| Queue["状態の更新を順に実行<br/>command_queue"]
     Queue -->|再評価を呼ぶ| Scheduling["適用順と起動・停止の進行<br/>scheduling・change_application"]
-    Scheduling -->|次の動作を求める| Decision["状態から動作を選ぶ<br/>reconcile"]
+    Scheduling -->|次の動作を求める| Decision["状態から動作を選ぶ<br/>policy/reconcile"]
     Scheduling -->|実行を予約する| Execution["起動・停止と中断<br/>starting・stopping"]
     Execution -->|完了を記録する関数を渡す| Queue
     Queue -->|完了を記録する関数を呼ぶ| Transitions["結果を状態へ反映<br/>transitions・failures"]
@@ -83,7 +83,7 @@ flowchart TB
 | 登録と設定の検証 | [runtime.mbt](../internal/engine/runtime.mbt)、[registration.mbt](../internal/engine/registration.mbt) | [install_test.mbt](../tests/integration/install_test.mbt)、[型の検査](../tests/compile_fail/) |
 | 変更要求の受付と引き継ぎ | [commands.mbt](../internal/engine/commands.mbt) | [recovery_overlap_test.mbt](../tests/integration/recovery_overlap_test.mbt) |
 | 状態の更新と通知の順序 | [command_queue.mbt](../internal/engine/command_queue.mbt) | [command_queue_wbtest.mbt](../internal/engine/command_queue_wbtest.mbt) |
-| 現在の状態から次の動作を選ぶ | [reconcile.mbt](../internal/engine/reconcile.mbt) | [reconcile_wbtest.mbt](../internal/engine/reconcile_wbtest.mbt) |
+| 現在の状態から次の動作を選ぶ | [policy/reconcile.mbt](../internal/policy/reconcile.mbt) | [reconcile_wbtest.mbt](../internal/policy/reconcile_wbtest.mbt)、[動作の事後条件](../internal/policy/reconcile.mbtp) |
 | 複数の変更の進行と、影響する対象の算出 | [scheduling.mbt](../internal/engine/scheduling.mbt)、[change_targets.mbt](../internal/engine/change_targets.mbt) | [concurrency_test.mbt](../tests/integration/concurrency_test.mbt)、[queued_provider_changes_test.mbt](../tests/integration/queued_provider_changes_test.mbt) |
 | 起動・中断・終了の実行 | [starting.mbt](../internal/engine/starting.mbt)、[stopping.mbt](../internal/engine/stopping.mbt) | [shutdown_test.mbt](../tests/integration/shutdown_test.mbt)、[execution_boundaries_test.mbt](../tests/integration/execution_boundaries_test.mbt) |
 | 完了通知の受け付けと、失敗後の停止 | [transitions.mbt](../internal/engine/transitions.mbt)、[failures.mbt](../internal/engine/failures.mbt) | [transitions_wbtest.mbt](../internal/engine/transitions_wbtest.mbt)、[failures_test.mbt](../tests/integration/failures_test.mbt) |
@@ -101,6 +101,7 @@ flowchart TB
 | `loader/` | 宣言IDごとの構成を比較し、変更と失敗時の復元を進める | `Loader`、`Entry`、`ModuleEntry`、`Resolver` |
 | `extensions/commands/` | 呼び出し元が所有するコマンドの登録と解除を実装する | `CommandRegistry`、`Commands` |
 | `internal/engine/` | 要求を受け付け、起動・停止を進め、結果を返す | `Engine`、`ActivationPort`、`BoundPlugin`、`Operation` |
+| `internal/policy/` | 起動、停止、待機、何もしない、のいずれかを選ぶ | `NextAction` |
 | `core/dependency/` | サービスの提供元を探し、停止する順序を求める | `ScopeTree`、`ProviderIndex`、`DependencyGraph` |
 | `core/service/` | 型を保って値を公開し、終了処理が使い終わるまで保持する | `ServiceKey[T]`、`ServiceBindings`、`Binding` |
 | `core/lifecycle/` | タスクの中断と終了を区別し、登録された終了関数を実行する | `TaskSet`、`EffectScope`、`Driver` |
@@ -108,12 +109,13 @@ flowchart TB
 | `core/identity/` | 対象ごとに異なる型の識別子を発行する | `InstanceId`、`ActivationId`など |
 | `adapters/async_driver/` | `Driver`契約をMoonBitのタスクグループで実装する | `Driver` |
 
-次の矢印は、`core/`内のパッケージが参照してよい方向と、公開API・内部エンジンとの関係を示す。`core/`の四つの担当は、互いを参照しない。`internal/engine/`は`core/`の各ドメインを参照し、`crystarium/`は`internal/engine/`と契約型を参照する。`loader/`と`extensions/commands/`は`crystarium/`だけを参照する。`adapters/async_driver/`は`core/lifecycle/`の`Driver`契約を実装する。非同期処理には標準ライブラリの`moonbitlang/core/async`を使う。
+次の矢印は、パッケージが参照してよい方向を示す。`core/`の四つの担当は、互いを参照しない。`internal/engine/`は`core/`の各ドメインと`internal/policy/`を参照する。`internal/policy/`は他のパッケージを参照しない。`crystarium/`は`internal/engine/`と契約型を参照する。`loader/`と`extensions/commands/`は`crystarium/`だけを参照する。`adapters/async_driver/`は`core/lifecycle/`の`Driver`契約を実装する。非同期処理には標準ライブラリの`moonbitlang/core/async`を使う。
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 360}}}%%
 flowchart TD
     Public["crystarium<br/>公開API"] --> Engine["internal/engine<br/>要求と全体の進行"]
+    Engine --> Policy["internal/policy<br/>次の動作の判断"]
     Engine --> Dependency["dependency<br/>探索と停止する順序"]
     Engine --> Service["service<br/>値と参照の保持"]
     Engine --> Lifecycle["lifecycle<br/>タスクと終了関数"]
@@ -125,7 +127,7 @@ flowchart TD
     Event --> Identity
 ```
 
-他のパッケージの内部フィールドは`priv`で隠す。公開する配列やマップを通じて内部を書き換えられないよう、状態の取得ではコピーを返す。各パッケージの`moon.pkg`が参照先を定め、`tools/check_architecture.py`がこの依存方向を検査する。
+他のパッケージの内部フィールドは`priv`で隠す。公開する配列やマップを通じて内部を書き換えられないよう、状態の取得ではコピーを返す。各パッケージの`moon.pkg`が参照先を定め、[依存方向の検査](../tools/architecture.mbt)が`moon tree`の出力を照合する。
 
 ### ファイル配置
 
@@ -140,6 +142,9 @@ crystarium/
 ├ runtime.mbt                Runtimeの公開API
 └ scope.mbt                  Scopeの公開API
 internal/
+├ policy/
+│ ├ reconcile.mbt            次の動作を選ぶ純粋関数
+│ └ reconcile.mbtp           動作ごとの必要十分条件
 └ engine/
   ├ runtime.mbt              Engine、Scope、Handleと登録の入口
   ├ registration.mbt         BoundPluginと設定・宣言の検証
@@ -147,7 +152,7 @@ internal/
   ├ state.mbt                Instance、Activation、状態とエラー
   ├ operations.mbt           ChangeとOperationの結果・完了待ち
   ├ command_queue.mbt        状態の変更と、その後に呼ぶ関数の実行
-  ├ reconcile.mbt            状態を読んで次の動作を返す関数
+  ├ reconcile.mbt            公開中のサービスから依存先を解決する
   ├ scheduling.mbt           複数の変更、起動、停止を進める
   ├ change_targets.mbt       サービスの解決先が変わる対象を求める
   ├ change_application.mbt   提供キーの確保と定義の交換
@@ -191,6 +196,7 @@ core/
 │ └ waterfall.mbt            nextによる前後の処理と中断の伝達
 └ identity/
   ├ identifiers.mbt          再利用しない識別子の発行
+  ├ identifiers.mbtp         次の番号と上限の事後条件
   ├ realm.mbt                サービスの領域の識別子
   └ extends.mbt              識別子の比較と表示
 ```
@@ -426,13 +432,13 @@ HMRのホストは変更を検知したら新しいリビジョンを作り、�
 
 `benchmarks/lifecycle/`は、依存を一列につないだ10、50、100個のプラグインを測定する。登録、同期イベント、先頭を別の定義へ交換する操作、全体の閉鎖を分ける。定義の作成時間は登録の測定に含めない。プラグイン内で測った処理時間と、操作全体の経過時間をそれぞれ出力する。差分には、Crystariumの制御だけでなく、非同期ライブラリの待ち時間と計測自体の負荷も含む。
 
-`tools/measure_runtime.py`は、両ターゲットで各22件の測定が出たことを検査し、ソースのハッシュ、コンパイラー、実行環境、測定日時とともにJSONへ保存する。イベント全体の時間に加えて、送信から最初の受信関数を呼ぶまでの時間を取得する。
+[計測ツール](../tools/measure.mbt)は、両ターゲットで各22件の測定が重複や欠落なく揃い、メモリの測定値が正であることを確認する。ソースのハッシュ、コンパイラー、実行環境、測定日時とともにJSONへ保存する。イベント全体の時間に加えて、送信から最初の受信関数を呼ぶまでの時間を取得する。次のコマンドはCrystariumリポジトリのルートから実行する。
 
 ```sh
-mise exec -- python3 packages/crystarium/tools/measure_runtime.py --output /tmp/crystarium-measurement.json
+mise run measure _build/measurement.json
 ```
 
-測定した値と条件は[測定結果のJSON](../benchmarks/results/reference.json)に保存する。最適化を有効にしたビルドを各一回測るため、性能の上限や反復測定の平均を示す値ではない。
+上のコマンドは結果を`_build/measurement.json`に保存する。比較用に記録した[測定結果と条件](../benchmarks/results/reference.json)は上書きしない。最適化を有効にしたビルドを各一回測るため、性能の上限や反復測定の平均を示す値ではない。
 
 20ミリ秒の待機を含むプラグインも測り、プラグイン内の経過時間と操作全体の経過時間を分ける。並行した複数の処理を測る場合は、計測した区間に重なりがある。その合計を全体の経過時間から引かない。
 
@@ -460,7 +466,9 @@ mise exec -- python3 packages/crystarium/tools/measure_runtime.py --output /tmp/
 | `core/service/*_test.mbt` | 型を保って値を扱う。提供元を保持する。別の管理元から参照させない |
 | `core/lifecycle/*_test.mbt` | 中断要求と実際の終了、取得中の停止、終了関数の逆順と再試行 |
 | `core/event/*_test.mbt` | 五方式の結果、登録後の追加・解除、`next`の制限、中断の伝達 |
-| `internal/engine/*_wbtest.mbt` | 次の動作の判断、キューの順序、古い完了通知の無視 |
+| `core/identity/identifiers_wbtest.mbt` | 最後の番号まで発行でき、上限の次は発行しない |
+| `internal/policy/reconcile_wbtest.mbt` | 必須サービスの不足、利用側の終了待ち、失敗後の起動抑止 |
+| `internal/engine/*_wbtest.mbt` | キューの順序、古い完了通知の無視 |
 | `core/*/retention_wbtest.mbt` | 値、登録、インスタンス、変更の記録を繰り返し使った後の保持量 |
 | `tests/compile_fail/` | 型を取り違えたコードを拒否する。内部フィールドを隠す。終了処理やサービスの呼び出し用のコンテキストからタスクを追加させない |
 
@@ -529,33 +537,85 @@ mise exec -- python3 packages/crystarium/tools/measure_runtime.py --output /tmp/
 
 時間待ちで順序を推測せず、`Gate`で終了関数が進む時点を制御する。失敗時には、最初の変更、失敗回数、操作順序を表示する。同じ入力を同じ順に生成するため、乱数の種を記録せずに再現できる。
 
-### 検査の実行
+### ミューテーションテスト
 
-Crystal Harnessのルートから、CIと同じ検査を実行できる。
+変異の生成とテストにはMoonBit製の[turtles](https://github.com/gpui-mbt/turtles.mbt)を使う。[mise.toml](../mise.toml)でバージョンを固定し、[turtles.toml](../turtles.toml)で実行例、ベンチマーク、試作コード、検証ツール、テストとその補助コードを変異の対象から外す。テストの実行範囲はモジュール全体のままとする。
+
+CIでは実行時間を抑えるため、JSとWasmで次の2組だけを検査する。候補は実装から生成する。次のコマンドではテストを実行せずに候補を確認できる。
 
 ```sh
-mise exec -- python3 packages/crystarium/tools/check_ci.py --target js
-mise exec -- python3 packages/crystarium/tools/check_ci.py --target wasm
+mise exec -- turtles --target js --file core/identity/identifiers.mbt --operators boundary --list
+mise exec -- turtles --target js --file loader/entries.mbt --operators boolean --list
 ```
 
-`check_ci.py`は、次の検査を上から順に実行する。いずれかが失敗したら、その時点で失敗を返す。
+| 実装 | 変異 | テストで検出する違い |
+| --- | --- | --- |
+| [識別子の上限判定](../core/identity/identifiers.mbt) | `boundary`：`<`を`<=`に変える | 上限に達しても次の番号を発行してしまう |
+| [ローダーの差分判定](../loader/entries.mbt) | `boolean`：`&&`を一か所ずつ`\|\|`に変える | 設定や有効状態が変わったエントリーを変更なしと扱ってしまう |
+
+[検査ツール](../tools/mutations.mbt)は、毎回新しい出力先でJSONを受け取る。各組で候補が1件以上あり、選択した全件について今回のテストの失敗による`KILLED`が記録された場合だけ成功とする。未完了、時間切れ、ビルドできない変異、結果の再利用はいずれも成功に数えない。調査用のレポートは`_build/turtles-<target>/<operator>/report.json`に残す。
+
+検出率は選んだ範囲だけの値である。特定の関数呼び出しや配列のコピーを削除する変異は生成しない。終了待ちやロールバックなどの動作は通常の回帰テストで検査する。別の箇所を調べるときは、`--file`と`--operators`を変更して`--list`で候補を確認した後、`--list`を外して実行する。`SURVIVED`はテストが通った変異を示す。動作の違いが現れる入力を探し、必要ならテストを追加する。
+
+### 形式証明
+
+[MoonBitの形式検証機能](https://docs.moonbitlang.com/en/stable/language/verification.html)を使い、本番関数の`proof_ensure`に指定した事後条件を、`moon prove`で検査する。証明用に実装を複製しない。関数の入力に事前条件は置かない。
+
+| 本番関数 | 証明する性質 |
+| --- | --- |
+| [next_action](../internal/policy/reconcile.mbt) | [動作の条件](../internal/policy/reconcile.mbtp)を9個の真偽値の全組み合わせで満たす。実行があり、停止要求があり、停止中でも利用側の終了待ちでもない場合に限り停止を選ぶ。実行がなく、登録済みで失敗がなく起動が許可されている場合、必須サービスが揃えば起動を選び、不足していてまだ待機中でなければ待機を選ぶ。それ以外は何もしない。 |
+| [successor](../core/identity/identifiers.mbt) | [番号の条件](../core/identity/identifiers.mbtp)をすべての`Int64`入力で満たす。上限未満では元より大きい次の整数を返し、上限では`None`を返す。 |
+
+`Engine.refresh`が引数を正しく組み立てること、非同期処理が必ず終了すること、共有カウンターへの書き戻しは証明の対象外である。実行時の連携は部品テスト、結合テスト、操作順序のテストで確認する。
+
+[証明結果の検査](../tools/proofs.mbt)では、毎回空の出力先で証明を実行する。証明設定が外れてパッケージが省略されてもコマンドが成功することがあるため、両パッケージの結果を個別に読む。結果がない場合、証明が0件の場合、未証明の条件が残る場合はいずれも失敗とする。
+
+### 検査の実行
+
+Crystariumリポジトリのルートから実行する。次の手順はCIと同じApple Silicon搭載のmacOS用である。初回はmiseでMoonBit、Node.js、actionlint、turtles、Z3を導入し、依存パッケージを取得する。Z3は公式の配布物から導入し、`moon prove`だけで使う。
+
+```sh
+mise install
+mise exec -- moon update
+```
+
+変異と証明だけを確認する場合は、次のコマンドを使う。
+
+```sh
+mise run mutate js
+mise run mutate wasm
+mise run prove
+```
+
+CIと同じ検査をすべて実行するには、次のコマンドを使う。
+
+```sh
+mise run ci js
+mise run ci wasm
+```
+
+[miseの`ci`タスク](../mise.toml)は、次の検査を上から順に実行し、失敗した時点で停止する。[検証ツール](../tools/)は本体と別のMoonBitモジュールとし、JSターゲットでNode.jsの標準ライブラリを使ってコマンドの実行とファイルの読み書きを行う。
 
 | 検査 | 実行するコマンドまたはファイル |
 | --- | --- |
-| MoonBitの整形 | `moon fmt --check` |
+| MoonBitの整形 | `moon fmt --check`、`moon -C tools fmt --check` |
 | ワークフローの構文 | `actionlint` |
-| 検証ツールのテスト | `python3 -m unittest discover -s tools -p 'test_*.py'` |
-| パッケージ間の依存方向 | `tools/check_architecture.py` |
-| 指定したターゲットのテスト | `tools/check_tests.py` |
-| 型の誤用を拒否すること | `tools/check_compile_fail.py` |
-| 時計の例 | `moon run examples/clock` |
+| 検証ツールのテスト | `moon -C tools test --deny-warn`、`node --test tools/build_docs.test.js` |
+| パッケージ間の依存方向 | [architecture.mbt](../tools/architecture.mbt) |
+| 実装と型宣言の一致 | [interfaces.mbt](../tools/interfaces.mbt)が一時コピーで両モジュールの`moon info --frozen`を実行し、`pkg.generated.mbti`の一覧と内容を照合する |
+| 公開API・実行例と外部仕様書の一致、生成ページの差分 | `node tools/build_docs.js --check` |
+| 形式証明 | [proofs.mbt](../tools/proofs.mbt)。ターゲットに依存しないためJSジョブで一度だけ実行する |
+| 指定したターゲットのテスト | [test_counts.mbt](../tools/test_counts.mbt) |
+| 型の誤用を拒否すること | [compile_fail.mbt](../tools/compile_fail.mbt) |
+| 指定したターゲットのミューテーションテスト | [mutations.mbt](../tools/mutations.mbt) |
+| 時計とリビジョン更新の例 | `moon run examples/clock`、`moon run examples/reload` |
 
-`check_tests.py`は予定されるテストの一覧を取得し、完了件数と照合する。操作順序のテストは、各テスト内でもケース数を照合する。
+通常のテストでは`moon test --outline`で予定件数を取得し、完了件数と成功件数を照合する。操作順序のテストは、各テスト内でもケース数を照合する。
 
 [.github/workflows/ci.yml](../.github/workflows/ci.yml)は、Crystariumリポジトリへのpush、プルリクエスト、手動実行で動く。macOSのApple Silicon環境でJS・Wasmを別々のジョブにし、一方の失敗でも他方の結果を取得する。ジョブの上限時間は15分とする。
 
-実行環境はCrystariumの`mise.toml`で管理する。Crystal Harness直下の同名ファイルは、そのシンボリックリンクである。依存パッケージを`moon update`で取得した後、ローカルと同じ`check_ci.py`を呼ぶ。
+実行環境はCrystariumの`mise.toml`で管理する。Crystal Harness直下の同名ファイルは、そのシンボリックリンクである。依存パッケージを`moon update`で取得した後、ローカルと同じ`mise run ci`にターゲットを渡す。
 
-`check_architecture.py`は、コメントと文字列の内容を区別して`moon.pkg`の参照先を読む。コメントの位置によって禁止された依存を見落とさないことを、`tools/test_check_architecture.py`で確かめる。
+依存方向の検査では、`moon tree --package --json --target <target>`で得たグラフから、本体のモジュール内で`source`を含む依存を取り出す。テスト専用の依存は除き、製品コードとテストの両方が使う依存は検査する。[検査のテスト](../tools/architecture_wbtest.mbt)で依存先の制約と対象の選び方を確かめる。
 
 外部の通信先、ファイルシステム固有の制限、ブラウザーや別の非同期ドライバーは、組み込む環境ごとに追加で検証する。

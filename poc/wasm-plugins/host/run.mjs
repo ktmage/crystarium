@@ -7,22 +7,14 @@ import * as wasi from "@bytecodealliance/preview2-shim";
 import * as deniedFs from "@bytecodealliance/jco-std/wasi/0.2.x/node/24.x.x/fs/host";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const languages = ["rust", "typescript", "python"];
-const expectedText = "Crystariumからこんにちは。\nRust / TypeScript / Python\n";
+const languages = ["rust", "typescript"];
+const expectedText = "Crystariumからこんにちは。\nRust / TypeScript\n";
 const directory = mkdtempSync(join(tmpdir(), "crystarium-wasm-poc-"));
 const workspace = join(directory, "workspace");
 const outsideFile = join(directory, "secret.txt");
 const events = [];
 const results = [];
 const observations = [];
-
-mkdirSync(workspace);
-writeFileSync(join(workspace, "note.txt"), expectedText);
-writeFileSync(outsideFile, "outside the granted workspace");
-symlinkSync(outsideFile, join(workspace, "outside-link.txt"));
-wasi.sockets._denyDnsLookup();
-wasi.sockets._denyTcp();
-wasi.sockets._denyUdp();
 
 function filesystemProvider() {
   return {
@@ -78,6 +70,14 @@ function verifyDenied(component, path) {
 }
 
 try {
+  mkdirSync(workspace);
+  writeFileSync(join(workspace, "note.txt"), expectedText);
+  writeFileSync(outsideFile, "outside the granted workspace");
+  symlinkSync(outsideFile, join(workspace, "outside-link.txt"));
+  wasi.sockets._denyDnsLookup();
+  wasi.sockets._denyTcp();
+  wasi.sockets._denyUdp();
+
   const components = new Map();
   for (const language of languages) {
     components.set(language, await loadComponent(language));
@@ -122,7 +122,7 @@ try {
   for (const result of results) {
     console.log(`${result.language}: ファイル読み込み・範囲外3件の拒否・起動終了に成功（${result.componentBytes} bytes）`);
   }
-  console.log("Crystariumの設定更新で3言語を順に交換し、依存先が3回起動しました。");
+  console.log(`Crystariumの設定更新でRustからTypeScriptに切り替え、利用側が${observations.length}回起動しました。`);
   console.log("TypeScriptはファイルの提供機能を渡さなければ読み取りを拒否しました。");
 } finally {
   rmSync(directory, { recursive: true, force: true });

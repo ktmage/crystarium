@@ -42,9 +42,7 @@ async fn main {
     ignore(runtime.root().install(consumer, ()).1.wait())
     let (handle, operation) = runtime.root().install(reader, "rust")
     require_success(operation.wait())
-    for language in ["typescript", "python"] {
-      require_success(handle.update(reader, language).wait())
-    }
+    require_success(handle.update(reader, "typescript").wait())
     require_success(runtime.close().wait())
   })
   finish()

@@ -62,6 +62,35 @@ async test "disabled entries release effects and can be enabled again under the 
 }
 
 ///|
+async test "empty and duplicate ids are rejected before running entries change" {
+  @async_driver.with_driver(driver => {
+    let runtime = @crystarium.Runtime::new(driver)
+    let loader = @loader.Loader::new(runtime.root())
+    let starts : Array[Json] = []
+    let plugin : @crystarium.Plugin[Json] = @crystarium.Plugin::new((_, config) => {
+      starts.push(config)
+    })
+    loader.reconcile([@loader.Entry::new("entry", plugin, 1)])
+    let before = loader.snapshots()[0].instance.unwrap().activation
+    let change = @loader.Entry::new("entry", plugin, 2)
+    for id in ["", "entry"] {
+      let rejected = try {
+        loader.reconcile([change, @loader.Entry::new(id, plugin, 3)])
+        false
+      } catch {
+        @loader.InvalidEntry(actual) => actual == id
+        error => raise error
+      }
+      assert_true(rejected)
+      assert_eq(starts, [1])
+      assert_eq(loader.snapshots()[0].instance.unwrap().activation, before)
+    }
+    loader.close()
+    ignore(runtime.close().wait())
+  })
+}
+
+///|
 async test "invalid configurations are rejected before any running entry changes" {
   @async_driver.with_driver(driver => {
     let runtime = @crystarium.Runtime::new(driver)

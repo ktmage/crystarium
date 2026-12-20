@@ -1,0 +1,7 @@
+///|
+predicate valid_successor(current : Int64, result : Option[Int64]) {
+  match result {
+    Some(value) => (value == current + 1L) && (value > current) && (value <= 9223372036854775807L)
+    None => current >= 9223372036854775807L
+  }
+}

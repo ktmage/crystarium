@@ -2,12 +2,25 @@
 let sequence : Ref[Int64] = Ref(0L)
 
 ///|
+fn successor(
+  current : Int64,
+) -> Int64? where {
+  proof_ensure: result => valid_successor(current, result),
+} {
+  if current < 9223372036854775807L {
+    Some(current + 1L)
+  } else {
+    None
+  }
+}
+
+///|
 fn next_id() -> Int64 {
-  guard sequence.val < 9223372036854775807L else {
+  guard successor(sequence.val) is Some(id) else {
     abort("Crystarium identifier space exhausted")
   }
-  sequence.val += 1L
-  sequence.val
+  sequence.val = id
+  id
 }
 
 ///|

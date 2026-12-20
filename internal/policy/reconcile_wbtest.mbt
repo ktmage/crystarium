@@ -2,7 +2,7 @@
 test "missing required services prevent starting" {
   assert_true(
     next_action(
-      Waiting,
+      waiting=true,
       has_activation=false,
       stopping=false,
       stop_requested=false,
@@ -20,7 +20,7 @@ test "missing required services prevent starting" {
 test "a provider waits for its consumers before stopping" {
   assert_true(
     next_action(
-      Active,
+      waiting=false,
       has_activation=true,
       stopping=false,
       stop_requested=true,
@@ -34,7 +34,7 @@ test "a provider waits for its consumers before stopping" {
   )
   assert_true(
     next_action(
-      Active,
+      waiting=false,
       has_activation=true,
       stopping=false,
       stop_requested=true,
@@ -52,7 +52,7 @@ test "a provider waits for its consumers before stopping" {
 test "a failed instance does not restart because a service becomes available" {
   assert_true(
     next_action(
-      Failed,
+      waiting=false,
       has_activation=false,
       stopping=false,
       stop_requested=false,

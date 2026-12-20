@@ -1,0 +1,5 @@
+# 変異を入れるのはライブラリ本体だけ。テストの実行範囲は絞らない。
+exclude = ["benchmarks/", "examples/", "poc/", "test_support/", "tests/", "tools/"]
+
+# 既定の5種類に、識別子の上限などで等号の有無を変える境界変異を加える。
+operators = ["comparison", "boolean", "arithmetic", "literal", "condition", "boundary"]

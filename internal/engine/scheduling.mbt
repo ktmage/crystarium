@@ -33,8 +33,8 @@ fn Engine::refresh(self : Engine) -> Unit {
           None => false
         })
       })
-      if next_action(
-          instance.state,
+      if @policy.next_action(
+          waiting=instance.state == Waiting,
           has_activation=true,
           stopping=activation.stopping || activation.stop_error is Some(_),
           stop_requested=true,
@@ -110,8 +110,8 @@ fn Engine::refresh(self : Engine) -> Unit {
         })
       })
       match
-        next_action(
-          instance.state,
+        @policy.next_action(
+          waiting=instance.state == Waiting,
           has_activation=instance.activation is Some(_),
           stopping=false,
           stop_requested=false,

@@ -31,5 +31,5 @@ jobs:
           cache: false
       - name: 依存パッケージを取得する
         run: mise exec -- moon update
-      - name: テストと型と依存方向を検査する
-        run: mise exec -- python3 tools/check_ci.py --target ${{ matrix.target }}
+      - name: テスト・変異・証明・型・依存方向を検査する
+        run: mise run ci ${{ matrix.target }}

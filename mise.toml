@@ -1,7 +1,10 @@
+[settings]
+# moon などから起動する子プロセスでもシステムより mise のツールを優先する。
+activate_aggressive = true
+
 [tools]
 actionlint = "1.7.12"
 node = "26.13.0"
-python = "3.15.2"
 
 [tools."http:moonbit"]
 version = "1.0.0-rc2+ca74ebe6d"
@@ -14,5 +17,55 @@ bash -c 'set -euo pipefail; export PATH="$MISE_TOOL_INSTALL_PATH/bin:$PATH"; cur
 [tools."http:moonbit".platforms]
 macos-arm64 = { url = "https://cli.moonbitlang.com/binaries/{{ version | replace(from='+', to='%2B') }}/moonbit-darwin-aarch64.tar.gz", checksum = "sha256:2f7c2a55efc04d699ac09421437615aced85bdd404561689cb7f465d597ce0b5" }
 
+[tools."http:turtles"]
+version = "0.5.1"
+bin = "turtles"
+
+[tools."http:turtles".platforms]
+macos-arm64 = { url = "https://github.com/gpui-mbt/turtles.mbt/releases/download/v{{ version }}/turtles-darwin-aarch64", checksum = "sha256:1a367a11365fcae0a00569fe113e00ef2b7e786a97dc4f5e8f5771cb87f0bc67" }
+
+[tools."http:z3"]
+version = "4.15.4"
+bin_path = "z3-{{ version }}-arm64-osx-13.7.6/bin"
+
+[tools."http:z3".platforms]
+macos-arm64 = { url = "https://github.com/Z3Prover/z3/releases/download/z3-{{ version }}/z3-{{ version }}-arm64-osx-13.7.6.zip", checksum = "sha256:8bb3439772cafd75240d61abf255e89122850bab93563d1283b048359ab4e88f" }
+
 [env]
 MOON_HOME = { value = "{{ tools['http:moonbit'].path }}", tools = true }
+
+[tasks.prove]
+description = "識別子と状態遷移の契約を証明する"
+run = "moon -C tools run . --deny-warn -- prove"
+
+[tasks.mutate]
+description = "turtles で識別子の境界とローダーの差分判定を検査する"
+usage = 'arg "<target>" { choices "js" "wasm" }'
+run = 'moon -C tools run . --deny-warn -- mutate "$usage_target"'
+
+[tasks.measure]
+description = "JS と Wasm のライフサイクルを測定し JSON に保存する"
+usage = 'arg "<output>"'
+run = 'moon -C tools run . --deny-warn -- measure "$usage_output"'
+
+[tasks.ci]
+description = "CI と同じ検査を指定したターゲットで実行する"
+usage = 'arg "<target>" { choices "js" "wasm" }'
+run = '''
+set -eu
+check() { moon -C tools run . --deny-warn -- "$@"; }
+moon fmt --check
+moon -C tools fmt --check
+actionlint -shellcheck= .github/workflows/ci.yml .github/workflows/pages.yml
+moon -C tools test --deny-warn
+node --test tools/build_docs.test.js
+check architecture "$usage_target"
+check interfaces
+node tools/build_docs.js --check
+if [ "$usage_target" = js ]; then check prove; fi
+check tests "$usage_target"
+check compile-fail "$usage_target"
+check mutate "$usage_target"
+moon run examples/clock --target "$usage_target" --deny-warn
+moon run examples/reload --target "$usage_target" --deny-warn
+'''

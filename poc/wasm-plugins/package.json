@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "python3 build.py",
+    "build": "node build.mjs",
     "test": "node host/run.mjs"
   },
   "devDependencies": {
