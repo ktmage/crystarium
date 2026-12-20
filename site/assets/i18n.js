@@ -22,14 +22,16 @@ window.CRYSTARIUM_I18N = {
     "nav.github": "GitHub",
 
     "hero.eyebrow": "MoonBit plugin framework",
-    "hero.title": 'Compose plugins<br><span class="gradient">by dependency.</span>',
+    "hero.title": 'Compose plugins <br><span class="accent">by dependency.</span>',
     "hero.lead":
       "Crystarium is a plugin framework that implements Cordis's Context Paradigm in MoonBit. Plugins wait for the typed services they need, restart when a provider changes, and wait for async work and cleanup to finish before they stop.",
     "hero.ctaStart": "Get started",
     "hero.ctaGitHub": "View on GitHub",
-    "hero.metaLicense": "MIT License",
-    "hero.metaTargets": "JavaScript + WebAssembly",
-    "hero.metaStatus": "Experimental",
+    "hero.facetsLabel": "Three facets, three ideas",
+    "hero.facet1": "Reversible effects",
+    "hero.facet2": "Reactive dependencies",
+    "hero.facet3": "Composition through contexts",
+    "hero.readmeLink": "Read the README",
 
     "code.copy": "Copy",
     "code.copied": "Copied",
@@ -37,58 +39,63 @@ window.CRYSTARIUM_I18N = {
     "code.tabPlugin": "Plugin",
     "code.tabHost": "Host",
     "code.fullExample": "Full example",
-    "code.exampleAria": "View the full clock example on GitHub",
     "code.tabsAria": "Example code tabs",
 
+    "spec.aria": "Project facts",
+    "spec.targets.label": "TARGETS",
+    "spec.targets.value": "JavaScript + WebAssembly",
+    "spec.core.label": "CORE",
+    "spec.core.value": "core/runtime",
+    "spec.license.label": "LICENSE",
+    "spec.license.value": "MIT",
+    "spec.status.label": "STATUS",
+    "spec.status.value": "Experimental",
+
     "features.eyebrow": "Features",
-    "features.title": "Let dependencies decide how plugins live.",
+    "features.title": "Three ideas. One runtime.",
     "features.lead":
-      "Cordis's composition ideas, expressed in MoonBit's type system and async model. A small core coordinates plugin lifetimes through reversible effects and typed services.",
+      "A small core coordinates plugin lifetimes through three ideas borrowed from Cordis: reversible effects, reactive dependencies, and composition through contexts.",
 
-    "features.effect.title": "Reversible effects",
-    "features.effect.desc":
-      "Group work with ctx.with_effect and undo just that group with EffectHandle.dispose(). Tasks, resources, subscriptions, and child plugins are cleaned up together.",
-    "features.effect.tag": "ctx.with_effect",
+    "features.pillar1.title": "Reversible effects",
+    "features.pillar1.lead":
+      "Group work with ctx.with_effect and undo just that group with EffectHandle.dispose().",
+    "features.pillar1.item1.title": "Clean up together",
+    "features.pillar1.item1.desc":
+      "Tasks, resources, subscriptions, and child plugins are cleaned up together.",
+    "features.pillar1.item2.title": "Wait for shutdown",
+    "features.pillar1.item2.desc":
+      "Stopping cancels async work, waits for cleanup, and retries from the point of failure.",
 
-    "features.service.title": "Typed services",
-    "features.service.desc":
-      "Identify services with typed ServiceKey values and resolve the functions or values other plugins expose with their types intact.",
-    "features.service.tag": "ServiceKey<T>",
+    "features.pillar2.title": "Reactive dependencies",
+    "features.pillar2.lead":
+      "Typed services and explicit requirements tell the runtime when a plugin can start.",
+    "features.pillar2.item1.title": "Typed services",
+    "features.pillar2.item1.desc":
+      "Identify functions and values with ServiceKey<T>; required services must be available before startup.",
+    "features.pillar2.item2.title": "Restart on change",
+    "features.pillar2.item2.desc":
+      "When a provider's configuration or implementation changes, consumers stop and restart with it.",
+    "features.pillar2.item3.title": "Flexible events",
+    "features.pillar2.item3.desc":
+      "Dispatch sequentially or in parallel, stop early, or pass control to the next handler. Priorities survive restarts.",
 
-    "features.reactive.title": "Reactive dependencies",
-    "features.reactive.desc":
-      "Plugins wait until their required services are available. When a provider's configuration or implementation changes, consumers stop and restart with it.",
-    "features.reactive.tag": "requires / provides",
+    "features.pillar3.title": "Composition through contexts",
+    "features.pillar3.lead":
+      "Scopes, realms, and declarative loading make plugin lifetimes composable.",
+    "features.pillar3.item1.title": "Scopes and realms",
+    "features.pillar3.item1.desc":
+      "Group lifetimes with scope.child() and isolate resolution per key with scope.isolate(key.realm()). Sibling scopes can share a provider through the same realm.",
+    "features.pillar3.item2.title": "Declarative loading",
+    "features.pillar3.item2.desc":
+      "Loader.reload applies stable-ID diffs, keeps unchanged instances running, and restores the previous configuration on failure.",
+    "features.pillar3.item3.title": "Observable state",
+    "features.pillar3.item3.desc":
+      "Inspect plugin state, selected providers, errors, and configuration results while the application runs.",
 
-    "features.scope.title": "Scopes and realms",
-    "features.scope.desc":
-      "Group lifetimes with scope.child() and isolate resolution per key with scope.isolate(key.realm()). Sibling scopes can share a provider when they use the same realm.",
-    "features.scope.tag": "scope.child()",
-
-    "features.events.title": "Flexible events",
-    "features.events.desc":
-      "Dispatch events sequentially or in parallel, stop early, or pass control to the next handler. Priorities and registration order survive restarts.",
-    "features.events.tag": "on_serial / on_parallel",
-
-    "features.lifecycle.title": "Safe shutdown",
-    "features.lifecycle.desc":
-      "Stopping requests cancellation, waits for async work to finish, and then runs cleanup. If cleanup fails, Crystarium can retry from the point of failure.",
-    "features.lifecycle.tag": "Operation.wait()",
-
-    "features.loader.title": "Declarative loading",
-    "features.loader.desc":
-      "Apply declarative configuration as a diff keyed by stable IDs. Unchanged instances keep running, and a failed update attempts to restore the previous configuration.",
-    "features.loader.tag": "Loader.reload",
-
-    "features.observe.title": "Observable state",
-    "features.observe.desc":
-      "Inspect plugin state, selected service providers, errors, and configuration results while the application runs.",
-    "features.observe.tag": "observe",
-
-    "quote.label": "Design principle",
+    "quote.kicker": "The Cordis Context Paradigm",
     "quote.text":
-      '<span class="gradient">Revertible effects.</span> Reactive dependencies. Composition through contexts.',
-    "quote.source": "The Cordis Context Paradigm, as adopted by Crystarium",
+      '<span class="q1">Revertible effects. </span><span class="q2">Reactive dependencies. </span><span class="q3">Composition through contexts.</span>',
+    "quote.source": "From the Cordis Context Paradigm paper",
     "quote.link": "Read the paper",
 
     "how.eyebrow": "How it works",
@@ -104,7 +111,6 @@ window.CRYSTARIUM_I18N = {
     "how.step3.title": "Let the runtime compose",
     "how.step3.desc":
       "install, update, replace, and remove return an Operation. The runtime waits for required services and orders every stop by dependency.",
-    "how.exampleAria": "View the full clock example on GitHub",
 
     "start.eyebrow": "Get started",
     "start.title": "Run the clock example.",
@@ -149,9 +155,9 @@ window.CRYSTARIUM_I18N = {
 
     "resources.github.kicker": "Repository",
     "resources.github.title": "GitHub",
-    "resources.github.desc":
-      "Source code, issues, and contribution guidance.",
+    "resources.github.desc": "Source code, issues, and contribution guidance.",
 
+    "status.kicker": "Status",
     "status.title": "Experimental software",
     "status.desc":
       "Crystarium is under active development. Features and documentation may be incomplete, and API stability, security, and continued maintenance are not guaranteed.",
@@ -196,14 +202,16 @@ window.CRYSTARIUM_I18N = {
 
     "hero.eyebrow": "MoonBit プラグイン基盤",
     "hero.title":
-      'プラグインを、<br><span class="gradient">依存関係で組み立てる。</span>',
+      'プラグインを、<br><span class="accent">依存関係で組み立てる。</span>',
     "hero.lead":
       "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。型付きのサービスを待ち、提供元が変われば利用側を組み直し、停止時には実行中の処理と終了処理の完了を待ちます。",
     "hero.ctaStart": "はじめる",
     "hero.ctaGitHub": "GitHub で見る",
-    "hero.metaLicense": "MIT ライセンス",
-    "hero.metaTargets": "JavaScript + WebAssembly",
-    "hero.metaStatus": "実験段階",
+    "hero.facetsLabel": "三つの面が表す、三つの考え",
+    "hero.facet1": "取り消せる操作",
+    "hero.facet2": "反応的な依存関係",
+    "hero.facet3": "コンテキストを通した合成",
+    "hero.readmeLink": "README を読む",
 
     "code.copy": "コピー",
     "code.copied": "コピーしました",
@@ -211,58 +219,63 @@ window.CRYSTARIUM_I18N = {
     "code.tabPlugin": "プラグイン",
     "code.tabHost": "ホスト",
     "code.fullExample": "完全なサンプル",
-    "code.exampleAria": "GitHub で時計のサンプル全体を見る",
     "code.tabsAria": "サンプルコードのタブ",
 
+    "spec.aria": "プロジェクトの基本情報",
+    "spec.targets.label": "対象",
+    "spec.targets.value": "JavaScript + WebAssembly",
+    "spec.core.label": "コア",
+    "spec.core.value": "core/runtime",
+    "spec.license.label": "ライセンス",
+    "spec.license.value": "MIT",
+    "spec.status.label": "状態",
+    "spec.status.value": "実験段階",
+
     "features.eyebrow": "特徴",
-    "features.title": "プラグインの寿命を、依存関係から決める。",
+    "features.title": "三つの考えを、ひとつの基盤へ。",
     "features.lead":
-      "Cordis の構成原理を、MoonBit の型と非同期処理で。小さなコアが、取り消し可能な操作と型付きサービスをもとに、プラグインの起動と停止を調整します。",
+      "Cordis から受け継いだ三つの考え — 取り消せる操作、反応的な依存関係、コンテキストを通した合成 — で、プラグインの寿命を組み立てます。",
 
-    "features.effect.title": "取り消しできる操作",
-    "features.effect.desc":
-      "ctx.with_effect で操作をまとめ、EffectHandle.dispose() でその操作だけを取り消せます。タスク、資源、購読、子プラグインをまとめて回収します。",
-    "features.effect.tag": "ctx.with_effect",
+    "features.pillar1.title": "取り消しできる操作",
+    "features.pillar1.lead":
+      "ctx.with_effect で操作をまとめ、EffectHandle.dispose() でその操作だけを取り消せます。",
+    "features.pillar1.item1.title": "まとめて回収する",
+    "features.pillar1.item1.desc":
+      "タスク、資源、購読、子プラグインをまとめて回収します。",
+    "features.pillar1.item2.title": "止まるまで待つ",
+    "features.pillar1.item2.desc":
+      "停止時は非同期処理へ中断を求め、終了処理が完了するまで待ちます。失敗した箇所から再試行できます。",
 
-    "features.service.title": "型付きのサービス",
-    "features.service.desc":
-      "サービスを型付きの ServiceKey で識別し、ほかのプラグインが公開する関数や値を型に合った形で取得できます。",
-    "features.service.tag": "ServiceKey<T>",
+    "features.pillar2.title": "依存関係に反応する",
+    "features.pillar2.lead":
+      "型付きサービスと明示した要求が、プラグインを起動できる時をランタイムに伝えます。",
+    "features.pillar2.item1.title": "型付きのサービス",
+    "features.pillar2.item1.desc":
+      "ServiceKey<T> で関数や値を識別し、必須のサービスが揃ってから起動します。",
+    "features.pillar2.item2.title": "変更で組み直す",
+    "features.pillar2.item2.desc":
+      "提供元の設定や実装が変われば、利用するプラグインを止めてから起動し直します。",
+    "features.pillar2.item3.title": "柔軟なイベント配信",
+    "features.pillar2.item3.desc":
+      "順番に、並行に、途中で打ち切る、次の処理へ渡す。優先度と登録順は再起動後も維持されます。",
 
-    "features.reactive.title": "依存関係に反応する",
-    "features.reactive.desc":
-      "必須のサービスが揃うまで起動を待ち、提供元の設定や実装が変われば、利用するプラグインを止めてから起動し直します。",
-    "features.reactive.tag": "requires / provides",
-
-    "features.scope.title": "スコープと領域",
-    "features.scope.desc":
+    "features.pillar3.title": "コンテキストを通した合成",
+    "features.pillar3.lead":
+      "スコープ、領域、宣言的な構成の適用で、プラグインの寿命を組み合わせます。",
+    "features.pillar3.item1.title": "スコープと領域",
+    "features.pillar3.item1.desc":
       "scope.child() で寿命をまとめ、scope.isolate(key.realm()) でキーごとの参照先を分けられます。同じ領域を渡せば、兄弟スコープでも提供元を共有できます。",
-    "features.scope.tag": "scope.child()",
-
-    "features.events.title": "柔軟なイベント配信",
-    "features.events.desc":
-      "順番に、並行に、途中で打ち切る、次の処理へ渡す。イベントの配信方式を選べ、優先度と登録順は再起動後も維持されます。",
-    "features.events.tag": "on_serial / on_parallel",
-
-    "features.lifecycle.title": "安全な停止",
-    "features.lifecycle.desc":
-      "停止時は非同期処理へ中断を求め、実際に終わり、終了処理が完了するまで待ちます。終了処理に失敗した場合は、失敗した箇所から再試行できます。",
-    "features.lifecycle.tag": "Operation.wait()",
-
-    "features.loader.title": "宣言的な構成の適用",
-    "features.loader.desc":
-      "宣言した構成を安定した ID で差分適用します。変更のない実行は維持し、適用に失敗した場合は前の構成の復元を試みます。",
-    "features.loader.tag": "Loader.reload",
-
-    "features.observe.title": "状態を観察できる",
-    "features.observe.desc":
+    "features.pillar3.item2.title": "宣言的な構成の適用",
+    "features.pillar3.item2.desc":
+      "Loader.reload は安定した ID で差分を適用します。変更のない実行は維持し、失敗した場合は前の構成の復元を試みます。",
+    "features.pillar3.item3.title": "状態を観察できる",
+    "features.pillar3.item3.desc":
       "プラグインの状態、参照しているサービス、エラー、設定変更の結果を実行中に調べられます。",
-    "features.observe.tag": "observe",
 
-    "quote.label": "設計の原理",
+    "quote.kicker": "Cordis の構成原理",
     "quote.text":
-      '<span class="gradient">取り消せる操作。</span>反応的な依存関係。コンテキストを通した合成。',
-    "quote.source": "Crystarium が採用する Cordis の構成原理",
+      '<span class="q1">取り消せる操作。</span><span class="q2">反応的な依存関係。</span><span class="q3">コンテキストを通した合成。</span>',
+    "quote.source": "Cordis の Context Paradigm の論文より",
     "quote.link": "論文を読む",
 
     "how.eyebrow": "仕組み",
@@ -278,7 +291,6 @@ window.CRYSTARIUM_I18N = {
     "how.step3.title": "ランタイムに寿命を任せる",
     "how.step3.desc":
       "install、update、replace、remove は Operation を返します。必要なサービスを待ち、依存関係に沿って停止の順序を決めます。",
-    "how.exampleAria": "GitHub で時計のサンプル全体を見る",
 
     "start.eyebrow": "はじめる",
     "start.title": "時計のサンプルを、動かす。",
@@ -326,6 +338,7 @@ window.CRYSTARIUM_I18N = {
     "resources.github.desc":
       "ソースコード、Issue、コントリビューションの案内。",
 
+    "status.kicker": "ステータス",
     "status.title": "実験段階のソフトウェアです",
     "status.desc":
       "Crystarium は開発中のライブラリです。機能やドキュメントが未整備な場合があり、API の安定性、セキュリティ上の安全性、継続的な保守は保証していません。",

@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="meta.title">Crystarium — プラグインを、依存関係で組み立てる</title>
   <meta name="description" content="Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作と型付きサービスで、依存関係に従ってプラグインを起動・停止します。" data-i18n-content="meta.description">
-  <meta name="theme-color" content="#060914">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark light">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/style.css">
 
   <meta property="og:type" content="website">
@@ -28,39 +30,11 @@
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="a11y.skip">本文へスキップ</a>
-  <div class="site-grid-bg" aria-hidden="true"></div>
 
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="logo-gradient" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse">
-        <stop stop-color="#8ff4ff"/>
-        <stop offset=".5" stop-color="#6f7dff"/>
-        <stop offset="1" stop-color="#b56bff"/>
-      </linearGradient>
-      <linearGradient id="logo-shine" x1="32" y1="3" x2="43" y2="33" gradientUnits="userSpaceOnUse">
-        <stop stop-color="#fff" stop-opacity=".92"/>
-        <stop offset="1" stop-color="#fff" stop-opacity=".08"/>
-      </linearGradient>
-    </defs>
-
-    <symbol id="logo-mark" viewBox="0 0 64 64">
-      <path d="M32 3 54 17 49 49 32 61 15 49 10 17Z" fill="url(#logo-gradient)"/>
-      <path d="M32 3 32 61 15 49 10 17Z" fill="#fff" fill-opacity=".1"/>
-      <path d="M32 3 54 17 43 33 32 23Z" fill="url(#logo-shine)"/>
-      <path d="M54 17 43 33 49 49 32 61 32 23Z" fill="#030716" fill-opacity=".22"/>
-      <path d="M32 3 54 17 49 49 32 61 15 49 10 17Z" fill="none" stroke="#e9fbff" stroke-opacity=".7" stroke-width="1.2"/>
-      <path d="M32 3V61M10 17l22 6 22-6M32 23l-17 26M32 23l11 10 6 16" fill="none" stroke="#e9fbff" stroke-opacity=".28" stroke-width=".8"/>
-    </symbol>
-
     <symbol id="icon-effect" viewBox="0 0 24 24">
       <path d="M4 12a8 8 0 1 0 2.34-5.66"/>
       <path d="M4 4v4h4"/>
-    </symbol>
-    <symbol id="icon-service" viewBox="0 0 24 24">
-      <circle cx="8" cy="15" r="4"/>
-      <path d="M11 12l8-8"/>
-      <path d="M15.5 7.5l2 2"/>
-      <path d="M13 10l2 2"/>
     </symbol>
     <symbol id="icon-reactive" viewBox="0 0 24 24">
       <path d="M20 7a8 8 0 0 0-14-2"/>
@@ -69,30 +43,11 @@
       <path d="M20 20v-4h-4"/>
     </symbol>
     <symbol id="icon-scope" viewBox="0 0 24 24">
-      <rect x="3.5" y="3.5" width="12" height="12" rx="2.5"/>
-      <rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/>
-    </symbol>
-    <symbol id="icon-events" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="2"/>
-      <path d="M8.5 8.5a5 5 0 0 0 0 7"/>
-      <path d="M15.5 15.5a5 5 0 0 0 0-7"/>
-      <path d="M5.5 5.5a9 9 0 0 0 0 13"/>
-      <path d="M18.5 18.5a9 9 0 0 0 0-13"/>
-    </symbol>
-    <symbol id="icon-lifecycle" viewBox="0 0 24 24">
-      <path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6l8-3z"/>
-      <path d="M8.5 12l2.5 2.5 4.5-5"/>
-    </symbol>
-    <symbol id="icon-loader" viewBox="0 0 24 24">
-      <path d="M12 3l9 5-9 5-9-5 9-5z"/>
-      <path d="M3 12l9 5 9-5"/>
-      <path d="M3 16l9 5 9-5"/>
-    </symbol>
-    <symbol id="icon-observe" viewBox="0 0 24 24">
-      <path d="M3 12h4l2-6 4 12 2-6h6"/>
+      <rect x="3.5" y="3.5" width="12" height="12" rx="1"/>
+      <rect x="8.5" y="8.5" width="12" height="12" rx="1"/>
     </symbol>
     <symbol id="icon-copy" viewBox="0 0 24 24">
-      <rect x="9" y="9" width="12" height="12" rx="2"/>
+      <rect x="9" y="9" width="12" height="12" rx="1"/>
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
     </symbol>
     <symbol id="icon-check" viewBox="0 0 24 24">
@@ -124,8 +79,8 @@
   <header class="site-header" id="site-header">
     <div class="container nav-wrap">
       <a class="brand" href="#top" aria-label="Crystarium ホーム" data-i18n-aria-label="a11y.home">
-        <svg class="brand-mark" aria-hidden="true"><use href="#logo-mark"></use></svg>
-        <span class="brand-name">Crystarium</span>
+        <img class="brand-mark" src="assets/logo-mark-dark.svg" width="30" height="30" alt="">
+        <span class="brand-name">CRYSTARIUM</span>
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="ナビゲーションを切り替える" data-i18n-aria-label="a11y.menu">
         <span></span><span></span>
@@ -150,16 +105,19 @@
 
   <main id="main">
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <img class="hero-crystal" src="assets/crystal.svg" width="560" height="560" alt="">
-      <span class="shard shard-a" aria-hidden="true"></span>
-      <span class="shard shard-b" aria-hidden="true"></span>
-      <span class="shard shard-c" aria-hidden="true"></span>
+      <div class="hero-backdrop" aria-hidden="true">
+        <img class="hero-watermark" src="assets/logo-mark-wire.svg" width="900" height="900" alt="">
+      </div>
 
       <div class="container hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span data-i18n="hero.eyebrow">MoonBit プラグイン基盤</span></p>
-          <h1 id="hero-title" data-i18n-html="hero.title">プラグインを、<br><span class="gradient">依存関係で組み立てる。</span></h1>
-          <p class="lead" data-i18n="hero.lead">Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。型付きのサービスを待ち、提供元が変われば利用側を組み直し、停止時には実行中の処理と終了処理の完了を待ちます。</p>
+        <div class="hero-brand">
+          <img class="hero-mark" src="assets/logo-mark-dark.svg" width="96" height="96" alt="">
+          <p class="hero-wordmark">CRYSTARIUM</p>
+          <p class="hero-kicker" data-i18n="hero.eyebrow">MoonBit プラグイン基盤</p>
+        </div>
+
+        <div class="hero-statement">
+          <h1 id="hero-title" data-i18n-html="hero.title">プラグインを、<br><span class="accent">依存関係で組み立てる。</span></h1>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#start">
               <span data-i18n="hero.ctaStart">はじめる</span>
@@ -171,17 +129,27 @@
               <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
             </a>
           </div>
-          <ul class="hero-meta">
-            <li><span class="meta-dot" aria-hidden="true"></span><span data-i18n="hero.metaLicense">MIT ライセンス</span></li>
-            <li><span class="meta-dot" aria-hidden="true"></span><span data-i18n="hero.metaTargets">JavaScript + WebAssembly</span></li>
-            <li><span class="meta-dot" aria-hidden="true"></span><span data-i18n="hero.metaStatus">実験段階</span></li>
-          </ul>
         </div>
 
-        <div class="hero-visual">
-          <div class="code-window hero-code" data-code-window>
+        <div class="hero-copy">
+          <p class="lead" data-i18n="hero.lead">Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。型付きのサービスを待ち、提供元が変われば利用側を組み直し、停止時には実行中の処理と終了処理の完了を待ちます。</p>
+          <p class="facets-label" data-i18n="hero.facetsLabel">三つの面が表す、三つの考え</p>
+          <ul class="facets">
+            <li style="--facet: var(--pink)"><span class="facet-swatch" aria-hidden="true"></span><span data-i18n="hero.facet1">取り消せる操作</span></li>
+            <li style="--facet: var(--magenta)"><span class="facet-swatch" aria-hidden="true"></span><span data-i18n="hero.facet2">反応的な依存関係</span></li>
+            <li style="--facet: var(--violet)"><span class="facet-swatch" aria-hidden="true"></span><span data-i18n="hero.facet3">コンテキストを通した合成</span></li>
+          </ul>
+          <a class="text-link" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="hero.readmeLink">README を読む</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
+            <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+          </a>
+        </div>
+
+        <div class="hero-panel">
+          <div class="code-window" data-code-window>
             <div class="window-bar">
-              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-squares" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="window-title">examples/clock/main.mbt</span>
               <button class="copy-btn" type="button" data-copy data-copy-target="hero-code" aria-label="コードをコピー" data-i18n-aria-label="a11y.copyCode">
                 <svg class="icon copy-icon" aria-hidden="true"><use href="#icon-copy"></use></svg>
@@ -199,74 +167,111 @@
       </div>
     </section>
 
+    <section class="spec-strip" aria-label="プロジェクトの基本情報" data-i18n-aria-label="spec.aria">
+      <div class="container spec-grid">
+        <div class="spec-item">
+          <span class="spec-label" data-i18n="spec.targets.label">対象</span>
+          <span class="spec-value" data-i18n="spec.targets.value">JavaScript + WebAssembly</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-label" data-i18n="spec.core.label">コア</span>
+          <span class="spec-value" data-i18n="spec.core.value">core/runtime</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-label" data-i18n="spec.license.label">ライセンス</span>
+          <span class="spec-value" data-i18n="spec.license.value">MIT</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-label" data-i18n="spec.status.label">状態</span>
+          <span class="spec-value spec-value--accent" data-i18n="spec.status.value">実験段階</span>
+        </div>
+      </div>
+    </section>
+
     <section class="features" id="features" aria-labelledby="features-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <p class="section-eyebrow" data-i18n="features.eyebrow">特徴</p>
-          <h2 id="features-title" data-i18n="features.title">プラグインの寿命を、依存関係から決める。</h2>
-          <p class="section-lead" data-i18n="features.lead">Cordis の構成原理を、MoonBit の型と非同期処理で。小さなコアが、取り消し可能な操作と型付きサービスをもとに、プラグインの起動と停止を調整します。</p>
+          <p class="section-kicker"><span class="kicker-index">01</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="features.eyebrow">特徴</span></p>
+          <h2 id="features-title" data-i18n="features.title">三つの考えを、ひとつの基盤へ。</h2>
+          <p class="section-lead" data-i18n="features.lead">Cordis から受け継いだ三つの考え — 取り消せる操作、反応的な依存関係、コンテキストを通した合成 — で、プラグインの寿命を組み立てます。</p>
         </header>
 
-        <div class="feature-grid">
-          <article class="feature-card" style="--accent: var(--aqua)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-effect"></use></svg></div>
-            <h3 data-i18n="features.effect.title">取り消しできる操作</h3>
-            <p data-i18n="features.effect.desc">ctx.with_effect で操作をまとめ、EffectHandle.dispose() でその操作だけを取り消せます。タスク、資源、購読、子プラグインをまとめて回収します。</p>
-            <span class="feature-tag" data-i18n="features.effect.tag">ctx.with_effect</span>
+        <div class="pillars">
+          <article class="pillar pillar--pink" data-reveal>
+            <div class="pillar-head">
+              <span class="pillar-num">01</span>
+              <svg class="icon pillar-icon" aria-hidden="true"><use href="#icon-effect"></use></svg>
+            </div>
+            <h3 data-i18n="features.pillar1.title">取り消しできる操作</h3>
+            <p class="pillar-lead" data-i18n="features.pillar1.lead">ctx.with_effect で操作をまとめ、EffectHandle.dispose() でその操作だけを取り消せます。</p>
+            <ul class="pillar-list">
+              <li>
+                <strong data-i18n="features.pillar1.item1.title">まとめて回収する</strong>
+                <span data-i18n="features.pillar1.item1.desc">タスク、資源、購読、子プラグインをまとめて回収します。</span>
+              </li>
+              <li>
+                <strong data-i18n="features.pillar1.item2.title">止まるまで待つ</strong>
+                <span data-i18n="features.pillar1.item2.desc">停止時は非同期処理へ中断を求め、終了処理が完了するまで待ちます。失敗した箇所から再試行できます。</span>
+              </li>
+            </ul>
           </article>
-          <article class="feature-card" style="--accent: var(--violet)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-service"></use></svg></div>
-            <h3 data-i18n="features.service.title">型付きのサービス</h3>
-            <p data-i18n="features.service.desc">サービスを型付きの ServiceKey で識別し、ほかのプラグインが公開する関数や値を型に合った形で取得できます。</p>
-            <span class="feature-tag" data-i18n="features.service.tag">ServiceKey&lt;T&gt;</span>
+
+          <article class="pillar pillar--magenta" data-reveal>
+            <div class="pillar-head">
+              <span class="pillar-num">02</span>
+              <svg class="icon pillar-icon" aria-hidden="true"><use href="#icon-reactive"></use></svg>
+            </div>
+            <h3 data-i18n="features.pillar2.title">依存関係に反応する</h3>
+            <p class="pillar-lead" data-i18n="features.pillar2.lead">型付きサービスと明示した要求が、プラグインを起動できる時をランタイムに伝えます。</p>
+            <ul class="pillar-list">
+              <li>
+                <strong data-i18n="features.pillar2.item1.title">型付きのサービス</strong>
+                <span data-i18n="features.pillar2.item1.desc">ServiceKey&lt;T&gt; で関数や値を識別し、必須のサービスが揃ってから起動します。</span>
+              </li>
+              <li>
+                <strong data-i18n="features.pillar2.item2.title">変更で組み直す</strong>
+                <span data-i18n="features.pillar2.item2.desc">提供元の設定や実装が変われば、利用するプラグインを止めてから起動し直します。</span>
+              </li>
+              <li>
+                <strong data-i18n="features.pillar2.item3.title">柔軟なイベント配信</strong>
+                <span data-i18n="features.pillar2.item3.desc">順番に、並行に、途中で打ち切る、次の処理へ渡す。優先度と登録順は再起動後も維持されます。</span>
+              </li>
+            </ul>
           </article>
-          <article class="feature-card" style="--accent: var(--mint)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-reactive"></use></svg></div>
-            <h3 data-i18n="features.reactive.title">依存関係に反応する</h3>
-            <p data-i18n="features.reactive.desc">必須のサービスが揃うまで起動を待ち、提供元の設定や実装が変われば、利用するプラグインを止めてから起動し直します。</p>
-            <span class="feature-tag" data-i18n="features.reactive.tag">requires / provides</span>
-          </article>
-          <article class="feature-card" style="--accent: var(--pink)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-scope"></use></svg></div>
-            <h3 data-i18n="features.scope.title">スコープと領域</h3>
-            <p data-i18n="features.scope.desc">scope.child() で寿命をまとめ、scope.isolate(key.realm()) でキーごとの参照先を分けられます。同じ領域を渡せば、兄弟スコープでも提供元を共有できます。</p>
-            <span class="feature-tag" data-i18n="features.scope.tag">scope.child()</span>
-          </article>
-          <article class="feature-card" style="--accent: var(--amber)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-events"></use></svg></div>
-            <h3 data-i18n="features.events.title">柔軟なイベント配信</h3>
-            <p data-i18n="features.events.desc">順番に、並行に、途中で打ち切る、次の処理へ渡す。イベントの配信方式を選べ、優先度と登録順は再起動後も維持されます。</p>
-            <span class="feature-tag" data-i18n="features.events.tag">on_serial / on_parallel</span>
-          </article>
-          <article class="feature-card" style="--accent: var(--sky)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lifecycle"></use></svg></div>
-            <h3 data-i18n="features.lifecycle.title">安全な停止</h3>
-            <p data-i18n="features.lifecycle.desc">停止時は非同期処理へ中断を求め、実際に終わり、終了処理が完了するまで待ちます。終了処理に失敗した場合は、失敗した箇所から再試行できます。</p>
-            <span class="feature-tag" data-i18n="features.lifecycle.tag">Operation.wait()</span>
-          </article>
-          <article class="feature-card" style="--accent: var(--coral)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-loader"></use></svg></div>
-            <h3 data-i18n="features.loader.title">宣言的な構成の適用</h3>
-            <p data-i18n="features.loader.desc">宣言した構成を安定した ID で差分適用します。変更のない実行は維持し、適用に失敗した場合は前の構成の復元を試みます。</p>
-            <span class="feature-tag" data-i18n="features.loader.tag">Loader.reload</span>
-          </article>
-          <article class="feature-card" style="--accent: var(--lilac)" data-reveal>
-            <div class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#icon-observe"></use></svg></div>
-            <h3 data-i18n="features.observe.title">状態を観察できる</h3>
-            <p data-i18n="features.observe.desc">プラグインの状態、参照しているサービス、エラー、設定変更の結果を実行中に調べられます。</p>
-            <span class="feature-tag" data-i18n="features.observe.tag">observe</span>
+
+          <article class="pillar pillar--violet" data-reveal>
+            <div class="pillar-head">
+              <span class="pillar-num">03</span>
+              <svg class="icon pillar-icon" aria-hidden="true"><use href="#icon-scope"></use></svg>
+            </div>
+            <h3 data-i18n="features.pillar3.title">コンテキストを通した合成</h3>
+            <p class="pillar-lead" data-i18n="features.pillar3.lead">スコープ、領域、宣言的な構成の適用で、プラグインの寿命を組み合わせます。</p>
+            <ul class="pillar-list">
+              <li>
+                <strong data-i18n="features.pillar3.item1.title">スコープと領域</strong>
+                <span data-i18n="features.pillar3.item1.desc">scope.child() で寿命をまとめ、scope.isolate(key.realm()) でキーごとの参照先を分けられます。同じ領域を渡せば、兄弟スコープでも提供元を共有できます。</span>
+              </li>
+              <li>
+                <strong data-i18n="features.pillar3.item2.title">宣言的な構成の適用</strong>
+                <span data-i18n="features.pillar3.item2.desc">Loader.reload は安定した ID で差分を適用します。変更のない実行は維持し、失敗した場合は前の構成の復元を試みます。</span>
+              </li>
+              <li>
+                <strong data-i18n="features.pillar3.item3.title">状態を観察できる</strong>
+                <span data-i18n="features.pillar3.item3.desc">プラグインの状態、参照しているサービス、エラー、設定変更の結果を実行中に調べられます。</span>
+              </li>
+            </ul>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="quote-band" aria-label="設計の原理" data-i18n-aria-label="quote.label">
+    <section class="dark-section" id="how" aria-labelledby="how-title">
       <div class="container">
-        <figure class="quote-card" data-reveal>
-          <span class="quote-mark" aria-hidden="true">“</span>
-          <blockquote class="quote-text" data-i18n-html="quote.text"><span class="gradient">取り消せる操作。</span>反応的な依存関係。コンテキストを通した合成。</blockquote>
+        <figure class="quote-block" data-reveal>
+          <p class="quote-kicker" data-i18n="quote.kicker">Cordis の構成原理</p>
+          <blockquote class="quote-text" data-i18n-html="quote.text"><span class="q1">取り消せる操作。</span><span class="q2">反応的な依存関係。</span><span class="q3">コンテキストを通した合成。</span></blockquote>
           <figcaption class="quote-source">
-            <span data-i18n="quote.source">Crystarium が採用する Cordis の構成原理</span>
+            <span data-i18n="quote.source">Cordis の Context Paradigm の論文より</span>
             <a class="text-link" href="https://arxiv.org/pdf/2608.25512v1" target="_blank" rel="noopener noreferrer">
               <span data-i18n="quote.link">論文を読む</span>
               <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
@@ -274,39 +279,35 @@
             </a>
           </figcaption>
         </figure>
-      </div>
-    </section>
 
-    <section class="how" id="how" aria-labelledby="how-title">
-      <div class="container">
-        <header class="section-head" data-reveal>
-          <p class="section-eyebrow" data-i18n="how.eyebrow">仕組み</p>
+        <header class="section-head section-head--dark" data-reveal>
+          <p class="section-kicker"><span class="kicker-index">02</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="how.eyebrow">仕組み</span></p>
           <h2 id="how-title" data-i18n="how.title">三つの部品で、組み立てる。</h2>
           <p class="section-lead" data-i18n="how.lead">プラグインは、キーで契約を定義し、提供と要求を宣言します。あとはランタイムに任せれば、必要なサービスが揃った順に起動し、変更に合わせて組み直します。</p>
         </header>
 
         <div class="how-grid">
           <ol class="steps">
-            <li class="step" data-reveal>
+            <li class="step step--violet" data-reveal>
               <span class="step-num" aria-hidden="true">01</span>
               <h3 data-i18n="how.step1.title">キーで契約を定義する</h3>
               <p data-i18n="how.step1.desc">ServiceKey とイベントのキーが、プラグイン間で共有する型と識別子になります。</p>
             </li>
-            <li class="step" data-reveal>
+            <li class="step step--pink" data-reveal>
               <span class="step-num" aria-hidden="true">02</span>
               <h3 data-i18n="how.step2.title">提供と要求を宣言する</h3>
               <p data-i18n="how.step2.desc">Plugin::new に provides と requires を渡します。起動処理は Context を受け取り、サービスを提供し、後始末を登録します。</p>
             </li>
-            <li class="step" data-reveal>
+            <li class="step step--magenta" data-reveal>
               <span class="step-num" aria-hidden="true">03</span>
               <h3 data-i18n="how.step3.title">ランタイムに寿命を任せる</h3>
               <p data-i18n="how.step3.desc">install、update、replace、remove は Operation を返します。必要なサービスを待ち、依存関係に沿って停止の順序を決めます。</p>
             </li>
           </ol>
 
-          <div class="code-window how-code" data-tabs>
+          <div class="code-window how-code" data-tabs data-reveal>
             <div class="window-bar">
-              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-squares" aria-hidden="true"><i></i><i></i><i></i></span>
               <div class="tab-list" role="tablist" aria-label="サンプルコードのタブ" data-i18n-aria-label="code.tabsAria">
                 <button class="tab" type="button" role="tab" id="tab-plugin" aria-controls="panel-plugin" aria-selected="true" data-i18n="code.tabPlugin">プラグイン</button>
                 <button class="tab" type="button" role="tab" id="tab-host" aria-controls="panel-host" aria-selected="false" tabindex="-1" data-i18n="code.tabHost">ホスト</button>
@@ -335,59 +336,60 @@
     <section class="start" id="start" aria-labelledby="start-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <p class="section-eyebrow" data-i18n="start.eyebrow">はじめる</p>
+          <p class="section-kicker"><span class="kicker-index">03</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="start.eyebrow">はじめる</span></p>
           <h2 id="start-title" data-i18n="start.title">時計のサンプルを、動かす。</h2>
           <p class="section-lead" data-i18n="start.lead">クローンして依存関係を取得し、JavaScript または WebAssembly 向けに実行します。どちらでも、同じ 2 行が出力されます。</p>
         </header>
 
-        <div class="start-grid">
-          <div class="start-copy" data-reveal>
-            <p class="requirements">
-              <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
-              <span data-i18n="start.requirements">現在の mise 設定と CI は、mise を導入した macOS（Apple Silicon）を対象にしています。</span>
-            </p>
-            <a class="text-link" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md#開発環境の準備" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md#development-setup" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md#開発環境の準備" target="_blank" rel="noopener noreferrer">
-              <span data-i18n="start.guideLink">詳しい準備手順を読む</span>
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
-              <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
-            </a>
-          </div>
+        <div class="start-meta" data-reveal>
+          <p class="requirements">
+            <span class="req-mark" aria-hidden="true"></span>
+            <span data-i18n="start.requirements">現在の mise 設定と CI は、mise を導入した macOS（Apple Silicon）を対象にしています。</span>
+          </p>
+          <a class="text-link text-link--ink" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md#開発環境の準備" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md#development-setup" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md#開発環境の準備" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="start.guideLink">詳しい準備手順を読む</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
+            <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+          </a>
+        </div>
 
-          <div class="terminals">
-            <div class="terminal" data-reveal>
-              <div class="terminal-bar">
-                <span class="terminal-title"><span class="prompt" aria-hidden="true">$</span><span data-i18n="start.setup">環境を準備する</span></span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="setup-code" aria-label="コードをコピー" data-i18n-aria-label="a11y.copyCode">
-                  <svg class="icon copy-icon" aria-hidden="true"><use href="#icon-copy"></use></svg>
-                  <svg class="icon check-icon" aria-hidden="true"><use href="#icon-check"></use></svg>
-                  <span class="copy-label" data-i18n="code.copy">コピー</span>
-                </button>
-              </div>
-              <pre class="terminal-code"><code id="setup-code">git clone git@github.com:ktmage/crystarium.git
+        <div class="start-grid">
+          <div class="terminal" data-reveal>
+            <div class="terminal-bar">
+              <span class="window-squares" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="terminal-title" data-i18n="start.setup">環境を準備する</span>
+              <button class="copy-btn" type="button" data-copy data-copy-target="setup-code" aria-label="コードをコピー" data-i18n-aria-label="a11y.copyCode">
+                <svg class="icon copy-icon" aria-hidden="true"><use href="#icon-copy"></use></svg>
+                <svg class="icon check-icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                <span class="copy-label" data-i18n="code.copy">コピー</span>
+              </button>
+            </div>
+            <pre class="terminal-code"><code id="setup-code">git clone git@github.com:ktmage/crystarium.git
 cd crystarium
 mise trust
 mise install
 mise exec -- moon update</code></pre>
-            </div>
+          </div>
 
-            <div class="terminal" data-tabs data-reveal>
-              <div class="terminal-bar">
-                <div class="tab-list" role="tablist" aria-label="実行対象のタブ" data-i18n-aria-label="start.tabsAria">
-                  <button class="tab" type="button" role="tab" id="run-tab-js" aria-controls="run-js" aria-selected="true">JavaScript</button>
-                  <button class="tab" type="button" role="tab" id="run-tab-wasm" aria-controls="run-wasm" aria-selected="false" tabindex="-1">WebAssembly</button>
-                </div>
-                <button class="copy-btn" type="button" data-copy aria-label="コードをコピー" data-i18n-aria-label="a11y.copyCode">
-                  <svg class="icon copy-icon" aria-hidden="true"><use href="#icon-copy"></use></svg>
-                  <svg class="icon check-icon" aria-hidden="true"><use href="#icon-check"></use></svg>
-                  <span class="copy-label" data-i18n="code.copy">コピー</span>
-                </button>
+          <div class="terminal" data-tabs data-reveal>
+            <div class="terminal-bar">
+              <span class="window-squares" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="terminal-title" data-i18n="start.run">実行する</span>
+              <div class="tab-list" role="tablist" aria-label="実行対象のタブ" data-i18n-aria-label="start.tabsAria">
+                <button class="tab" type="button" role="tab" id="run-tab-js" aria-controls="run-js" aria-selected="true">JavaScript</button>
+                <button class="tab" type="button" role="tab" id="run-tab-wasm" aria-controls="run-wasm" aria-selected="false" tabindex="-1">WebAssembly</button>
               </div>
-              <pre class="terminal-code tab-panel" id="run-js" role="tabpanel" aria-labelledby="run-tab-js"><code>mise exec -- moon run examples/clock --target js</code></pre>
-              <pre class="terminal-code tab-panel" id="run-wasm" role="tabpanel" aria-labelledby="run-tab-wasm" hidden><code>mise exec -- moon run examples/clock --target wasm</code></pre>
-              <div class="terminal-output">
-                <span class="output-label" data-i18n="start.output">出力</span>
-                <div class="output-values"><span>12:00</span><span>13:00</span></div>
-              </div>
+              <button class="copy-btn" type="button" data-copy aria-label="コードをコピー" data-i18n-aria-label="a11y.copyCode">
+                <svg class="icon copy-icon" aria-hidden="true"><use href="#icon-copy"></use></svg>
+                <svg class="icon check-icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                <span class="copy-label" data-i18n="code.copy">コピー</span>
+              </button>
+            </div>
+            <pre class="terminal-code tab-panel" id="run-js" role="tabpanel" aria-labelledby="run-tab-js"><code>mise exec -- moon run examples/clock --target js</code></pre>
+            <pre class="terminal-code tab-panel" id="run-wasm" role="tabpanel" aria-labelledby="run-tab-wasm" hidden><code>mise exec -- moon run examples/clock --target wasm</code></pre>
+            <div class="terminal-output">
+              <span class="output-label" data-i18n="start.output">出力</span>
+              <div class="output-values"><span>12:00</span><span>13:00</span></div>
             </div>
           </div>
         </div>
@@ -397,7 +399,7 @@ mise exec -- moon update</code></pre>
     <section class="resources" id="resources" aria-labelledby="resources-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <p class="section-eyebrow" data-i18n="resources.eyebrow">ドキュメント</p>
+          <p class="section-kicker"><span class="kicker-index">04</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="resources.eyebrow">ドキュメント</span></p>
           <h2 id="resources-title" data-i18n="resources.title">読む、動かす、確かめる。</h2>
           <p class="section-lead" data-i18n="resources.lead">概要からサンプル、テスト、他言語の Wasm プラグイン PoC まで。</p>
         </header>
@@ -449,20 +451,19 @@ mise exec -- moon update</code></pre>
       </div>
     </section>
 
-    <section class="status" aria-labelledby="status-title">
-      <div class="container">
-        <div class="status-card" data-reveal>
-          <div class="status-icon" aria-hidden="true"><svg class="icon"><use href="#icon-alert"></use></svg></div>
-          <div>
-            <h2 id="status-title" data-i18n="status.title">実験段階のソフトウェアです</h2>
-            <p data-i18n="status.desc">Crystarium は開発中のライブラリです。機能やドキュメントが未整備な場合があり、API の安定性、セキュリティ上の安全性、継続的な保守は保証していません。</p>
-            <a class="text-link" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md" target="_blank" rel="noopener noreferrer">
-              <span data-i18n="status.link">README の注意事項を読む</span>
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
-              <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
-            </a>
-          </div>
+    <section class="status-band" aria-labelledby="status-title">
+      <div class="container status-layout" data-reveal>
+        <div class="status-icon" aria-hidden="true"><svg class="icon"><use href="#icon-alert"></use></svg></div>
+        <div class="status-copy">
+          <p class="status-kicker" data-i18n="status.kicker">ステータス</p>
+          <h2 id="status-title" data-i18n="status.title">実験段階のソフトウェアです</h2>
+          <p data-i18n="status.desc">Crystarium は開発中のライブラリです。機能やドキュメントが未整備な場合があり、API の安定性、セキュリティ上の安全性、継続的な保守は保証していません。</p>
         </div>
+        <a class="text-link" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md" target="_blank" rel="noopener noreferrer">
+          <span data-i18n="status.link">README の注意事項を読む</span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
+          <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+        </a>
       </div>
     </section>
   </main>
@@ -472,8 +473,8 @@ mise exec -- moon update</code></pre>
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand" href="#top" aria-label="Crystarium ホーム" data-i18n-aria-label="a11y.home">
-            <svg class="brand-mark" aria-hidden="true"><use href="#logo-mark"></use></svg>
-            <span class="brand-name">Crystarium</span>
+            <img class="brand-mark" src="assets/logo-mark-dark.svg" width="30" height="30" alt="">
+            <span class="brand-name">CRYSTARIUM</span>
           </a>
           <p data-i18n="footer.tagline">Cordis の Context Paradigm を MoonBit で。</p>
         </div>

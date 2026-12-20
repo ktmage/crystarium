@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Crystarium</title>
+  <path d="M58 14 32 4 10 17 20 22 32 16 48 25Z" fill="#E040B0"/>
+  <path d="M32 4 58 14 48 25 32 16Z" fill="#EE63BD"/>
+  <path d="M10 17 4 32 10 47 20 42 16 32 20 22Z" fill="#B92482"/>
+  <path d="M10 17 4 32 16 32 20 22Z" fill="#D3389B"/>
+  <path d="M10 47 32 60 58 50 48 39 32 48 20 42Z" fill="#5856D6"/>
+  <path d="M32 60 58 50 48 39 32 48Z" fill="#6D6AEB"/>
+  <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M58 14 32 4 10 17 20 22 32 16 48 25Z"/>
+    <path d="M10 17 4 32 10 47 20 42 16 32 20 22Z"/>
+    <path d="M10 47 32 60 58 50 48 39 32 48 20 42Z"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-width="1" stroke-linecap="butt" opacity=".9">
+    <path d="M32 4v12"/>
+    <path d="M4 32h12"/>
+    <path d="M32 48v12"/>
+  </g>
+</svg>
