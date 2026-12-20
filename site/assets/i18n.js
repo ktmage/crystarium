@@ -91,11 +91,6 @@ window.CRYSTARIUM_I18N = {
     "features.pillar3.item3.desc":
       "Inspect plugin state, selected providers, errors, and configuration results while the application runs.",
 
-    "quote.text":
-      '<span class="q1">Revertible effects. </span><span class="q2">Reactive dependencies. </span><span class="q3">Composition through contexts.</span>',
-    "quote.source": "From the Cordis Context Paradigm paper",
-    "quote.link": "Read the paper",
-
     "how.title": "Three pieces, composed.",
     "how.lead":
       "A plugin defines its contract with keys, declares what it provides and requires, and leaves the rest to the runtime. Crystarium starts plugins as their services become available and recomposes them when they change.",
@@ -162,15 +157,14 @@ window.CRYSTARIUM_I18N = {
     "footer.github": "GitHub",
     "footer.readme": "README",
     "footer.license": "MIT License",
-    "footer.paper": "Paper",
     "footer.rights": "© 2026 ktmage · MIT License",
     "footer.built": "A MoonBit project. Hosted on GitHub Pages."
   },
 
   ja: {
-    "meta.title": "Crystarium — Context Paradigm を MoonBit で実装したプラグイン基盤",
+    "meta.title": "Crystarium — Context Paradigm の MoonBit 実装",
     "meta.description":
-      "Crystarium は、Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。",
+      "Crystarium は MoonBit のプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。",
 
     "a11y.skip": "本文へスキップ",
     "a11y.menu": "メニューを開閉",
@@ -191,7 +185,7 @@ window.CRYSTARIUM_I18N = {
 
     "hero.eyebrow": "MoonBit プラグイン基盤",
     "hero.title":
-      '<span class="accent">Context Paradigm</span> を<br>MoonBit で実装したプラグイン基盤',
+      '<span class="accent">Context Paradigm</span> の<br>MoonBit 実装',
     "hero.lead":
       "プラグインは必要な型付きサービスが揃ってから起動し、提供元が変われば起動し直します。停止時は非同期処理の中断と後始末の完了を待ちます。",
     "hero.ctaStart": "はじめる",
@@ -260,11 +254,6 @@ window.CRYSTARIUM_I18N = {
     "features.pillar3.item3.desc":
       "プラグインの状態、選択された提供元、エラー、設定の反映結果を実行中に確認できます。",
 
-    "quote.text":
-      '<span class="q1">取り消せる操作。</span><span class="q2">依存関係に応じた再構成。</span><span class="q3">コンテキストによる合成。</span>',
-    "quote.source": "Cordis の Context Paradigm 論文より",
-    "quote.link": "論文を読む",
-
     "how.title": "プラグインの仕組み",
     "how.lead":
       "キーで契約を定義し、提供するサービスと必要なサービスを宣言すれば、あとはランタイムが引き受けます。必要なサービスが揃ったプラグインから起動し、変更があれば組み直します。",
@@ -322,7 +311,7 @@ window.CRYSTARIUM_I18N = {
       "Crystarium は現在開発中です。機能やドキュメントが未整備な部分があり、API の安定性、セキュリティ、継続的なメンテナンスは保証していません。",
     "status.link": "README の注意事項を読む",
 
-    "footer.tagline": "Context Paradigm を実装した MoonBit プラグイン基盤。",
+    "footer.tagline": "Context Paradigm の MoonBit 実装。",
     "footer.explore": "目次",
     "footer.project": "プロジェクト",
     "footer.features": "機能",
@@ -332,7 +321,6 @@ window.CRYSTARIUM_I18N = {
     "footer.github": "GitHub",
     "footer.readme": "README",
     "footer.license": "MIT ライセンス",
-    "footer.paper": "論文",
     "footer.rights": "© 2026 ktmage · MIT ライセンス",
     "footer.built": "MoonBit で開発。GitHub Pages で公開。"
   }
