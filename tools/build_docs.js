@@ -8,6 +8,8 @@ const { Marked } = require("./vendor/marked.cjs");
 const ROOT = path.resolve(__dirname, "..");
 const DOCS_DIR = path.join(ROOT, "docs");
 const OUT_DIR = path.join(ROOT, "site", "docs");
+const SPEC = path.join(DOCS_DIR, "external-spec.md");
+const LOCAL_SPEC = path.join(ROOT, ".docs/crystarium/local/外部仕様書_Crystarium.md");
 const REPO_URL = "https://github.com/ktmage/crystarium";
 const BRANCH = "main";
 
@@ -30,125 +32,89 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
-function uniqueId(base, used) {
-  let candidate = base || "section";
-  let index = 1;
-  while (used.has(candidate)) {
-    candidate = `${base || "section"}-${index}`;
-    index += 1;
-  }
-  used.add(candidate);
-  return candidate;
-}
-
-function readManifest() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(DOCS_DIR, "manifest.json"), "utf8"));
-  return manifest.pages
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((page) => ({
-      ...page,
-      source: path.join(DOCS_DIR, page.file),
-    }));
-}
-
 function docsUrlFor(page) {
   return `${page.slug}.html`;
 }
 
-function githubUrl(relativePath, isDirectory, hash) {
-  const encoded = relativePath
-    .split("/")
-    .filter((part) => part.length > 0)
-    .map((part) => encodeURIComponent(part))
-    .join("/");
-  const kind = isDirectory ? "tree" : "blob";
-  return `${REPO_URL}/${kind}/${BRANCH}/${encoded}${hash ? `#${hash}` : ""}`;
-}
+// Lex once so that examples, reference links and nested Markdown survive pagination.
+const marked = new Marked({
+  gfm: true,
+  renderer: {
+    heading(token) {
+      const level = token.depth - 1;
+      const id = slugify(token.text);
+      return `<h${level} id="${id}">${this.parser.parseInline(token.tokens)}</h${level}>\n`;
+    },
+    code(token) {
+      if (token.lang !== "mermaid") return false;
+      return `<pre class="mermaid">${escapeHtml(token.text)}</pre>\n`;
+    },
+  },
+});
 
-function resolveHref(href, sourceFile, pagesByFile) {
-  if (
-    href === "" ||
-    href.startsWith("#") ||
-    /^(?:https?:|mailto:|tel:|data:|\/\/)/i.test(href)
-  ) {
-    return href;
+function splitSpec(tokens, layout) {
+  const pages = [];
+  const slugs = new Set();
+  const anchors = new Map();
+  if (tokens[0]?.type !== "heading" || tokens[0].depth !== 1 || tokens[0].text !== "外部仕様書_Crystarium") {
+    throw new Error("Crystarium の外部仕様書を指定してください。");
   }
-
-  const hashIndex = href.indexOf("#");
-  const base = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
-  const hash = hashIndex >= 0 ? href.slice(hashIndex + 1) : "";
-  if (base === "") return href;
-
-  const absolute = path.resolve(path.dirname(sourceFile), base);
-  const relativeToRepo = path.relative(ROOT, absolute).split(path.sep).join("/");
-  if (relativeToRepo.startsWith("..")) {
-    throw new Error(`ドキュメントのリンクがリポジトリの外を指しています: ${href}`);
-  }
-
-  if (base.endsWith(".md")) {
-    const relativeToDocs = path.relative(DOCS_DIR, absolute).split(path.sep).join("/");
-    const target = pagesByFile.get(relativeToDocs);
-    if (target) {
-      return `${docsUrlFor(target)}${hash ? `#${hash}` : ""}`;
-    }
-    if (!fs.existsSync(absolute)) {
-      throw new Error(`リンク先の Markdown が見つかりません: ${href}`);
-    }
-    return githubUrl(relativeToRepo, false, hash);
-  }
-
-  if (!fs.existsSync(absolute)) {
-    throw new Error(`リンク先が見つかりません: ${href}`);
-  }
-  const isDirectory = base.endsWith("/") || fs.statSync(absolute).isDirectory();
-  return githubUrl(relativeToRepo, isDirectory, hash);
-}
-
-function renderMarkdown(source, page, pagesByFile) {
-  const usedIds = new Set();
-  const sourceText = fs.readFileSync(source, "utf8");
-  for (const match of sourceText.matchAll(/<a\s+id="([^"]+)"/g)) {
-    usedIds.add(match[1]);
-  }
-
-  const headings = [];
-  const marked = new Marked({ gfm: true });
-  marked.use({
-    walkTokens(token) {
-      if (token.type === "link") {
-        token.href = resolveHref(token.href, source, pagesByFile);
+  for (const token of tokens.slice(1)) {
+    if (token.type === "heading" && token.depth === 1) throw new Error("文書タイトルが複数あります。");
+    if (token.type === "heading" && token.depth === 2) {
+      const entry = layout[pages.length];
+      if (entry?.section !== token.text || Object.keys(entry).some(k => !["slug", "section", "group"].includes(k))) {
+        throw new Error(`外部仕様書の節と manifest.json が一致しません: ${token.text}`);
       }
-    },
-    renderer: {
-      heading(token) {
-        const text = token.text;
-        const id = uniqueId(slugify(text), usedIds);
-        if (token.depth >= 2 && token.depth <= 3) {
-          headings.push({
-            level: token.depth,
-            id,
-            text: text.replace(/<[^>]*>/g, "").replace(/[`*~]/g, ""),
-          });
-        }
-        let inner = text;
-        try {
-          inner = this.parser.parseInline(token.tokens);
-        } catch (error) {
-          inner = escapeHtml(text);
-        }
-        return `<h${token.depth} id="${escapeHtml(id)}">${inner}</h${token.depth}>\n`;
-      },
-      code(token) {
-        if (token.lang === "mermaid") {
-          return `<pre class="mermaid">${escapeHtml(token.text)}</pre>\n`;
-        }
-        return false;
-      },
-    },
-  });
+      const { slug, group } = entry;
+      if (!/^[a-z0-9-]+$/.test(slug) || slugs.has(slug) || (!pages.length && slug !== "index")) {
+        throw new Error(`出力先が不正または重複しています: ${slug}`);
+      }
+      slugs.add(slug);
+      pages.push({ slug, group, title: token.text, tokens: [], headings: [] });
+    }
+    if (pages.length) pages.at(-1).tokens.push(token);
+    else if (token.type !== "space") throw new Error("本文は ## の節の中に置いてください。");
+  }
+  if (!pages.length || pages.length !== layout.length) throw new Error("公開する節の数が一致しません。");
 
-  return { html: marked.parse(sourceText), headings };
+  for (const page of pages) {
+    function register(id) {
+      if (!id || anchors.has(id)) throw new Error(`外部仕様書の見出し・id が不正または重複しています: ${id}`);
+      anchors.set(id, page);
+    }
+    marked.walkTokens(page.tokens, token => {
+      if (token.type === "heading") {
+        const id = slugify(token.text);
+        register(id);
+        if (token.depth === 3 || token.depth === 4) {
+          page.headings.push({ level: token.depth - 1, id, text: token.text });
+        }
+      } else if (token.type === "html") {
+        for (const match of token.text.matchAll(/<a id="([^"]+)"/g)) register(match[1]);
+        if (/\s(?:href|src)\s*=/i.test(token.text)) throw new Error("リンクは Markdown で指定してください。");
+      }
+    });
+    const lead = page.tokens.find(t => t.type === "paragraph" && !t.text.startsWith("<a id="));
+    if (!lead) throw new Error(`節に説明がありません: ${page.title}`);
+    page.description = lead.text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, "");
+  }
+  return { pages, anchors };
+}
+
+function renderMarkdown(page, anchors) {
+  marked.walkTokens(page.tokens, token => {
+    if (token.type !== "link" && token.type !== "image") return;
+    const href = decodeFragment(token.href);
+    if (href.startsWith("#")) {
+      const target = anchors.get(href.slice(1));
+      if (!target) throw new Error(`${page.title}: 参照する節がありません: ${href}`);
+      token.href = (target === page ? "" : docsUrlFor(target)) + href;
+    } else if (!/^https?:\/\//i.test(href) || /\/(?:requirements|internal-spec|design-decisions)\.(?:md|html)\b/i.test(href)) {
+      throw new Error(`${page.title}: 公開対象外のリンクです: ${href}`);
+    }
+  });
+  return marked.parser(page.tokens);
 }
 
 function sidebarHtml(page, pages) {
@@ -204,16 +170,16 @@ function pagerHtml(page, pages) {
   return html;
 }
 
-function pageHtml(page, pages, rendered) {
+function pageHtml(page, pages, article) {
   const title = page.slug === "index" ? "ドキュメント — Crystarium" : `${page.title} — Crystarium Docs`;
   const description = page.description || "Crystarium のドキュメント";
-  const hasMermaid = rendered.html.includes('class="mermaid"');
+  const hasMermaid = article.includes('class="mermaid"');
   const canonical = page.slug === "index"
     ? "https://ktmage.github.io/crystarium/docs/"
     : `https://ktmage.github.io/crystarium/docs/${page.slug}.html`;
-  const toc = tocHtml(rendered.headings);
+  const toc = tocHtml(page.headings);
   const shellClass = toc ? "docs-shell" : "docs-shell docs-shell--no-toc";
-  const sourceUrl = `${REPO_URL}/blob/${BRANCH}/docs/${page.file}`;
+  const sourceUrl = `${REPO_URL}/blob/${BRANCH}/docs/external-spec.md#${slugify(page.title)}`;
 
   return `<!DOCTYPE html>
 <html lang="ja">
@@ -239,7 +205,7 @@ function pageHtml(page, pages, rendered) {
         <span class="docs-brand-sub">Docs</span>
       </a>
       <nav class="docs-topnav" aria-label="サイト">
-        <a href="../#start">はじめる</a>
+        <a href="getting-started.html">はじめる</a>
         <a href="index.html">ドキュメント</a>
         <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
@@ -247,13 +213,16 @@ function pageHtml(page, pages, rendered) {
   </header>
   <div class="${shellClass}">
     <aside class="docs-sidebar" aria-label="ドキュメント一覧">
-      ${sidebarHtml(page, pages)}
+      <details class="docs-menu" open>
+        <summary>ドキュメント一覧</summary>
+        ${sidebarHtml(page, pages)}
+      </details>
     </aside>
     <main class="docs-main" id="main">
       <article class="docs-article">
-${rendered.html}
+${article}
       </article>
-      <p class="docs-source-link"><a href="${sourceUrl}" target="_blank" rel="noopener noreferrer">このページの Markdown を GitHub で見る</a></p>
+      <p class="docs-source-link"><a href="${sourceUrl}" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
       ${pagerHtml(page, pages)}
     </main>
     ${toc}  </div>
@@ -263,7 +232,8 @@ ${rendered.html}
       <p><a href="../">Crystarium サイトへ</a></p>
     </div>
   </footer>
-${hasMermaid ? '  <script src="../assets/vendor/mermaid.min.js"></script>\n  <script src="../assets/docs.js"></script>\n' : ""}</body>
+${hasMermaid ? '  <script src="../assets/vendor/mermaid.min.js"></script>\n' : ""}  <script src="../assets/docs.js"></script>
+</body>
 </html>
 `;
 }
@@ -278,10 +248,10 @@ function decodeFragment(fragment) {
 
 function validate(renderedPages) {
   const idsByPage = new Map();
-  for (const [slug, page] of renderedPages) {
+  for (const [slug, html] of renderedPages) {
     const ids = new Set();
     const duplicates = new Set();
-    for (const match of page.html.matchAll(/\sid="([^"]+)"/g)) {
+    for (const match of html.matchAll(/\sid="([^"]+)"/g)) {
       if (ids.has(match[1])) duplicates.add(match[1]);
       ids.add(match[1]);
     }
@@ -291,9 +261,9 @@ function validate(renderedPages) {
     idsByPage.set(slug, ids);
   }
 
-  for (const [slug, page] of renderedPages) {
+  for (const [slug, html] of renderedPages) {
     const ids = idsByPage.get(slug);
-    for (const match of page.html.matchAll(/<a\s[^>]*href="([^"]*)"/g)) {
+    for (const match of html.matchAll(/<a\s[^>]*href="([^"]*)"/g)) {
       const href = match[1].replace(/&amp;/g, "&");
       if (href.startsWith("#")) {
         const target = decodeFragment(href.slice(1));
@@ -313,31 +283,75 @@ function validate(renderedPages) {
         }
         continue;
       }
-      if (/^(?:https?:|mailto:|tel:|\/\/)/i.test(href)) continue;
+      if (href === "../" || href === "../#top" || /^https?:/i.test(href)) continue;
       throw new Error(`${slug}.html: 解決できないリンクです: ${href}`);
+    }
+  }
+  const home = fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8");
+  for (const [, slug, hash] of home.matchAll(/href="docs\/([^"#]+)\.html(?:#([^"]+))?"/g)) {
+    if (!idsByPage.has(slug) || (hash && !idsByPage.get(slug).has(decodeFragment(hash)))) {
+      throw new Error(`トップページからのリンク先がありません: ${slug}.html`);
     }
   }
 }
 
-function main() {
-  const check = process.argv.includes("--check");
-  const pages = readManifest();
-  const pagesByFile = new Map(pages.map((page) => [page.file, page]));
+// These files are checks on the specification, never sources of page content.
+function verifyExamplesAndApi(tokens) {
+  const code = tokens.filter(t => t.type === "code");
+  for (const file of ["examples/clock/moon.pkg", "examples/clock/main.mbt", "examples/reload/main.mbt"]) {
+    const example = fs.readFileSync(path.join(ROOT, file), "utf8").trimEnd();
+    if (!code.some(t => t.text === example)) throw new Error(`外部仕様書の実行例と一致しません: ${file}`);
+  }
 
+  const declarations = code.filter(t => t.lang === "mbti").flatMap(t => t.text.split("\n"));
+  const documented = new Set(declarations);
+  if (documented.size !== declarations.length) throw new Error("API 宣言が外部仕様書内で重複しています。");
+  const readApi = pkg => fs.readFileSync(path.join(ROOT, pkg, "pkg.generated.mbti"), "utf8");
+  const rootApi = readApi(".");
+  const exports = new Map();
+  for (const [, pkg, type] of rootApi.matchAll(/^pub using @(\w+) \{type (\w+)\}/gm)) {
+    const dir = pkg === "engine" ? "internal/engine" : `core/${pkg}`;
+    if (!exports.has(dir)) exports.set(dir, new Set());
+    exports.get(dir).add(type);
+  }
+  const missing = [];
+  for (const pkg of [".", "loader", "extensions/commands", "adapters/async_driver", ...exports.keys()]) {
+    const api = pkg === "." ? rootApi : readApi(pkg);
+    for (const [signature, owner, name] of api.matchAll(/^pub (?:async )?fn(?:\[.*?\])? (?:(\w+)::)?(\w+)\(.*$/gm)) {
+      if (exports.has(pkg) && !exports.get(pkg).has(owner)) continue;
+      // Derived traits and operations requiring the non-exported dispatcher are not host/plugin APIs.
+      if (/^(?:to_repr|equal|not_equal|compare|op_[gl][et]|hash|hash_combine)$/.test(name)) continue;
+      if (signature.includes("EventDispatcher")) continue;
+      const publicSignature = signature.replace(/@\w+\./g, "");
+      if (!documented.delete(publicSignature)) missing.push(publicSignature);
+    }
+  }
+  if (missing.length || documented.size) {
+    throw new Error(`外部仕様書と公開 API の差分:\n${missing.map(s => `+ ${s}`).join("\n")}\n${[...documented].map(s => `- ${s}`).join("\n")}`);
+  }
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const check = args.includes("--check");
+  const fromLocal = args.includes("--from-local");
+  if (args.length > 1 || (args.length && !check && !fromLocal)) {
+    throw new Error("Usage: node tools/build_docs.js [--check | --from-local]");
+  }
+  const spec = fs.readFileSync(fromLocal ? LOCAL_SPEC : SPEC, "utf8");
+  if (!fromLocal && fs.existsSync(LOCAL_SPEC) && fs.readFileSync(LOCAL_SPEC, "utf8") !== spec) {
+    throw new Error("ローカルの外部仕様書と docs/external-spec.md が異なります。差分を確認してから --from-local で反映してください。");
+  }
+  const manifest = JSON.parse(fs.readFileSync(path.join(DOCS_DIR, "manifest.json"), "utf8"));
+  const tokens = marked.lexer(spec);
+  const { pages, anchors } = splitSpec(tokens, manifest.pages);
+  verifyExamplesAndApi(tokens);
   const renderedPages = new Map();
-  const headings = new Map();
   for (const page of pages) {
-    const rendered = renderMarkdown(page.source, page, pagesByFile);
-    renderedPages.set(page.slug, rendered);
-    headings.set(page.slug, rendered.headings);
+    renderedPages.set(page.slug, pageHtml(page, pages, renderMarkdown(page, anchors)));
   }
   validate(renderedPages);
-
-  const output = new Map();
-  for (const page of pages) {
-    const rendered = renderedPages.get(page.slug);
-    output.set(`${page.slug}.html`, pageHtml(page, pages, rendered));
-  }
+  const output = new Map(pages.map(page => [docsUrlFor(page), renderedPages.get(page.slug)]));
 
   if (check) {
     const problems = [];
@@ -350,7 +364,7 @@ function main() {
       }
     }
     for (const file of fs.readdirSync(OUT_DIR, { withFileTypes: true })) {
-      if (file.isFile() && file.name.endsWith(".html") && !output.has(file.name)) {
+      if (!file.isFile() || !output.has(file.name)) {
         problems.push(`生成対象外のファイル: site/docs/${file.name}`);
       }
     }
@@ -361,12 +375,8 @@ function main() {
     return;
   }
 
+  if (fromLocal) fs.writeFileSync(SPEC, spec);
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  for (const file of fs.readdirSync(OUT_DIR, { withFileTypes: true })) {
-    if (file.isFile() && file.name.endsWith(".html")) {
-      fs.rmSync(path.join(OUT_DIR, file.name));
-    }
-  }
   for (const [file, html] of output) {
     fs.writeFileSync(path.join(OUT_DIR, file), html);
   }

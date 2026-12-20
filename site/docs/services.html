@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>サービスと依存関係 — Crystarium Docs</title>
+  <meta name="description" content="プラグイン同士で値や関数を共有するには、同じ ServiceKey[T] を使う。提供側と利用側はキーの識別子をプラグイン定義に、実際の読み書きには型付きキーを渡す。">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/services.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../#top" aria-label="Crystarium ホーム">
+        <img src="../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="サイト">
+        <a href="getting-started.html">はじめる</a>
+        <a href="index.html">ドキュメント</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="ドキュメント一覧">
+      <details class="docs-menu" open>
+        <summary>ドキュメント一覧</summary>
+        <nav class="docs-nav" aria-label="ドキュメント">
+<a class="docs-nav-home" href="index.html">Crystarium を使う</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">はじめに</p>
+<a class="docs-nav-link" href="getting-started.html">時計プラグインを動かす</a>
+<a class="docs-nav-link" href="glossary.html">用語</a>
+<a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">公開 API</p>
+<a class="docs-nav-link" href="external-spec.html">API リファレンス</a>
+<a class="docs-nav-link" href="runtime.html">Runtime と Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot と状態通知</a>
+<a class="docs-nav-link" href="context.html">Context と終了処理</a>
+<a class="docs-nav-link is-active" href="services.html" aria-current="page">サービスと依存関係</a>
+<a class="docs-nav-link" href="events.html">イベント</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">拡張と連携</p>
+<a class="docs-nav-link" href="loader.html">Loader と構成の更新</a>
+<a class="docs-nav-link" href="commands.html">コマンドサービス</a>
+<a class="docs-nav-link" href="driver.html">非同期ドライバー</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">動作と制約</p>
+<a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
+<a class="docs-nav-link" href="errors.html">エラーと回復</a>
+<a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="サービスと依存関係">サービスと依存関係</h1>
+<p>プラグイン同士で値や関数を共有するには、同じ <code>ServiceKey[T]</code> を使う。提供側と利用側はキーの識別子を<a href="plugin.html#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E5%AE%9A%E7%BE%A9%E3%81%A8%E8%A8%AD%E5%AE%9A">プラグイン定義</a>に、実際の読み書きには型付きキーを渡す。</p>
+<p><a id="typed-keys"></a></p>
+<h2 id="キーと型">キーと型</h2>
+<pre><code class="language-mbti">pub fn[T] ServiceKey::new(String, initial_metadata? : Json, merge? : (Json, Json) -&gt; Json raise) -&gt; Self[T]
+pub fn[T] ServiceKey::id(Self[T]) -&gt; KeyId
+pub fn[T] ServiceKey::name(Self[T]) -&gt; String
+pub fn[T] ServiceKey::realm(Self[T]) -&gt; ServiceRealm[T]
+pub fn[T] ServiceKey::metadata(Self[T], Array[Json]) -&gt; Json raise
+pub fn[T] ServiceRealm::id(Self[T]) -&gt; RealmId
+pub fn[T] ServiceRealm::key(Self[T]) -&gt; KeyId
+</code></pre>
+<p>サービスキーを作るときは、提供する値の型を指定する。</p>
+<pre><code class="language-moonbit">let clock : @crystarium.ServiceKey[String] = @crystarium.ServiceKey::new(&quot;clock&quot;)
+</code></pre>
+<p><code>clock.name()</code> は表示名、<code>clock.id()</code> は定義で参照する <code>KeyId</code> を返す。<code>clock.realm()</code> はこのキー用の新しい領域を作り、<code>realm.id()</code> で領域、<code>realm.key()</code> で対応するキーを識別する。<a href="runtime.html#scope-contract">Scope.isolate</a> に同じ領域を渡した場合は、寿命を分けたまま時計だけを共有できる。</p>
+<p><code>ServiceKey[T]</code>と、方式ごとの型付きイベントキーを使う。キーを生成すると不透明な識別子が割り当てられ、利用側と提供側は同じキーを共有する。表示名は診断用であり、同じ文字列から別に生成したキーを同じキーとは見なさない。</p>
+<h2 id="提供と呼び出し">提供と呼び出し</h2>
+<pre><code class="language-mbti">pub fn[T] Context::provide(Self, ServiceKey[T], T) -&gt; Unit raise
+pub fn[T] Context::provide_with(Self, ServiceKey[T], (ServiceContext) -&gt; T raise) -&gt; Unit raise
+pub fn[T] Context::service(Self, ServiceKey[T]) -&gt; ServiceRef[T] raise
+pub fn[T] Context::optional_service(Self, ServiceKey[T]) -&gt; ServiceRef[T]? raise
+</code></pre>
+<pre><code class="language-mbti">pub async fn[T, R] ServiceRef::call(Self[T], async (T) -&gt; R) -&gt; R
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>呼び出し</th>
+<th>使える条件</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ctx.provide(key, value)</code></td>
+<td>起動関数で宣言済みのキーに値を一度設定する</td>
+<td>起動成功後、各呼び出しで同じ値を渡す</td>
+</tr>
+<tr>
+<td><code>ctx.provide_with(key, factory)</code></td>
+<td>同じ条件で、値を作る同期関数を登録する</td>
+<td>呼び出しごとに <code>ServiceContext</code> を渡して値を作る</td>
+</tr>
+<tr>
+<td><code>ctx.service(key)</code></td>
+<td><code>required: true</code> と宣言した依存</td>
+<td>この実行が使う <code>ServiceRef[T]</code></td>
+</tr>
+<tr>
+<td><code>ctx.optional_service(key)</code></td>
+<td><code>required: false</code> と宣言した依存</td>
+<td>提供元があれば <code>Some(参照)</code>、なければ <code>None</code></td>
+</tr>
+<tr>
+<td><code>ref.call(operation)</code></td>
+<td>有効なサービス参照</td>
+<td>値 <code>T</code> に対して非同期処理を行い、その結果 <code>R</code> または例外を呼び出し元へ返す</td>
+</tr>
+</tbody></table>
+<p>依存の種類を取り違えたり、未宣言のサービスを提供したりすると <code>ContractViolation</code> になる。未宣言のキーは、<code>optional_service</code> を使っても <code>None</code> にはならない。同じキーの二重設定は <code>DuplicateValue</code>。サービスの参照は<a href="lifecycle.html#service-contract">依存先の変更</a>をまたいで使わない。</p>
+<p>例えば <a href="getting-started.html#%E7%99%BB%E9%8C%B2%E3%81%A8%E6%9B%B4%E6%96%B0%E3%81%AE%E3%82%B3%E3%83%BC%E3%83%89">時計の利用側</a>で <code>let time = ctx.service(clock).call(value =&gt; value)</code> と書くと、<code>time</code> は <code>String</code> になる。サービスに関数を渡す場合も、呼び出しは <code>call</code> の内側で終える。</p>
+<p>サービスの関数を呼ぶときは<code>ServiceRef.call</code>を使う。Crystariumは、その呼び出しが終わるまで提供元と呼び出し元の終了を待つ。</p>
+<p>コールバックに渡されたサービスの値を保存して、コールバックの外から直接呼ぶ場合、この終了待ちは保証しない。また、コンテキストを保存し、取得元とは別のアクティベーションから使う場合も、Crystariumが使用を拒否したり、その処理の終了を待ったりすることは保証しない。</p>
+<h2 id="サービスの利用条件">サービスの利用条件</h2>
+<pre><code class="language-mbti">pub fn ServiceContext::metadata(Self) -&gt; Json raise
+</code></pre>
+<p>プラグインの<code>intercepts</code>と<code>Scope.intercept(key, metadata)</code>は、指定したキーのサービスへ渡す利用条件をJSONで指定する。たとえば、コマンド名に付ける接頭辞をスコープから指定できる。サービス実装は<code>ServiceContext.metadata()</code>で合成済みの値を読む。値を共有する<code>provide</code>ではなく、呼び出しごとの<code>provide_with</code>を使う。</p>
+<p>合成順は、キーの <code>initial_metadata</code>（既定は <code>{}</code>）、プラグインの宣言順、スコープの外側から内側の順とする。<code>key.metadata(layers)</code> では、初期値から <code>layers</code> の各要素を順に <code>merge</code> へ渡した結果を取得できる。既定の合成はJSONオブジェクトの浅い統合で、同名フィールドは後の指定を優先する。オブジェクト以外を統合すると <code>InvalidMetadata</code> となる。ネストしたJSONを再帰的に統合する規則ではない。</p>
+<p>例えばプラグインが <code>{&quot;prefix&quot;:&quot;dev-&quot;,&quot;locale&quot;:&quot;ja&quot;}</code>、外側のスコープが <code>{&quot;prefix&quot;:&quot;team-&quot;}</code>、内側が <code>{&quot;prefix&quot;:&quot;app-&quot;}</code> と指定した場合、サービスは <code>{&quot;prefix&quot;:&quot;app-&quot;,&quot;locale&quot;:&quot;ja&quot;}</code> を読む。</p>
+<p>サービス作者は<code>ServiceKey::new</code>の<code>initial_metadata</code>と<code>merge</code>を指定し、独自の合成を定められる。<code>initial_metadata</code>は単位元、<code>merge</code>は結合則を満たす純粋な操作として実装する。この性質は作者の契約であり、Crystariumは任意の関数について証明しない。設定とメタデータは渡した後に直接変更しない。</p>
+<h2 id="終了処理からも使うサービス">終了処理からも使うサービス</h2>
+<pre><code class="language-mbti">pub fn[T] ServiceContext::service(Self, ServiceKey[T]) -&gt; ServiceRef[T] raise
+pub fn[T] ServiceContext::optional_service(Self, ServiceKey[T]) -&gt; ServiceRef[T]? raise
+pub fn ServiceContext::ensure(Self) -&gt; Unit raise CrystariumError
+</code></pre>
+<p>表示プラグインの終了時に、ログサービスを呼んで時刻を記録したいとする。ログプラグインは、記録に必要な時刻を時計サービスから取得する。このように、終了処理からの呼び出しが複数のサービスを経由する場合もある。</p>
+<p>このようなサービスは<code>ctx.provide_with(key, factory)</code>で提供する。Crystariumは<code>ServiceRef.call</code>ごとに<code>factory</code>を呼び、サービスを提供するプラグインの依存先を取得する<code>ServiceContext</code>を渡す。通常の呼び出しでも、終了処理からの呼び出しでも、同じサービスの実装を使える。値を共有するだけのサービスには<code>ctx.provide</code>を使う。</p>
+<p><code>factory</code>の型は同期の<code>(ServiceContext) -&gt; T raise</code>である。通信などの非同期処理は、<code>factory</code>が返すサービス関数の中に書く。<code>factory</code>が例外を返した場合は、<code>ServiceRef.call</code>の呼び出し元へそのまま伝える。この例外だけで、サービスを提供するプラグインを停止させることはない。</p>
+<p><code>ServiceContext.service(key)</code>と<code>optional_service(key)</code>は、提供するプラグインが宣言した依存先を取得する。必須・任意の区別は通常のコンテキストと同じである。<code>effect</code>でサービス独自の可逆な操作を呼び出し元へ登録できる。タスクの開始、イベントの登録、提供するサービスの追加は、このコンテキストでは行わない。</p>
+<p>このコンテキストと、そこから得たサービス参照は、一回の<code>ServiceRef.call</code>が戻ると無効になる。保存して後から取得・呼び出しを試みると<code>StaleContext</code>を返す。渡されたサービスを使う処理は、<code>call</code>のコールバックから戻る前に完了を待つ。</p>
+<details>
+<summary>ログサービスが時計を使う実装例</summary>
+
+<p>次は、ログプラグインの起動処理に書くコードである。<code>clock_key</code>は整数の時刻を提供するキー、<code>log_key</code>は<code>async () -&gt; Int32</code>のキーとし、プラグイン定義で時計への依存とログの提供を宣言しておく。</p>
+<pre><code class="language-moonbit">ctx.provide_with(log_key, call =&gt; {
+  let clock = call.service(clock_key)
+  () =&gt; clock.call(time =&gt; time)
+})
+</code></pre>
+<p>表示プラグインは、終了関数へ渡されるコンテキストでログを呼ぶ。</p>
+<pre><code class="language-moonbit">ignore(ctx.effect(cleanup =&gt; {
+  let time = cleanup.service(log_key).call(log =&gt; log())
+  println(time)
+}))
+</code></pre>
+<p>起動時の<code>ctx.service(clock_key)</code>で得た通常の参照を保存して使う実装では、ログプラグインの停止後は呼び出しを拒否する。スコープが開いていれば<code>StaleContext</code>、閉鎖を受け付けた後なら<code>Closed</code>を返す。終了処理の呼び出しを受けたことだけで、通常の参照が再び有効になることはない。</p>
+</details>
+
+<h2 id="サービス独自の可逆な操作">サービス独自の可逆な操作</h2>
+<pre><code class="language-mbti">pub fn[T] ServiceContext::effect(Self, () -&gt; (T, async () -&gt; Unit) raise) -&gt; (T, async () -&gt; Unit) raise
+</code></pre>
+<p><code>ServiceContext.effect(apply)</code>は、同期の<code>apply</code>から<code>(値, 非同期の取り消し関数)</code>を受け取り、<code>(値, 個別の取り消し関数)</code>を返す。登録先は呼び出し元の副作用である。サービスがさらに別のサービスを呼ぶ場合も、所有者を提供元へ移さない。提供元の依存先を取得する規則は変わらない。</p>
+<p><code>apply</code>が途中で失敗する場合、値を返す前に起こした変更は<code>apply</code>自身が回復させる。取り消し関数は他の登録を消さず、失敗後の再試行で残る変更を回収できなければならない。終了処理から新しい副作用を登録することは拒否する。サービスが返す関数は<code>ServiceContext.ensure()</code>で呼び出しの有効性を確認できる。</p>
+<p><a href="commands.html#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9">コマンドサービス</a>はこのAPIで登録と解除を実装する。登録名が異なる操作は導入順を変えても同じコマンド集合になり、一つの利用側を終了しても他のコマンドは残る。共有状態の任意の書き換えや送信済みデータの撤回は、Crystariumが自動で実現する性質ではない。</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#サービスと依存関係" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
+      <nav class="docs-pager" aria-label="ドキュメントの移動">
+<a class="docs-pager-link" href="context.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">Context と終了処理</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="events.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">イベント</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="このページの目次">
+<nav class="docs-toc-nav" aria-label="このページの目次">
+<p class="docs-toc-title">このページの目次</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#キーと型">キーと型</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#提供と呼び出し">提供と呼び出し</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#サービスの利用条件">サービスの利用条件</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#終了処理からも使うサービス">終了処理からも使うサービス</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#サービス独自の可逆な操作">サービス独自の可逆な操作</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../">Crystarium サイトへ</a></p>
+    </div>
+  </footer>
+  <script src="../assets/docs.js"></script>
+</body>
+</html>

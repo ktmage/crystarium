@@ -138,6 +138,13 @@
   padding-right: 10px;
 }
 
+.docs-menu > summary {
+  display: none;
+  cursor: pointer;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
 .docs-nav {
   display: flex;
   flex-direction: column;
@@ -190,8 +197,8 @@
 .docs-nav-group-title,
 .docs-toc-title {
   margin: 0 0 6px;
-  color: #77737f;
-  font-size: 0.67rem;
+  color: #a6a2ae;
+  font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -242,6 +249,7 @@
 }
 
 .docs-article > h1:first-child {
+  scroll-margin-top: 90px;
   margin: 0 0 28px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--docs-border);
@@ -279,6 +287,15 @@
 
 .docs-article p {
   margin: 0 0 1.15em;
+}
+
+.docs-article a[id] {
+  scroll-margin-top: 90px;
+}
+
+.docs-article p:has(> a[id]:only-child) {
+  margin: 0;
+  line-height: 0;
 }
 
 .docs-article a {
@@ -344,6 +361,15 @@
   color: inherit;
   font-size: inherit;
   white-space: pre;
+}
+
+.docs-article pre:has(.language-mbti) {
+  border-left: 2px solid var(--pink);
+}
+
+.docs-article pre code.language-mbti {
+  white-space: pre-wrap;
+  word-break: normal;
 }
 
 .docs-article blockquote {
@@ -550,6 +576,14 @@
     padding: 14px 18px;
     border: 1px solid var(--docs-border);
     border-radius: 8px;
+  }
+
+  .docs-menu > summary {
+    display: list-item;
+  }
+
+  .docs-menu[open] > summary {
+    margin-bottom: 16px;
   }
 
   .docs-nav {

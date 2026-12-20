@@ -1,6 +1,18 @@
 (function () {
   "use strict";
 
+  const menu = document.querySelector(".docs-menu");
+  const small = window.matchMedia("(max-width: 820px)");
+  function adjustMenu() {
+    menu.open = !small.matches;
+    if (menu.open) {
+      const current = menu.querySelector('[aria-current="page"]');
+      menu.parentElement.scrollTop = current.offsetTop - menu.parentElement.clientHeight / 2;
+    }
+  }
+  adjustMenu();
+  small.addEventListener("change", adjustMenu);
+
   if (!window.mermaid) return;
 
   window.mermaid.initialize({

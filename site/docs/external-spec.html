@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>外部仕様書 — Crystarium Docs</title>
-  <meta name="description" content="アプリケーションとプラグインから使う API、操作、状態、エラーの仕様。">
+  <title>API リファレンス — Crystarium Docs</title>
+  <meta name="description" content="基本の型は ktmage/crystarium から読み込む。ホストは設定と登録を管理し、プラグインは起動時に渡される Context からサービスやイベントを使う。以下は目的別の公開API一覧である。各リンク先に型、引数、結果、失敗時の条件を示す。">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/external-spec.html">
@@ -22,7 +22,7 @@
         <span class="docs-brand-sub">Docs</span>
       </a>
       <nav class="docs-topnav" aria-label="サイト">
-        <a href="../#start">はじめる</a>
+        <a href="getting-started.html">はじめる</a>
         <a href="index.html">ドキュメント</a>
         <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
@@ -30,1091 +30,180 @@
   </header>
   <div class="docs-shell">
     <aside class="docs-sidebar" aria-label="ドキュメント一覧">
-      <nav class="docs-nav" aria-label="ドキュメント">
-<a class="docs-nav-home" href="index.html">ドキュメント</a>
+      <details class="docs-menu" open>
+        <summary>ドキュメント一覧</summary>
+        <nav class="docs-nav" aria-label="ドキュメント">
+<a class="docs-nav-home" href="index.html">Crystarium を使う</a>
 <div class="docs-nav-group">
-<p class="docs-nav-group-title">Crystarium を使う</p>
-<a class="docs-nav-link" href="requirements.html">要件定義書</a>
-<a class="docs-nav-link is-active" href="external-spec.html" aria-current="page">外部仕様書</a>
+<p class="docs-nav-group-title">はじめに</p>
+<a class="docs-nav-link" href="getting-started.html">時計プラグインを動かす</a>
+<a class="docs-nav-link" href="glossary.html">用語</a>
+<a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
 </div>
 <div class="docs-nav-group">
-<p class="docs-nav-group-title">Crystarium を開発する</p>
-<a class="docs-nav-link" href="internal-spec.html">内部仕様書</a>
-<a class="docs-nav-link" href="design-decisions.html">設計判断まとめ</a>
+<p class="docs-nav-group-title">公開 API</p>
+<a class="docs-nav-link is-active" href="external-spec.html" aria-current="page">API リファレンス</a>
+<a class="docs-nav-link" href="runtime.html">Runtime と Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot と状態通知</a>
+<a class="docs-nav-link" href="context.html">Context と終了処理</a>
+<a class="docs-nav-link" href="services.html">サービスと依存関係</a>
+<a class="docs-nav-link" href="events.html">イベント</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">拡張と連携</p>
+<a class="docs-nav-link" href="loader.html">Loader と構成の更新</a>
+<a class="docs-nav-link" href="commands.html">コマンドサービス</a>
+<a class="docs-nav-link" href="driver.html">非同期ドライバー</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">動作と制約</p>
+<a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
+<a class="docs-nav-link" href="errors.html">エラーと回復</a>
+<a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
 </div>
 </nav>
 
+      </details>
     </aside>
     <main class="docs-main" id="main">
       <article class="docs-article">
-<h1 id="外部仕様書">外部仕様書</h1>
-<h2 id="対象と範囲">対象と範囲</h2>
-<p>Crystariumは、アプリケーションの機能をプラグインとして組み合わせるライブラリである。アプリケーションは使う機能と設定を登録し、プラグインは関数や値をサービスとして提供する。Crystariumは、必要なサービスが揃うのを待ってプラグインを起動し、停止や交換のときは関係する処理の終了を待つ。</p>
-<p>アプリケーションは、動作中にも設定変更やプラグインの交換を要求できる。その結果として、何が起動・停止したか、何を待っているか、どこでエラーが起きたかを調べられる。</p>
-<p>Crystariumを組み込むアプリケーションと、Crystariumに登録するプラグインが使うAPIを定める。入力する値、返される結果、起動・停止の条件、エラーが起きた場合の動作を扱う。<a href="requirements.html#%E6%A9%9F%E8%83%BD%E8%A6%81%E4%BB%B6">機能要件</a>と<a href="requirements.html#%E9%9D%9E%E6%A9%9F%E8%83%BD%E8%A6%81%E4%BB%B6">非機能要件</a>に対応する。</p>
-<h2 id="用語">用語</h2>
-<h3 id="機能とプラグイン間のやり取り">機能とプラグイン間のやり取り</h3>
-<table>
-<thead>
-<tr>
-<th>用語</th>
-<th>意味</th>
-<th>例</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>プラグイン</td>
-<td>アプリケーションに追加する機能の実装。Crystariumに登録し、個別に起動・停止する</td>
-<td>時計を読む機能を実装した「時計プラグイン」</td>
-</tr>
-<tr>
-<td>サービス</td>
-<td>プラグインがほかのプラグインへ公開する関数や値</td>
-<td>時計から現在時刻を取得する関数</td>
-</tr>
-<tr>
-<td>イベント</td>
-<td>プラグイン間で送る、出来事の通知や処理の依頼。Crystariumが受信関数を呼び出し、送られたデータを渡す</td>
-<td>時計が現在時刻「12:00」を通知し、画面表示が受け取る</td>
-</tr>
-<tr>
-<td>キー</td>
-<td>サービスまたはイベントを識別する値。サービス用とイベント用があり、扱うデータの型も定める</td>
-<td>時刻通知用のclock&#95;tickを、送るコードと受け取るコードで共有する</td>
-</tr>
-<tr>
-<td>依存先</td>
-<td>プラグインが使うサービスの提供元</td>
-<td>時刻を表示するプラグインにとっての、時計プラグイン</td>
-</tr>
-</tbody></table>
-<p><a id="イベントとキーの使い方"></a></p>
-<details>
-<summary>イベントとキーの使い方</summary>
-
-<p>画面表示のコードは、時刻通知用のキー<code>clock_tick</code>を指定して、時刻を受け取る関数を登録する。時計のコードが同じ<code>clock_tick</code>を指定して「12:00」を送ると、Crystariumは登録された関数に「12:00」を渡す。</p>
-<p>次に送る時刻が「12:01」に変わっても、キーは同じものを使う。<code>clock_tick</code>はどのイベントかを識別し、「12:00」や「12:01」はその通知で渡すデータになる。</p>
-</details>
-
-<h3 id="登録と起動">登録と起動</h3>
-<table>
-<thead>
-<tr>
-<th>用語</th>
-<th>意味</th>
-<th>例</th>
-<th>対応する識別子</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>ホスト</td>
-<td>Crystariumを組み込み、プラグインの登録や設定変更を要求するアプリケーション</td>
-<td>時計と画面表示の機能を組み合わせたアプリケーション</td>
-<td></td>
-</tr>
-<tr>
-<td>プラグイン定義</td>
-<td>使うサービスと提供するサービスのキー、設定の検証方法、起動時に呼ぶ関数を指定したもの</td>
-<td>タイムゾーンの設定を検証し、起動時に時計を用意する定義</td>
-<td></td>
-</tr>
-<tr>
-<td>インスタンス</td>
-<td>プラグイン定義を一回登録すると作られる対象。設定と状態を持ち、再起動しても同じ登録として扱う</td>
-<td>時計を登録すると一つできる。設定を変えて再起動しても同じインスタンスを使う</td>
-<td></td>
-</tr>
-<tr>
-<td>アクティベーション</td>
-<td>インスタンスの起動処理から終了処理の完了までを含む、一回の実行</td>
-<td>同じ時計インスタンスを停止してから起動し直すと、新しいアクティベーションになる</td>
-<td></td>
-</tr>
-<tr>
-<td>ランタイム</td>
-<td>インスタンスをまとめて管理し、必要なサービスの有無を確かめて起動・停止するオブジェクト</td>
-<td>時計と画面表示の起動・停止を、同じランタイムで管理する</td>
-<td><code>Runtime</code></td>
-</tr>
-<tr>
-<td>スコープ</td>
-<td>ランタイム内でインスタンスの寿命をまとめる範囲。親を閉じると子も閉じる。サービスの参照先やイベントの通知先は別に指定できる</td>
-<td>画面を閉じると、その画面に属するプラグインも終了する</td>
-<td><code>Scope</code></td>
-</tr>
-<tr>
-<td>サービスの領域</td>
-<td>同じサービスキーの提供元を共有する範囲。寿命の親子関係と独立し、同じ領域を指定したスコープは提供元を共有する</td>
-<td></td>
-<td><code>ServiceRealm</code></td>
-</tr>
-</tbody></table>
-<p>時計のキーに別々のサービスの領域を指定すると、東京用とロンドン用で異なる時計を使える。寿命をまとめるスコープの作成だけでは、参照先を分けない。<a href="#scope-contract">サービスを探す規則</a>で参照できる提供元を定める。</p>
-<p>プラグインは、必須のサービスが揃うと起動できる。スコープによって変わるのは、そのサービスをどの提供元から取得するかである。</p>
-<h3 id="操作と結果">操作と結果</h3>
-<table>
-<thead>
-<tr>
-<th>用語</th>
-<th>意味</th>
-<th>例</th>
-<th>対応する識別子</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>コンテキスト</td>
-<td>実行中にサービスやイベントを使い、操作の取り消しを所有者へ登録するオブジェクト。入れ子の操作には、その操作を所有するコンテキストを渡す</td>
-<td>画面表示のコードが、時計サービスを取得するために使う</td>
-<td><code>Context</code></td>
-</tr>
-<tr>
-<td>サービスの呼び出し用のコンテキスト</td>
-<td>一回のサービス呼び出しで、提供元の依存先と利用条件を取得し、操作の取り消しを呼び出し元へ登録するオブジェクト。呼び出しが戻ると無効になる</td>
-<td>終了時に呼ばれたログサービスが、時計サービスを取得するために使う</td>
-<td><code>ServiceContext</code></td>
-</tr>
-<tr>
-<td>ハンドル</td>
-<td>登録済みの対象を操作するために返される値</td>
-<td>登録した時計の設定変更や、通知の受け取りの解除に使う</td>
-<td><code>Handle</code></td>
-</tr>
-<tr>
-<td>オペレーション</td>
-<td>一件の登録・変更・解除の要求について、進行状況と完了結果を調べるために返される値</td>
-<td>時計の設定変更を要求した後、その完了を待つために使う</td>
-<td><code>Operation</code></td>
-</tr>
-<tr>
-<td>可逆な副作用</td>
-<td>登録や資源の取得による変更と、その変更を取り消す処理の組。所有者の終了時、または個別の要求で取り消す</td>
-<td></td>
-<td><code>EffectHandle</code></td>
-</tr>
-</tbody></table>
-<h3 id="状態の名前">状態の名前</h3>
-<p>インスタンスの起動や停止がどこまで進んだかを、次の状態で表す。</p>
-<table>
-<thead>
-<tr>
-<th>用語</th>
-<th>意味</th>
-<th>対応する識別子</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>起動待ち</td>
-<td>登録は済んでいるが、必要なサービスが揃わず起動を待っている</td>
-<td><code>Waiting</code></td>
-</tr>
-<tr>
-<td>起動中</td>
-<td>起動時の処理を実行している。提供するサービスはまだ公開していない</td>
-<td><code>Starting</code></td>
-</tr>
-<tr>
-<td>実行中</td>
-<td>起動が完了し、サービスの提供とイベントの受け取りが有効になっている</td>
-<td><code>Active</code></td>
-</tr>
-<tr>
-<td>停止中</td>
-<td>新しい呼び出しを受け付けず、実行中の処理と終了処理が完了するのを待っている</td>
-<td><code>Stopping</code></td>
-</tr>
-<tr>
-<td>エラー発生</td>
-<td>起動・実行・停止のいずれかでエラーが起きた。発生した処理と、終了処理が済んだかも返す</td>
-<td><code>Failed</code></td>
-</tr>
-<tr>
-<td>登録解除済み</td>
-<td>登録の解除と終了処理が完了した。再登録すると別のハンドルが返る</td>
-<td><code>Removed</code></td>
-</tr>
-</tbody></table>
-<p><a id="業務の流れ"></a></p>
-<h2 id="登録から終了までの流れ">登録から終了までの流れ</h2>
-<h3 id="プラグインを実装するとき">プラグインを実装するとき</h3>
-<p>アプリケーション開発者は、プラグイン間で使うサービスとイベントのキーを定義する。それぞれの実装から同じキーを参照できるようにする。型と識別方法は<a href="#typed-keys">キーと型</a>に示す。</p>
-<h3 id="プラグインを登録-交換するとき">プラグインを登録・交換するとき</h3>
-<p>アプリケーションは、ランタイムとスコープを作り、プラグイン定義と設定を登録する。Crystariumは必須のサービスが揃ってから、プラグイン定義に指定した関数へコンテキストを渡し、起動処理を実行する。</p>
-<p>設定変更や交換の要求を受けると、Crystariumは変更前の処理の終了を待ってから、新しい設定や定義で起動する。停止・起動の結果はオペレーションから確認できる。</p>
-<details>
-<summary>サービスの提供元を後から登録・交換する例</summary>
-
-<p>この図では、アプリケーションがランタイムとスコープを作成済みとする。サービスを使うプラグインを提供元より先に登録する場合と、その提供元を交換する場合を示す。</p>
-<pre class="mermaid">sequenceDiagram
-    participant H as Crystariumを組み込むアプリケーション
-    participant O as Crystarium
-    participant P as サービスを提供するプラグイン
-    participant C as サービスを使うプラグイン
-    rect rgba(128, 128, 128, 0.12)
-        H-&gt;&gt;O: observeで状態を受け取る関数を登録
-        H-&gt;&gt;O: サービスを使うプラグインをinstall
-        O--&gt;&gt;H: HandleとOperationを返す
-        H-&gt;&gt;O: operation.wait()
-        O--&gt;&gt;H: 起動待ち（Waiting）と不足するサービスを含む結果
-        H-&gt;&gt;O: サービスの提供元を登録
-        O-&gt;&gt;P: コンテキストを渡して起動処理を実行
-        P-&gt;&gt;O: サービスを提供する（ctx.provide）
-        P--&gt;&gt;O: 起動処理の完了を返す
-        O-&gt;&gt;C: コンテキストを渡して起動処理を実行
-        O--&gt;&gt;H: 状態が「実行中」（Active）になったことを通知
-        H-&gt;&gt;O: replaceで提供元の交換を要求
-        O--&gt;&gt;H: Operationを返す
-        H-&gt;&gt;O: operation.wait()
-        O-&gt;&gt;C: 停止を要求し、終了処理の完了を待つ
-        O-&gt;&gt;P: 停止を要求し、終了処理の完了を待つ
-        O-&gt;&gt;P: 新しい定義で起動
-        O-&gt;&gt;C: 新しい提供元のサービスを使える状態で再起動
-        O--&gt;&gt;H: 交換要求の完了結果を返す
-    end</pre>
-<p>図は、停止と起動がどちらも完了する場合を示す。処理は<code>replace</code>を受け付けたときに進み始める。<code>wait()</code>は、その結果を待つために呼ぶ。エラーが起きた場合の状態と再実行の方法は、<a href="#error-contract">エラーと回復</a>に示す。</p>
-</details>
-
-<h3 id="アプリケーションを終了するとき">アプリケーションを終了するとき</h3>
-<p>アプリケーションの終了処理では<code>runtime.close()</code>を呼び、返されたオペレーションの完了を待つ。完了時に保証する範囲は<a href="#state-contract">状態と完了</a>に示す。</p>
+<h1 id="api-リファレンス">API リファレンス</h1>
 <p><a id="操作"></a></p>
-<h2 id="操作と結果の一覧">操作と結果の一覧</h2>
-<p>以下の表は、アプリケーションとプラグインが呼ぶAPIの入力と結果を示す。<code>Runtime</code>、<code>Plugin</code>、<code>Context</code>、サービスキー、イベントキーは、モジュール直下の公開APIパッケージ<code>ktmage/crystarium</code>から読み込む。実行できるコードは<a href="https://github.com/ktmage/crystarium/blob/main/examples/clock/main.mbt">時計の利用例</a>、パッケージの指定は<a href="https://github.com/ktmage/crystarium/blob/main/examples/clock/moon.pkg">moon.pkg</a>に示す。</p>
-<p><a id="operation-contract"></a></p>
-<h3 id="ホストが行う登録-変更-解除">ホストが行う登録・変更・解除</h3>
+<p>基本の型は <code>ktmage/crystarium</code> から読み込む。ホストは設定と登録を管理し、プラグインは起動時に渡される <code>Context</code> からサービスやイベントを使う。以下は目的別の公開API一覧である。各リンク先に型、引数、結果、失敗時の条件を示す。</p>
+<h2 id="ホストが行う登録-変更-解除">ホストが行う登録・変更・解除</h2>
 <table>
 <thead>
 <tr>
-<th>操作</th>
-<th>入力</th>
-<th>返るもの・完了条件</th>
+<th>機能</th>
+<th>入口</th>
+<th>結果と確認方法</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>Runtime::new(driver)</code></td>
-<td>非同期処理を開始・中断する<code>Driver</code></td>
-<td>独立したランタイム。ルートスコープは<code>runtime.root()</code>で取得する</td>
+<td>F-001 実行環境の接続</td>
+<td><a href="driver.html#%E9%9D%9E%E5%90%8C%E6%9C%9F%E3%83%89%E3%83%A9%E3%82%A4%E3%83%90%E3%83%BC">with_driver / Driver</a> · <a href="runtime.html#runtime-%E3%81%AE%E4%BD%9C%E6%88%90%E3%81%A8%E7%B5%82%E4%BA%86">Runtime</a></td>
+<td>タスクを起動・中断できるランタイムを作る</td>
 </tr>
 <tr>
-<td><code>scope.child()</code></td>
-<td>親スコープ</td>
-<td>参照先と通知先を継承する子スコープ。親を閉じると子も閉じる</td>
+<td>F-002 登録範囲の選択</td>
+<td><a href="runtime.html#scope-contract">Scope</a></td>
+<td>寿命、サービスの参照先、イベントの通知先を選ぶ</td>
 </tr>
 <tr>
-<td><code>key.realm()</code>、<code>scope.isolate(realm)</code></td>
-<td>型付きキーから作ったサービスの領域</td>
-<td>そのキーの参照先だけを分けた子スコープ。同じ領域を渡すと共有する</td>
+<td>F-003 登録と解除</td>
+<td><a href="runtime.html#scope-%E3%81%B8%E3%81%AE%E7%99%BB%E9%8C%B2">Scope.install</a> · <a href="handle.html#%E7%99%BB%E9%8C%B2%E3%81%AE%E8%AD%98%E5%88%A5%E3%81%A8%E8%A7%A3%E9%99%A4">Handle.remove</a></td>
+<td>設定を検証して登録。解除時は終了処理まで待つ</td>
 </tr>
 <tr>
-<td><code>scope.intercept(key, metadata)</code></td>
-<td>キーとサービスへ渡すJSON</td>
-<td>利用条件を継承する子スコープ。<a href="#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E5%88%A9%E7%94%A8%E6%9D%A1%E4%BB%B6">合成の規則</a>を参照</td>
+<td>F-004 設定と実装の交換</td>
+<td><a href="handle.html#%E8%A8%AD%E5%AE%9A%E3%82%92%E5%A4%89%E3%81%88%E3%82%8B-update">Handle.update</a> · <a href="handle.html#%E5%AE%9A%E7%BE%A9%E3%82%92%E4%BA%A4%E6%8F%9B%E3%81%99%E3%82%8B-replace">Handle.replace</a></td>
+<td>同じ登録で実行を切り替える。依存する側も再起動する</td>
 </tr>
 <tr>
-<td><code>scope.isolate_events()</code></td>
-<td>親スコープ</td>
-<td>独立したイベントの通知先を持つ子スコープ</td>
+<td>F-005 完了確認</td>
+<td><a href="operation.html#operation">Operation / OperationResult</a></td>
+<td>変更ごとに成功・失敗・中止を区別する</td>
 </tr>
 <tr>
-<td><code>scope.shadow()</code></td>
-<td>親スコープ</td>
-<td>独自の提供元を優先し、なければ親側へ戻る子スコープ</td>
+<td>F-006 状態の取得</td>
+<td><a href="snapshot.html#snapshot-%E3%81%A8%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5">Handle.snapshot / Snapshot</a></td>
+<td>不足キー、依存先、エラー、残る処理を取得する</td>
 </tr>
 <tr>
-<td><code>scope.install(definition, config)</code></td>
-<td>定義と設定</td>
-<td>インスタンスのハンドルと初回オペレーション</td>
+<td>F-007 変更の購読</td>
+<td><a href="snapshot.html#%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5%E3%81%AE%E6%9D%A1%E4%BB%B6">Runtime.observe / StateChange</a></td>
+<td>通知を受け取り、不要になったら購読を解除する</td>
 </tr>
 <tr>
-<td><code>handle.update(plugin, config)</code></td>
-<td>現在と同じプラグイン定義と、新しい設定</td>
-<td>変更前の実行を終了し、新しい設定で起動するオペレーション。定義と設定の型の対応をコンパイル時に検査する</td>
+<td>F-008 障害からの回復</td>
+<td><a href="handle.html#%E8%B5%B7%E5%8B%95%E3%81%AE%E5%86%8D%E8%A9%A6%E8%A1%8C%E3%81%A8%E5%81%9C%E6%AD%A2%E3%81%AE%E5%86%8D%E9%96%8B">Handle.retry / retry_stop</a></td>
+<td>起動のやり直しと未完了の終了処理を区別する</td>
 </tr>
 <tr>
-<td><code>handle.replace(definition, config)</code></td>
-<td>交換先の定義と設定</td>
-<td>同じハンドルを維持し、定義を交換するオペレーション</td>
-</tr>
-<tr>
-<td><code>handle.retry()</code></td>
-<td>登録が残り、前の実行が終了したハンドル</td>
-<td>エラーを解除して起動を試すオペレーション。前の実行や終了処理が残っていれば、待たずに<code>StopFailed</code>を返す</td>
-</tr>
-<tr>
-<td><code>handle.retry_stop()</code></td>
-<td>対象のハンドル</td>
-<td>終了の失敗があれば、その変更を再開する。失敗がなければ進行中の要求、または現在の状態を返す。<a href="#%E7%B5%82%E4%BA%86%E5%87%A6%E7%90%86%E3%82%92%E5%86%8D%E5%AE%9F%E8%A1%8C%E3%81%97%E3%81%9F%E5%BE%8C%E3%81%AE%E7%8A%B6%E6%85%8B">時点ごとの結果</a>を参照</td>
-</tr>
-<tr>
-<td><code>handle.remove()</code></td>
-<td>登録済みハンドル</td>
-<td>依存する側の停止と自身の終了処理を完了し、登録を解除する。<a href="#%E8%B5%B7%E5%8B%95%E4%B8%AD%E3%81%AB%E7%99%BB%E9%8C%B2%E8%A7%A3%E9%99%A4%E3%82%84%E9%96%89%E9%8E%96%E3%82%92%E6%B1%82%E3%82%81%E3%82%8B">起動中の解除</a>も含むオペレーション</td>
-</tr>
-<tr>
-<td><code>scope.close()</code></td>
-<td>対象スコープ</td>
-<td>子スコープを含む所有インスタンスを終了する。<a href="#%E8%B5%B7%E5%8B%95%E4%B8%AD%E3%81%AB%E7%99%BB%E9%8C%B2%E8%A7%A3%E9%99%A4%E3%82%84%E9%96%89%E9%8E%96%E3%82%92%E6%B1%82%E3%82%81%E3%82%8B">起動中の閉鎖</a>も含むオペレーション</td>
-</tr>
-<tr>
-<td><code>runtime.close()</code></td>
-<td>対象ランタイム</td>
-<td>すべてのスコープを閉じ、終了処理を待つ。<a href="#%E8%B5%B7%E5%8B%95%E4%B8%AD%E3%81%AB%E7%99%BB%E9%8C%B2%E8%A7%A3%E9%99%A4%E3%82%84%E9%96%89%E9%8E%96%E3%82%92%E6%B1%82%E3%82%81%E3%82%8B">起動中の閉鎖</a>も含むオペレーション</td>
-</tr>
-<tr>
-<td><code>handle.snapshot()</code></td>
-<td>状態を調べるインスタンスのハンドル</td>
-<td>呼び出した時点の状態、依存先、エラーなど。<a href="#%E8%A6%B3%E6%B8%AC%E3%81%A7%E3%81%8D%E3%82%8B%E6%83%85%E5%A0%B1">取得する情報</a>を参照</td>
-</tr>
-<tr>
-<td><code>runtime.observe(callback)</code></td>
-<td>状態が変わったときに呼ぶ関数</td>
-<td>通知の受け取りを解除するハンドル。<a href="#%E8%A6%B3%E6%B8%AC%E3%81%A7%E3%81%8D%E3%82%8B%E6%83%85%E5%A0%B1">通知される情報</a>を参照</td>
+<td>F-009 構成の反映</td>
+<td><a href="loader.html#%E5%AE%A3%E8%A8%80%E3%81%97%E3%81%9F%E6%A7%8B%E6%88%90%E3%81%AE%E5%8F%8D%E6%98%A0">Loader / Entry</a> · <a href="loader.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E3%81%A8hmr">Resolver</a></td>
+<td>宣言の差分を適用し、失敗時は元の構成の復元を試みる</td>
 </tr>
 </tbody></table>
-<h3 id="プラグインからの操作">プラグインからの操作</h3>
-<p>プラグイン定義には、必要なサービスと提供するサービスのキー、設定を検証する方法、起動時に呼ぶ関数を指定する。必要なサービスは、起動に必須かどうかも指定する。定義を作る入力は<a href="#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E5%AE%9A%E7%BE%A9%E3%81%A8%E8%A8%AD%E5%AE%9A">プラグイン定義と設定</a>、キーの作り方は<a href="#typed-keys">キーと型</a>に示す。</p>
-<p>起動時に呼ぶ関数は非同期でもよい。その関数に渡されるコンテキストから、次の操作を行える。</p>
+<h2 id="プラグインからの操作">プラグインからの操作</h2>
 <table>
 <thead>
 <tr>
-<th>操作</th>
-<th>契約</th>
+<th>機能</th>
+<th>入口</th>
+<th>結果と確認方法</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>ctx.service(key)</code></td>
-<td>宣言した必須依存の<code>ServiceRef</code>を取得する</td>
+<td>F-010 起動条件の宣言</td>
+<td><a href="plugin.html#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E5%AE%9A%E7%BE%A9%E3%81%A8%E8%A8%AD%E5%AE%9A">Plugin / Requirement</a></td>
+<td>必須依存が揃うまで起動を待つ</td>
 </tr>
 <tr>
-<td><code>ctx.optional_service(key)</code></td>
-<td>宣言した任意依存について、<code>ServiceRef</code>または未提供を返す</td>
+<td>F-011 サービスの提供・利用</td>
+<td><a href="services.html#typed-keys">ServiceKey / ServiceRealm</a> · <a href="services.html#%E6%8F%90%E4%BE%9B%E3%81%A8%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97">ServiceRef</a></td>
+<td>型と宣言に合う値だけを使う</td>
 </tr>
 <tr>
-<td><code>service_ref.call(operation)</code></td>
-<td>取得したサービスの関数を呼ぶ。呼び出しが終わるまで、提供元と呼び出し元の終了は完了しない</td>
+<td>F-012 呼び出しごとの利用条件</td>
+<td><a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E5%88%A9%E7%94%A8%E6%9D%A1%E4%BB%B6">ServiceContext</a> · <a href="commands.html#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9">Commands</a></td>
+<td>設定を合成し、操作の取り消しを呼び出し元へ登録する</td>
 </tr>
 <tr>
-<td><code>ctx.provide(key, value)</code></td>
-<td>宣言したサービスを初期化中に用意し、起動成功後に公開する</td>
+<td>F-013 イベントの購読・送信</td>
+<td><a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%82%AD%E3%83%BC%E3%81%A8%E5%8F%97%E4%BF%A1%E9%96%A2%E6%95%B0">イベントキーと受信関数</a> · <a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%81%AE%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97%E6%96%B9%E5%BC%8F">送信方式</a></td>
+<td>結果の配列、打ち切り、後続処理を使い分ける</td>
 </tr>
 <tr>
-<td><code>ctx.provide_with(key, factory)</code></td>
-<td>呼び出すたびにサービスの値を作る関数を登録する。関数には依存先を取得するための<code>ServiceContext</code>を渡す。<a href="#%E7%B5%82%E4%BA%86%E5%87%A6%E7%90%86%E3%81%8B%E3%82%89%E3%82%82%E4%BD%BF%E3%81%86%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9">終了処理からも使うサービス</a>を参照</td>
+<td>F-014 タスクと資源の管理</td>
+<td><a href="context.html#%E3%82%BF%E3%82%B9%E3%82%AF%E3%81%AE%E9%96%8B%E5%A7%8B%E3%81%A8%E4%B8%AD%E6%96%AD">Context / TaskHandle</a> · <a href="context.html#cleanupcontext">CleanupContext</a></td>
+<td>実際の終了を待ち、取得した資源を解放する</td>
 </tr>
 <tr>
-<td><code>ctx.on_emit</code>、<code>on_bail</code>、<code>on_parallel</code>、<code>on_serial</code>、<code>on_waterfall</code></td>
-<td>方式に合うキーと受信関数を登録する。返された<code>Subscription</code>の<code>remove()</code>で個別に解除できる</td>
-</tr>
-<tr>
-<td><code>ctx.emit(event_key, input)</code></td>
-<td>同期のイベントを送り、各関数の結果を返す</td>
-</tr>
-<tr>
-<td><code>ctx.parallel(event_key, input)</code></td>
-<td>関数を並行して呼ぶイベントを送り、すべての結果を非同期で返す</td>
-</tr>
-<tr>
-<td><code>ctx.serial(event_key, input)</code></td>
-<td>関数を順に待つイベントを送り、継続・打ち切り・エラーの結果を非同期で返す</td>
-</tr>
-<tr>
-<td><code>ctx.bail(event_key, input)</code></td>
-<td>関数を同期で順に呼び、継続・打ち切り・エラーの結果を返す</td>
-</tr>
-<tr>
-<td><code>ctx.waterfall(event_key, input, terminal)</code></td>
-<td>関数を通して処理を進め、終端関数を含む結果を非同期で返す。終端関数は送信ごとに渡す</td>
-</tr>
-<tr>
-<td><code>ctx.spawn(task)</code></td>
-<td>アクティベーションに属する非同期タスクを開始する</td>
-</tr>
-<tr>
-<td><code>ctx.acquire(acquire, release)</code></td>
-<td>ファイルや接続などを非同期に取得し、終了時にそれらを閉じる関数も登録する。取得したものが終了処理に登録されないまま残ることを防ぐ</td>
-</tr>
-<tr>
-<td><code>ctx.effect(disposer)</code></td>
-<td>終了時に呼ぶ関数を登録し、<code>EffectHandle</code>を返す。<code>dispose()</code>はその関数を実行して待ち、<code>unregister()</code>は実行せず登録だけを消す</td>
-</tr>
-<tr>
-<td><code>ctx.with_effect(body)</code></td>
-<td>入れ子のコンテキストを渡して実行し、戻り値と、そのまとまりを取り消す<code>EffectHandle</code>を返す</td>
-</tr>
-<tr>
-<td><code>ctx.install(plugin, config)</code></td>
-<td>現在の副作用に所有される子プラグインを登録し、<code>Handle</code>と<code>Operation</code>を返す</td>
-</tr>
-<tr>
-<td><code>ctx.publish(key, value)</code></td>
-<td>サービスを提供する子プラグインを登録し、<code>Handle</code>と<code>Operation</code>を返す</td>
-</tr>
-<tr>
-<td><code>ctx.child_scope()</code></td>
-<td>現在の副作用またはアクティベーションの終了とともに閉じる子スコープを作る</td>
+<td>F-015 操作の合成</td>
+<td><a href="context.html#%E5%AD%90%E3%81%AE%E7%99%BB%E9%8C%B2%E3%81%A8%E6%89%80%E6%9C%89%E8%80%85">子の登録</a> · <a href="context.html#%E5%85%A5%E3%82%8C%E5%AD%90%E3%81%AE%E6%93%8D%E4%BD%9C%E3%81%A8%E5%80%8B%E5%88%A5%E3%81%AE%E5%8F%96%E3%82%8A%E6%B6%88%E3%81%97">EffectHandle</a></td>
+<td>親と一緒に、または指定したまとまりだけを終了する</td>
 </tr>
 </tbody></table>
-<p>イベントを送る操作の入力と有効期間は、<a href="#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%82%92%E9%80%81%E3%82%8B">イベントを送る</a>に示す。戻り値の内容と、登録された関数の呼び方は次の表に従う。</p>
-<h3 id="イベントの呼び出し方式">イベントの呼び出し方式</h3>
-<p>イベントでは、次の方式で登録済みの関数を呼ぶ。</p>
-<table>
-<thead>
-<tr>
-<th>方式</th>
-<th>実行と戻り値</th>
-<th>失敗時</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>emit</code></td>
-<td>同期の受信関数を登録順に呼ぶ。非同期関数は登録できない</td>
-<td>残りも実行し、終了後に実行結果と失敗一覧を返す</td>
-</tr>
-<tr>
-<td><code>parallel</code></td>
-<td>受信関数を並行実行し、すべての終了を待つ。結果の並びは登録順</td>
-<td>各呼び出しの成功・失敗を集約する</td>
-</tr>
-<tr>
-<td><code>serial</code></td>
-<td>非同期の受信関数を登録順に待つ。<code>Continue</code>なら続行し、<code>Stop(value)</code>で終了する</td>
-<td>最初の失敗で止め、それ以降を呼ばない</td>
-</tr>
-<tr>
-<td><code>bail</code></td>
-<td><code>serial</code>と同じ打ち切りを同期関数で行う</td>
-<td>最初の失敗で止める</td>
-</tr>
-<tr>
-<td><code>waterfall</code></td>
-<td>ミドルウェアが<code>next</code>を通して後続処理を包み、戻り値を返す</td>
-<td>失敗を呼び出し元へ伝える。下流が実行済みの副作用は巻き戻さない</td>
-</tr>
-</tbody></table>
-<h3 id="観測できる情報">観測できる情報</h3>
-<p><code>handle.snapshot()</code>は、呼び出した時点での、そのインスタンスの状態を返す。取得した時点の状態をまとめたこの情報を、ここではスナップショットと呼ぶ。起動を待っている理由や、どのサービスを使っているか、直近のエラーを調べるために使う。</p>
-<p>状態の変化を継続して受け取りたい場合は、<code>runtime.observe(callback)</code>に関数を登録する。Crystariumは、起動・停止が進んだときや、不足するキーが変わったとき、変更要求の適用を始めたときに、スナップショットを渡して登録された関数を呼ぶ。状態名が同じでも通知される場合がある。通知を受け取る関数の条件は、<a href="#%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5%E3%81%AE%E6%9D%A1%E4%BB%B6">状態通知の条件</a>に示す。</p>
-<table>
-<thead>
-<tr>
-<th>確認したいこと</th>
-<th>使う操作</th>
-<th>情報を得る時点</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>特定のインスタンスが今どうなっているか</td>
-<td><code>handle.snapshot()</code></td>
-<td>呼び出したときに一度取得する</td>
-</tr>
-<tr>
-<td>ランタイム内でどのインスタンスの状態が変わったか</td>
-<td><code>runtime.observe(callback)</code></td>
-<td>起動・停止の進行、不足キーの変化、変更要求の適用開始を通知する</td>
-</tr>
-</tbody></table>
-<p>取得する情報と通知される情報には、対象を特定するため、ランタイム、スコープ、インスタンス、アクティベーション、オペレーションの識別子を含める。状態に加えて、依存先または起動を待っている理由、エラーが起きた処理を示す。設定やサービスの値そのものを、自動で丸ごと出力することはない。</p>
-<p>受付・実行・完了の条件は、後述の<a href="#%E6%93%8D%E4%BD%9C%E3%81%94%E3%81%A8%E3%81%AE%E6%9D%A1%E4%BB%B6">操作ごとの条件</a>に従う。</p>
-<p><a id="利用例"></a></p>
+<h2 id="シグネチャの読み方">シグネチャの読み方</h2>
+<p><code>pub fn</code> で始まるブロックは型を示す宣言で、実行コードではない。<code>Self</code> は見出しの型、先頭の <code>Self</code> 引数はメソッドの呼び出し先を指す。例えば <code>Scope::install(Self, Plugin[C], C)</code> は <code>scope.install(plugin, config)</code> と呼び、<code>C</code> はその定義で決まる設定の型である。<code>async</code> は非同期、<code>raise</code> は同期の呼び出しから例外を返し得ることを表す。非同期処理でも待機中に例外を受け取ることがある。</p>
+<p><code>name? : T</code> は省略可能な名前付き引数、<code>T?</code> は <code>Some(value)</code> または <code>None</code>。読みやすさのため型のパッケージ修飾は省略した。<code>Loader</code> は <code>ktmage/crystarium/loader</code>、<code>Commands</code> は <code>ktmage/crystarium/extensions/commands</code>、<code>with_driver</code> は <code>ktmage/crystarium/adapters/async_driver</code> から読み込む。例外名は<a href="errors.html#%E3%82%A8%E3%83%A9%E3%83%BC%E3%81%A8%E5%9B%9E%E5%BE%A9">エラーと回復</a>に示す。</p>
+<h2 id="識別子の使い分け">識別子の使い分け</h2>
+<p>識別子は同じ型の値同士で比較する。例えば <code>snapshot.instance == handle.id()</code> は同じ登録かを表す。再起動の前後を区別するには、さらに <code>snapshot.activation</code> を比較する。<code>KeyId</code> はキーや定義、<code>RealmId</code> はサービスの領域、<code>RegistrationId</code> は取り消し処理の登録を識別する。<code>RuntimeId</code>、<code>ScopeId</code>、<code>OperationId</code> はそれぞれランタイム、スコープ、変更要求に対応する。</p>
+<p><code>fresh()</code> は新しい識別子を作るだけで、対応する対象を登録しない。既存の登録を調べるときは、新たに作った識別子でなく、対象から取得した値を使う。内部表現やプロセスをまたぐ同一性には依存しない。</p>
 <details>
-<summary>登録・設定変更・終了を呼び出すMoonBitの例</summary>
+<summary>識別子の生成関数</summary>
 
-<p><a href="https://github.com/ktmage/crystarium/blob/main/examples/clock/main.mbt">時計の例</a>は、サービスを使う画面表示を先に登録し、時計が追加されるのを待つ。時計を登録すると<code>12:00</code>を表示する。<code>handle.update(fixed_clock, &quot;13:00&quot;)</code>で設定を変えると、画面表示も新しいサービスを使って起動し直す。</p>
-<p><a href="https://github.com/ktmage/crystarium/blob/main/examples/clock/moon.pkg">moon.pkg</a>に、この例で使うパッケージを示す。Crystariumのディレクトリで実行する。</p>
-<pre><code class="language-sh">moon run examples/clock --target js
-moon run examples/clock --target wasm
+<pre><code class="language-mbti">pub fn ActivationId::fresh() -&gt; Self
+pub fn InstanceId::fresh() -&gt; Self
+pub fn KeyId::fresh() -&gt; Self
+pub fn OperationId::fresh() -&gt; Self
+pub fn RealmId::fresh() -&gt; Self
+pub fn RegistrationId::fresh() -&gt; Self
+pub fn RuntimeId::fresh() -&gt; Self
+pub fn ScopeId::fresh() -&gt; Self
 </code></pre>
-<p>どちらも<code>12:00</code>、<code>13:00</code>の順に出力し、ランタイムを終了する。</p>
 </details>
 
-<p><a id="起きること"></a></p>
-<h2 id="共通の動作規則">共通の動作規則</h2>
-<p><a id="state-contract"></a></p>
-<h3 id="状態と完了">状態と完了</h3>
-<p>状態名と意味は<a href="#%E7%8A%B6%E6%85%8B%E3%81%AE%E5%90%8D%E5%89%8D">状態の名前</a>に示す。次の図は、登録を保ったまま設定・定義・依存先を変更する場合を示す。矢印はインスタンスの状態の変化を表し、起動と終了はエラーなく完了するものとする。</p>
-<pre class="mermaid">stateDiagram-v2
-    state &quot;起動待ち（Waiting）&quot; as Waiting
-    state &quot;起動中（Starting）&quot; as Starting
-    state &quot;実行中（Active）&quot; as Active
-    state &quot;停止中（Stopping）&quot; as Stopping
-    Waiting --&gt; Starting: 必要なサービスが揃う
-    Starting --&gt; Active: 起動が完了する
-    Active --&gt; Stopping: 設定・定義・依存先が&lt;br/&gt;変わる
-    Stopping --&gt; Starting: 終了処理が完了し、必要なサービスが揃う
-    Stopping --&gt; Waiting: 終了処理が完了し、必要なサービスが不足する</pre>
-<p>エラーが起きた場合の状態と再実行は、<a href="#error-contract">エラーと回復</a>に従う。</p>
-<p>依存不足だけなら<code>Waiting</code>とし、提供元が現れると自動的に再評価する。起動・実行に失敗したインスタンスは、依存元が復帰しただけでは無制限に再試行せず、<code>retry()</code>、<code>update()</code>または<code>replace()</code>を待つ。<code>retry()</code>は前の実行と終了処理が残っていれば<code>StopFailed</code>で拒否する。終了に失敗していれば先に<code>retry_stop()</code>を求め、進行中ならその結果を待つ。</p>
-<p><code>Removed</code>になると、そのインスタンスがCrystariumを通じて開始・登録したタスク、関数の呼び出し、イベントの受け取り、子スコープ、終了時に呼ぶ関数はすべて終了している。<code>runtime.close()</code>が正常に完了した場合は、すべてのスコープについて同じことを保証する。Crystariumに登録せずホストが実行する処理については、停止を保証しない。</p>
-<p><a id="service-contract"></a></p>
-<h3 id="依存先と差し替え">依存先と差し替え</h3>
-<ul>
-<li>必須依存がすべて利用可能になったら起動する。任意依存は欠けていても起動できる。</li>
-<li>必須・任意のいずれも、取得したサービスの提供元が変わると、依存する側を終了して再評価する。任意依存の未提供から提供への変化も含む。</li>
-<li>同じサービスの領域で同じキーを複数のインスタンスが提供することは拒否する。</li>
-<li>依存する側を先に終了し、その後に提供側を終了する。終了中の利用側は、既に確保した提供元を終了処理のために使用できる。</li>
-<li>交換前の処理がすべて終了するまで、交換先のサービスを公開しない。<code>Handle.replace</code>単独では旧定義への自動復帰を行わない。宣言した構成の復元は<a href="#%E5%AE%A3%E8%A8%80%E3%81%97%E3%81%9F%E6%A7%8B%E6%88%90%E3%81%AE%E5%8F%8D%E6%98%A0">ローダー</a>が行う。</li>
-<li><code>ServiceRef</code>は、取得時のアクティベーションだけで使える。終了したアクティベーションからの新しい呼び出しは拒否し、次のアクティベーションへ黙って付け替えない。</li>
-</ul>
-<p>サービスの関数を呼ぶときは<code>ServiceRef.call</code>を使う。Crystariumは、その呼び出しが終わるまで提供元と呼び出し元の終了を待つ。</p>
-<p>コールバックに渡されたサービスの値を保存して、コールバックの外から直接呼ぶ場合、この終了待ちは保証しない。また、コンテキストを保存し、取得元とは別のアクティベーションから使う場合も、Crystariumが使用を拒否したり、その処理の終了を待ったりすることは保証しない。</p>
-<p><a id="scope-contract"></a></p>
-<h3 id="スコープ">スコープ</h3>
-<p><code>Scope</code>の親子関係は終了の単位を定める。<code>child()</code>で作った子は親と同じサービスの領域、同じイベントの通知先を継承するため、兄弟スコープのプラグイン同士もサービスを使える。片方のスコープを閉じると、そこに属する提供元が終了し、別のスコープの利用側も依存先の変化を受ける。</p>
-<p>サービスの参照先を分ける場合は、<code>key.realm()</code>で領域を作り、<code>scope.isolate(realm)</code>へ渡す。隔離は指定したキーだけに適用する。領域に提供元がなければ、そのサービスは利用できない。親側へ戻らない。二つの兄弟スコープに同じ領域を渡せば、寿命を分けたままサービスを共有できる。</p>
-<table>
-<thead>
-<tr>
-<th>登録先の作り方</th>
-<th>時計の参照先</th>
-<th>別のサービスキー</th>
-<th>イベントの通知先</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>root.child()</code></td>
-<td>ルートと共有</td>
-<td>ルートと共有</td>
-<td>ルートと共有</td>
-</tr>
-<tr>
-<td><code>root.isolate(clock.realm())</code></td>
-<td>新しい領域。未提供なら必須の利用側は待つ</td>
-<td>ルートと共有</td>
-<td>ルートと共有</td>
-</tr>
-<tr>
-<td><code>root.isolate(shared_realm)</code></td>
-<td>同じ<code>shared_realm</code>を指定した登録先と共有</td>
-<td>ルートと共有</td>
-<td>ルートと共有</td>
-</tr>
-<tr>
-<td><code>root.isolate_events()</code></td>
-<td>ルートと共有</td>
-<td>ルートと共有</td>
-<td>新しい独立した通知先</td>
-</tr>
-</tbody></table>
-<p>親側へのフォールバックが必要な用途では<code>scope.shadow()</code>を明示する。そこで公開中の提供元がなければ、継承した参照先を使う。さらに外側の<code>isolate</code>を越えては探さない。これは厳密な隔離とは異なる操作である。</p>
-<p>いずれの操作も子スコープを返す。親を閉じると派生した子も閉じる。異なるランタイム間では値を共有しない。</p>
-<p><a id="前提"></a></p>
-<h2 id="操作ごとの条件">操作ごとの条件</h2>
-<p><a id="typed-keys"></a></p>
-<h3 id="キーと型">キーと型</h3>
-<p>サービスキーを作るときは、提供する値の型を指定する。</p>
-<pre><code class="language-moonbit">let clock : @service.ServiceKey[String] = @service.ServiceKey::new(&quot;clock&quot;)
-</code></pre>
-<p>イベントキーでは、入力と結果の型を<code>I</code>と<code>O</code>で指定する。呼び出し方ごとに、異なるキーを使う。次の型は公開APIパッケージ<code>ktmage/crystarium</code>から読み込む。<code>name</code>は診断用の表示名を表す文字列である。</p>
-<table>
-<thead>
-<tr>
-<th>型</th>
-<th>生成する操作</th>
-<th>対応する受信関数</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>EmitKey[I, O]</code></td>
-<td><code>EmitKey::new(name)</code></td>
-<td>同期の<code>(I) -&gt; O raise</code></td>
-</tr>
-<tr>
-<td><code>BailKey[I, O]</code></td>
-<td><code>BailKey::new(name)</code></td>
-<td>同期の<code>(I) -&gt; Decision[O] raise</code></td>
-</tr>
-<tr>
-<td><code>ParallelKey[I, O]</code></td>
-<td><code>ParallelKey::new(name)</code></td>
-<td>非同期の<code>async (I) -&gt; O</code></td>
-</tr>
-<tr>
-<td><code>SerialKey[I, O]</code></td>
-<td><code>SerialKey::new(name)</code></td>
-<td>非同期の<code>async (I) -&gt; Decision[O]</code></td>
-</tr>
-<tr>
-<td><code>WaterfallKey[I, O]</code></td>
-<td><code>WaterfallKey::new(name)</code></td>
-<td>非同期の<code>async (I, async (I) -&gt; O) -&gt; O</code></td>
-</tr>
-</tbody></table>
-<p><code>Decision</code>は<code>Continue</code>または<code>Stop(value)</code>を返す型である。<code>WaterfallKey</code>で登録する受信関数には、二つ目の引数として、後続を呼ぶ<code>next</code>を渡す。呼び出し順と結果は<a href="#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%81%AE%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97%E6%96%B9%E5%BC%8F">イベントの呼び出し方式</a>に従う。</p>
-<p><code>ServiceKey[T]</code>と、方式ごとの型付きイベントキーを使う。キーを生成すると不透明な識別子が割り当てられ、利用側と提供側は同じキーを共有する。表示名は診断用であり、同じ文字列から別に生成したキーを同じキーとは見なさない。</p>
-<p>同じ定義を同じスコープへ複数登録しても、インスタンスとアクティベーションは別になる。ただし、提供キーの競合は重複提供として拒否する。異なる提供元を並行して使う場合は、そのキーのサービスの領域を分ける。</p>
-<p>プラグインの設定型は定義ごとに持つ。JSON等から型付き設定への変換はロード側で行い、Crystariumへ渡す前に型と値を検証する。別のプロセスへキーを渡す方法や、TypeScript・Wasm Componentとのデータの受け渡し方は未決である。</p>
-<h3 id="プラグイン定義と設定">プラグイン定義と設定</h3>
-<p><code>Plugin::new(start, provides=..., requires=..., intercepts=..., validate=...)</code>で定義を作る。設定の型<code>C</code>は<code>Plugin[C]</code>に含まれ、登録するときの<code>scope.install(plugin, config)</code>で、同じ型の設定を渡す。</p>
-<table>
-<thead>
-<tr>
-<th>入力</th>
-<th>型と指定方法</th>
-<th>省略した場合</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>start</code></td>
-<td>非同期の<code>async (Context, C) -&gt; Unit</code>。起動ごとにコンテキストと設定を受け取る</td>
-<td>必須</td>
-</tr>
-<tr>
-<td><code>provides</code></td>
-<td>提供するキーのIDの配列。たとえば<code>[clock.id()]</code></td>
-<td>空の配列</td>
-</tr>
-<tr>
-<td><code>requires</code></td>
-<td><code>{ key: clock.id(), required: true }</code>の配列。<code>false</code>なら任意依存</td>
-<td>空の配列</td>
-</tr>
-<tr>
-<td><code>intercepts</code></td>
-<td><code>(サービスキーのID, JSON)</code>の配列。<a href="#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E5%88%A9%E7%94%A8%E6%9D%A1%E4%BB%B6">サービスの利用条件</a>で使う宣言</td>
-<td>空の配列</td>
-</tr>
-<tr>
-<td><code>validate</code></td>
-<td>同期の<code>(C) -&gt; Unit raise</code>。設定に不備があれば例外を返す</td>
-<td>追加の検証を行わない</td>
-</tr>
-</tbody></table>
-<p><code>required: true</code>のキーは<code>ctx.service(key)</code>、<code>false</code>のキーは<code>ctx.optional_service(key)</code>で取得する。任意依存が未提供なら<code>None</code>を返す。提供元がある場合は、どちらも<code>ServiceRef.call</code>を通じて使う。</p>
-<p><code>handle.update(plugin, config)</code>には現在と同じ定義の値を渡す。同じ処理を書いた別の<code>Plugin</code>を作って渡すことはできない。定義そのものを変えるときは<code>replace</code>を使う。検証関数の例外は<code>InvalidConfig</code>に包んで返す。</p>
-<h3 id="構成の変更と完了の確認">構成の変更と完了の確認</h3>
-<p>Crystariumは、変更を受け付けるときに設定と登録先を検証する。次のいずれかに当てはまる場合は、変更を適用せずエラーを返す。</p>
-<ul>
-<li>設定に不備がある。</li>
-<li>登録先のスコープが閉じている。</li>
-<li>同じサービスの提供元が重複する。</li>
-</ul>
-<p>受付時だけでなく、待機していた要求を適用し始める前にも、提供元の重複や登録先を検証する。設定を更新する<code>update</code>では、渡された定義がその時点でも現在の定義と一致することを確かめる。先行する<code>replace</code>が別の定義へ交換していた場合、更新を適用せず、<code>Failure.phase=Request</code>、原因<code>ContractViolation</code>の<code>Failed</code>を返す。受付後に別の要求が同じキーを確保した場合は、オペレーションの結果を<code>Failed</code>とし、原因を<code>Failure.phase=Request</code>で返す。この時点では変更前の実行を停止していない。</p>
-<p>サービスの依存関係が循環する構成も受け付けない。たとえば、プラグインAの起動には、Bが提供するサービスが必要になる。Bの起動にも、Aが提供するサービスが必要になる。この場合は両方が相手を待ち、どちらも起動できない。依存先をたどると元のプラグインに戻る、この関係を循環する依存関係と呼ぶ。三つ以上のプラグインを経由して戻る場合も含む。</p>
-<p>不足していたサービスの提供元を後から登録するときも、この依存関係を調べる。その登録によってサービスの依存関係が循環する場合は、追加の要求を拒否し、それまでの構成を維持する。</p>
-<p>構成の変更を要求すると、その進行状況を調べるオペレーションが返る。完了を待つには、そのオペレーションの<code>wait()</code>を呼ぶ。オペレーションの成否と、インスタンスに残るエラーは分けて返す。</p>
-<table>
-<thead>
-<tr>
-<th>結果を返す条件</th>
-<th>今回のオペレーションの結果</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>必要な終了処理が済み、変更の影響を受けるインスタンスがすべて<code>Active</code>、<code>Waiting</code>、<code>Removed</code>になった</td>
-<td><code>Succeeded</code>。各インスタンスの状態を返す</td>
-</tr>
-<tr>
-<td>起動・実行のエラー後に<code>retry_stop()</code>で終了処理だけを完了した</td>
-<td><code>Succeeded</code>。インスタンスは終了処理が済んだ<code>Failed</code>とし、以前のエラーを残す</td>
-</tr>
-<tr>
-<td>今回の変更や再試行でエラーが確定した</td>
-<td><code>Failed</code>。今回のエラーと未完了の処理を返す</td>
-</tr>
-<tr>
-<td>登録解除・閉鎖の要求により、進行中の変更が中止された</td>
-<td><code>Cancelled</code>。中止した時点の状態を返す。終了処理の完了を意味しない</td>
-</tr>
-</tbody></table>
-<p>必要なサービスが揃わず<code>Waiting</code>になった場合も、<code>wait()</code>は待っている理由を含む結果を返す。そのサービスが提供されるまで待ち続けることはなく、<code>Waiting</code>になったこと自体はエラーとして扱わない。結果には、変更の影響を受けた各インスタンスの状態を含める。要求の識別子は<code>operation.id()</code>、再試行の元の識別子は<code>operation.resumed_from()</code>で取得する。<code>operation.result()</code>を呼ぶと、その時点で結果があれば<code>Some(result)</code>、なければ<code>None</code>を返す。</p>
-<p>終了処理だけを再試行する場合は、以前の起動エラーが残っても、その終了処理が済めば<code>wait()</code>は成功を返す。新しい起動へ進む再試行では、その起動の結果まで待つ。続けてどの処理を行うかは、<a href="#%E7%B5%82%E4%BA%86%E5%87%A6%E7%90%86%E3%82%92%E5%86%8D%E5%AE%9F%E8%A1%8C%E3%81%97%E3%81%9F%E5%BE%8C%E3%81%AE%E7%8A%B6%E6%85%8B">終了処理を再実行した後の状態</a>に従う。</p>
-<p><code>wait(timeout_ms=1000)</code>のようにミリ秒で待ち時間を指定できる。時間切れは待つことだけを終える。元のオペレーションや終了処理を取り消さず、同じオペレーションで観測を続けられる。</p>
-<p>いったん停止を始めた実行は、オペレーションが中止されたり、別の要求が対象を引き継いだりしても終了を続ける。終了処理が既に失敗していれば、引き継いだ要求にもその失敗を返し、<code>retry_stop()</code>で再開できるようにする。再試行中は「停止中」となり、終了関数が戻るまで完了を返さない。依存するプラグインが終了するまで、提供元は終了処理で使うサービスを保持する。</p>
-<p>通常の構成の変更は受け付けた順に適用する。影響範囲が重なる要求は、先の変更の結果が確定するまで待つ。影響範囲が重ならない要求は、先の起動・停止が終わる前でも進められる。登録解除・閉鎖は、<a href="#%E8%B5%B7%E5%8B%95%E4%B8%AD%E3%81%AB%E7%99%BB%E9%8C%B2%E8%A7%A3%E9%99%A4%E3%82%84%E9%96%89%E9%8E%96%E3%82%92%E6%B1%82%E3%82%81%E3%82%8B">起動中でも終了を求める規則</a>に従い、先行する変更の完了を待たずに停止を始める。</p>
-<p><code>Operation.wait()</code>はホスト向けの操作とする。プラグイン内では、次の処理から同じランタイムのオペレーションを待たない。</p>
-<ul>
-<li>起動処理</li>
-<li>終了処理</li>
-<li>Crystariumに登録した非同期タスク</li>
-<li>サービスとして提供する関数</li>
-<li>イベントを受け取る関数</li>
-</ul>
-<p>プラグインから構成の変更を求める場合は、要求をホストへ渡し、現在の処理から戻る。プラグイン内で作ったオペレーションをホストへ渡す場合、ホストは、そのオペレーションを作ったランタイムの<code>observe_operation(operation)</code>で待機できる参照を取得する。別のランタイムでこの操作を行うと<code>ContractViolation</code>を返す。ランタイムが管理する呼び出し経路で不正な待機を検出した場合は<code>ReentrantOperation</code>を返す。ホストの参照を管理外の経路で持ち込む使い方は、この再入管理の契約に含めない。</p>
-<p>終了済みの対象に対する<code>remove()</code>と<code>close()</code>は、完了済みの結果を返す。失敗したオペレーションの結果は後から成功へ書き換えず、再試行は新しいオペレーションとして記録する。</p>
-<h3 id="起動中に登録解除や閉鎖を求める">起動中に登録解除や閉鎖を求める</h3>
-<p><code>handle.remove()</code>、<code>scope.close()</code>、<code>runtime.close()</code>を受け付けたら、対象への新しい登録や変更を止め、進行中の起動にも中断を求める。サービスの依存関係に応じた停止の順序は保つ。すでに実行中の終了処理には中断を求めず、その完了を待つ。</p>
-<p>これにより完了できなくなった先行オペレーションは、<code>Cancelled</code>で確定する。中止の原因となったオペレーションの識別子と、その時点の状態を返す。確定済みの結果は変更しない。閉鎖の範囲外で続行できる処理は続け、中止された要求に属していたことだけを理由に停止しない。</p>
-<p>終了を求めたオペレーションは、対象と、先に終了させるべき処理がすべて終わるまで待つ。起動から遅れて成功の通知が届いても、終了対象のサービスを公開しない。終了処理に失敗したら、そのオペレーションは<code>Failed</code>を返す。原因となった例外を<code>Failure</code>へ記録し、未完了の処理を保持する。</p>
-<p>次の図は、起動中の通信が中断に応じ、終了処理も成功する場合を示す。登録の中止と、ランタイムの終了完了は別の結果になる。</p>
-<pre class="mermaid">sequenceDiagram
-    participant H as ホスト
-    participant R as Crystarium
-    participant P as 起動中のプラグイン
-    H-&gt;&gt;R: install
-    R-&gt;&gt;P: 起動処理を開始
-    Note over P: 通信の応答を待つ
-    H-&gt;&gt;R: runtime.close
-    R--&gt;&gt;H: installの結果はCancelled
-    R-&gt;&gt;P: 起動中の処理へ中断を要求
-    P--&gt;&gt;R: 中断と終了処理の完了
-    R--&gt;&gt;H: closeの完了</pre>
-<h3 id="プラグインの起動と終了">プラグインの起動と終了</h3>
-<p>起動を完了するには、プラグイン定義で提供すると指定したサービスをすべて用意する。起動中にエラーが起きた場合はサービスを公開せず、開いたファイルや接続などを閉じる終了処理を行う。</p>
-<p>イベントを受け取る関数は、<code>Active</code>になってから呼び出しの対象になる。起動中に開始したタスクもそのアクティベーションに属し、起動に失敗した場合は終了させる。</p>
-<p>宣言していない依存へのアクセスと、宣言していないサービスの提供はエラーにする。サービスの提供元が変わる場合は、アクティベーションを終了して再起動する。実行中のプラグインが、いつの間にか別の提供元を使い始めることはない。</p>
-<p>ファイルや接続などを非同期に取得する場合は<code>ctx.acquire</code>を使う。取得中に停止を求められた場合は、後から取得できてもプラグインへ渡さず、登録された終了処理に渡して閉じる。取得が中断された場合や、停止中に取得が成功した場合、呼び出し元には<code>AcquisitionCancelled</code>を返す。取得する関数からエラーを受け取った場合は、その例外をそのまま返す。</p>
-<p>取得する関数がエラーやキャンセルを返す場合は、その関数内で開いたファイルや接続などを閉じてから返す。Crystariumに渡されなかったものや、中断する手段がない処理について、Crystariumが自動で発見して終了させることは保証しない。</p>
-<p>終了時に呼ぶ関数には、専用の<code>CleanupContext</code>を渡す。そのアクティベーションが使っていたサービスの提供元だけを参照でき、新しいタスク、イベントを受け取る関数、提供するサービスは登録できない。通常のコンテキストは停止時に無効になるが、<code>CleanupContext</code>では終了処理に必要なサービスを使える。サービスの提供元を新たに探し直すことはない。</p>
-<h3 id="入れ子の操作と個別の取り消し">入れ子の操作と個別の取り消し</h3>
-<p><code>ctx.with_effect(body)</code>は、親と同じ依存先を持つ子コンテキストを<code>body</code>へ渡す。子からのタスク、取得した資源、イベント購読、子プラグイン、サービス経由の可逆な操作は、返るハンドルに属する。親の停止でも、<code>handle.dispose()</code>でも取り消せる。成功した取り消しは繰り返さず、同じ処理への並行した要求は進行中の試行の結果を待つ。失敗した取り消しは残り、次の<code>dispose()</code>か親の終了処理で再試行する。</p>
-<p>取り消しでは購読の公開を止め、タスクへ中断を求める。実際のタスク終了後、登録と逆の順に終了処理を実行する。終了関数から自分自身、または自分の完了を待っている親の<code>dispose()</code>を待ってはならない。<code>EffectScope.cleanup()</code>そのものの並行呼び出しは<code>CleanupInProgress</code>で拒否する。</p>
-<p><code>body</code>が失敗すると、登録済みの操作を取り消してから元の例外を返す。取り消しも失敗した場合は<code>EffectFailed(元の例外, 終了の例外)</code>を返し、未完了の取り消しを親に残す。中断された場合も取り消しの完了を待つ。子の取り消し開始後、その子コンテキストから新しい操作は行えない。</p>
-<p><code>provide</code>と<code>provide_with</code>は起動時のルートコンテキストで使う。入れ子や起動後の提供には<code>publish</code>または<code>install</code>を使う。サービスを提供する子を終了させることで、利用側の終了と参照の解放を待ってから提供を取り消せる。返されたオペレーションには、プラグイン内で完了待ちをしない既存の制限が適用される。</p>
-<h3 id="サービス独自の可逆な操作">サービス独自の可逆な操作</h3>
-<p><code>ServiceContext.effect(apply)</code>は、同期の<code>apply</code>から<code>(値, 非同期の取り消し関数)</code>を受け取り、<code>(値, 個別の取り消し関数)</code>を返す。登録先は呼び出し元の副作用である。サービスがさらに別のサービスを呼ぶ場合も、所有者を提供元へ移さない。提供元の依存先を取得する規則は変わらない。</p>
-<p><code>apply</code>が途中で失敗する場合、値を返す前に起こした変更は<code>apply</code>自身が回復させる。取り消し関数は他の登録を消さず、失敗後の再試行で残る変更を回収できなければならない。終了処理から新しい副作用を登録することは拒否する。サービスが返す関数は<code>ServiceContext.ensure()</code>で呼び出しの有効性を確認できる。</p>
-<p><a href="https://github.com/ktmage/crystarium/blob/main/extensions/commands/commands.mbt">コマンドレジストリ</a>はこのAPIだけで登録と解除を実装する。登録名が異なる操作は導入順を変えても同じコマンド集合になり、一つの利用側を終了しても他のコマンドは残る。共有状態の任意の書き換えや送信済みデータの撤回は、Crystariumが自動で実現する性質ではない。</p>
-<h3 id="サービスの利用条件">サービスの利用条件</h3>
-<p>プラグインの<code>intercepts</code>と<code>Scope.intercept(key, metadata)</code>は、指定したキーのサービスへ渡す利用条件をJSONで指定する。たとえば、コマンド名に付ける接頭辞をスコープから指定できる。サービス実装は<code>ServiceContext.metadata()</code>で合成済みの値を読む。値を共有する<code>provide</code>ではなく、呼び出しごとの<code>provide_with</code>を使う。</p>
-<p>合成順は、キーの<code>initial_metadata</code>、プラグインの宣言順、スコープの外側から内側の順とする。既定の合成はJSONオブジェクトの浅い統合で、同名フィールドは後の指定を優先する。オブジェクト以外は<code>InvalidMetadata</code>となる。ネストしたJSONを再帰的に統合する規則ではない。</p>
-<p>サービス作者は<code>ServiceKey::new</code>の<code>initial_metadata</code>と<code>merge</code>を指定し、独自の合成を定められる。<code>initial_metadata</code>は単位元、<code>merge</code>は結合則を満たす純粋な操作として実装する。この性質は作者の契約であり、Crystariumは任意の関数について証明しない。設定とメタデータは渡した後に直接変更しない。</p>
-<h3 id="宣言した構成の反映">宣言した構成の反映</h3>
-<p><code>ktmage/crystarium/loader</code>の<code>Loader::new(scope)</code>に、ホストが管理する開いたスコープを渡す。<code>reconcile(entries)</code>は<code>Entry::new(id, plugin, config, enabled=true)</code>の配列を受け取り、完了まで待つ。プラグインは<code>Plugin[Json]</code>で指定する。空のID、同じ要求内のIDの重複、設定検証の失敗は、構成を変更する前に拒否する。</p>
-<table>
-<thead>
-<tr>
-<th>宣言の変化</th>
-<th>動作</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>ID、定義の同一性、JSON設定、有効状態が同じ</td>
-<td>実行を維持する。配列の並べ替えだけでは再起動しない</td>
-</tr>
-<tr>
-<td>有効な同じIDの定義または設定が変化</td>
-<td>同じインスタンスで交換する。提供元の実行が変わる利用側も再起動する</td>
-</tr>
-<tr>
-<td>新しいIDを有効にする</td>
-<td>登録する。必須依存がなければ<code>Waiting</code>で完了できる</td>
-</tr>
-<tr>
-<td>無効にする、またはIDを配列から除く</td>
-<td>終了と登録解除を待つ。無効のIDは宣言として保持する</td>
-</tr>
-<tr>
-<td>無効のIDを有効に戻す</td>
-<td>同じ宣言IDの下に新しいインスタンスを作る</td>
-</tr>
-</tbody></table>
-<p>適用中の失敗では、直前に成功した宣言全体の復元を試みる。<code>ReconcileFailed(cause, None)</code>は復元成功、<code>ReconcileFailed(cause, Some(rollback))</code>は復元も未完了である。後者では未完了の終了処理を保持し、次の要求で前回の構成の復元から再開する。この回復が再び失敗した場合は<code>RecoveryFailed(cause)</code>を返し、新しい構成の適用へ進まない。<code>snapshots()</code>で宣言IDと実際の状態を照合できる。</p>
-<p>復元は終了と再起動による。途中の状態変化は観測でき、取り消したインスタンスのIDや外部への出力まで元通りになるトランザクションではない。異なるエントリーが提供キーを交換するような変更は、順番によって競合し得るため、いったん無効化した構成を適用してから有効にする。</p>
-<p>同じローダーへの要求は直列に処理する。適用開始後は呼び出し元の中断で終了処理を放置しないよう、適用または復元まで待つ。管理するハンドルやスコープを、他の経路で同時に変更しない。<code>close()</code>は全エントリーを解除し、成功後は新しい要求を<code>Closed</code>で拒否する。</p>
-<h3 id="コードの読み込みとhmr">コードの読み込みとHMR</h3>
-<p><code>Loader.reload(entries, resolver)</code>には、ID、<code>ModuleRef { source, revision }</code>、JSON設定、有効状態を持つ<code>ModuleEntry</code>を渡す。ホストは<code>Resolver::new</code>に、参照から<code>Plugin[Json]</code>を返す非同期関数を実装する。Crystariumは必要な定義の解決と検証を済ませてから差分を適用する。準備中の失敗や中断は、現在の実行を停止させない。</p>
-<p>同じ<code>source</code>と<code>revision</code>は同じ定義として再利用する。新しいコードには新しい<code>revision</code>を付ける。最後に成功した<code>reload</code>で参照する定義だけをキャッシュに残す。無効のエントリーも解決・検証するため、準備するコードの不備を有効化前に検出できる。</p>
-<p>コードの取得、変更検知、実行形式への読み込みはホストが受け持つ。Resolverで定義を準備するときは資源を常駐させず、実際の取得はプラグインの起動処理へ置く。Crystariumは任意のJSファイルやWasmバイナリーを直接読み込むアダプターを同梱しない。リビジョンの差分適用、停止、再起動、構成の復元はJSとWasm共通のローダーで行う。<a href="https://github.com/ktmage/crystarium/blob/main/examples/reload/main.mbt">実行例</a>は、用意済みの定義からリビジョンを選ぶResolverを使う。</p>
-<h3 id="終了処理からも使うサービス">終了処理からも使うサービス</h3>
-<p>表示プラグインの終了時に、ログサービスを呼んで時刻を記録したいとする。ログプラグインは、記録に必要な時刻を時計サービスから取得する。このように、終了処理からの呼び出しが複数のサービスを経由する場合もある。</p>
-<p>このようなサービスは<code>ctx.provide_with(key, factory)</code>で提供する。Crystariumは<code>ServiceRef.call</code>ごとに<code>factory</code>を呼び、サービスを提供するプラグインの依存先を取得する<code>ServiceContext</code>を渡す。通常の呼び出しでも、終了処理からの呼び出しでも、同じサービスの実装を使える。値を共有するだけのサービスには<code>ctx.provide</code>を使う。</p>
-<p><code>factory</code>の型は同期の<code>(ServiceContext) -&gt; T raise</code>である。通信などの非同期処理は、<code>factory</code>が返すサービス関数の中に書く。<code>factory</code>が例外を返した場合は、<code>ServiceRef.call</code>の呼び出し元へそのまま伝える。この例外だけで、サービスを提供するプラグインを停止させることはない。</p>
-<p><code>ServiceContext.service(key)</code>と<code>optional_service(key)</code>は、提供するプラグインが宣言した依存先を取得する。必須・任意の区別は通常のコンテキストと同じである。<code>effect</code>でサービス独自の可逆な操作を呼び出し元へ登録できる。タスクの開始、イベントの登録、提供するサービスの追加は、このコンテキストでは行わない。</p>
-<p>このコンテキストと、そこから得たサービス参照は、一回の<code>ServiceRef.call</code>が戻ると無効になる。保存して後から取得・呼び出しを試みると<code>StaleContext</code>を返す。渡されたサービスを使う処理は、<code>call</code>のコールバックから戻る前に完了を待つ。</p>
-<details>
-<summary>ログサービスが時計を使う実装例</summary>
-
-<p>次は、ログプラグインの起動処理に書くコードである。<code>clock_key</code>は整数の時刻を提供するキー、<code>log_key</code>は<code>async () -&gt; Int32</code>のキーとし、プラグイン定義で時計への依存とログの提供を宣言しておく。</p>
-<pre><code class="language-moonbit">ctx.provide_with(log_key, call =&gt; {
-  let clock = call.service(clock_key)
-  () =&gt; clock.call(time =&gt; time)
-})
-</code></pre>
-<p>表示プラグインは、終了関数へ渡されるコンテキストでログを呼ぶ。</p>
-<pre><code class="language-moonbit">ignore(ctx.effect(cleanup =&gt; {
-  let time = cleanup.service(log_key).call(log =&gt; log())
-  println(time)
-}))
-</code></pre>
-<p>起動時の<code>ctx.service(clock_key)</code>で得た通常の参照を保存して使う実装では、ログプラグインの停止後は呼び出しを拒否する。スコープが開いていれば<code>StaleContext</code>、閉鎖を受け付けた後なら<code>Closed</code>を返す。終了処理の呼び出しを受けたことだけで、通常の参照が再び有効になることはない。</p>
-</details>
-
-<h3 id="イベントを送る">イベントを送る</h3>
-<p>送信するプラグインは、自分のコンテキストから、キーに対応する方式の操作を呼ぶ。<code>input</code>にはそのキーで定めた型の値を渡す。通知先は、送信元と同じイベントの通知先を共有するスコープに登録された関数である。方式や型の異なるキーは渡せない。</p>
-<p>送信は<code>Starting</code>または<code>Active</code>の間に行える。起動中の送信でも、受け取るのは公開済みの関数だけであり、送信元の未公開の関数は呼ばれない。スコープの閉鎖を受け付けていれば、送信を<code>Closed</code>で拒否する。スコープが開いていても、通常のコンテキストが停止で無効になっていれば<code>StaleContext</code>を返す。<code>CleanupContext</code>にはイベントを送る操作を設けない。</p>
-<p><code>ctx.waterfall(key, input, terminal)</code>の<code>terminal</code>は、その送信で最後に行う関数である。キーには保存せず、送信ごとに必ず渡す。登録済みの関数は入力と<code>next</code>を受け取り、続行する場合は<code>next(input)</code>を呼ぶ。後続へ渡す入力もキーの型に合わせる。最後まで進むと<code>terminal(input)</code>を呼ぶ。途中で<code>next</code>を呼ばずに戻った場合は、終端関数も呼ばない。登録済みの関数と終端関数は非同期でもよく、キーで定めた型の値を返す。</p>
-<p><code>next</code>を呼んだ関数は、後続から受け取った値を加工して返せる。戻り先は次のとおりである。</p>
-<table>
-<thead>
-<tr>
-<th>結果を待つ呼び出し</th>
-<th>受け取る値</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>登録済みの関数内の<code>next(input)</code></td>
-<td>次の関数が返した値。最後の<code>next</code>なら終端関数が返した値</td>
-</tr>
-<tr>
-<td>登録済みの関数があるときの<code>ctx.waterfall(...)</code></td>
-<td>最初に呼ばれた関数が返した値。後続や終端の値をその関数が加工した場合は、加工後の値</td>
-</tr>
-<tr>
-<td>登録済みの関数がないときの<code>ctx.waterfall(...)</code></td>
-<td>終端関数が返した値</td>
-</tr>
-</tbody></table>
-<p>途中で打ち切った関数の戻り値も、その関数を呼んだ<code>next</code>へ返す。最初の関数で打ち切った場合は、送信操作の結果として返す。</p>
-<p>非同期の送信では、呼び出し元は戻り値を待って結果を受け取る。呼び出した関数と終端関数は送信中の処理として追跡し、中断の要求と終了待ちの対象に含める。各方式の結果と中断の扱いは、次の規則に従う。</p>
-<p><a id="event-contract"></a></p>
-<h3 id="イベントの呼び出し規則">イベントの呼び出し規則</h3>
-<p>イベントキーは、入力・戻り値の型と呼び出し方式を定義時に固定する。以下で使う登録順は、<code>priority</code>の昇順、インスタンスの作成順、同じ実行内の受信関数の登録順で決まる。<code>on_*</code>の<code>priority</code>は省略時に0とする。同じインスタンスの再起動や交換では順番を維持する。解除して登録し直したインスタンスは別の位置になる。<code>waterfall</code>のように順序で結果が変わる操作について、任意の並べ替えによる同値性は保証しない。</p>
-<p>各方式の基本的な動作と戻り値は、<a href="#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%81%AE%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97%E6%96%B9%E5%BC%8F">イベントの呼び出し方式</a>に示す。</p>
-<p><code>serial</code>と<code>bail</code>では、値の真偽ではなく<code>Continue</code>と<code>Stop(value)</code>で継続を区別する。受信関数がない場合、<code>emit</code>と<code>parallel</code>は空の成功結果、<code>serial</code>と<code>bail</code>は<code>Continue</code>を返す。<code>waterfall</code>は必須の終端関数をそのまま呼ぶ。</p>
-<p><code>ctx.parallel</code>、<code>ctx.serial</code>、<code>ctx.waterfall</code>を含め、送信操作を呼び出し、最初に非同期処理を待つ前に受信関数の一覧を確定する。送信中の受信関数の追加は次回から有効とし、呼び出す前に登録を解除された関数はスキップする。開始済みの非同期コールバックは、登録元のプラグインの停止時にキャンセルと終了待ちの対象になる。</p>
-<p><code>emit</code>と<code>parallel</code>の報告は、送信を始めた時点の登録順に一要素ずつ保持する。各要素を<code>Success(value)</code>、<code>Failed(error)</code>、<code>Cancelled</code>、<code>Skipped</code>で区別し、開始前に解除された受信関数を配列から取り除かない。プラグインの停止で実行が中止された関数には、<code>Cancelled</code>を記録する。残る関数についても結果を集める。</p>
-<p><code>serial</code>と<code>waterfall</code>では、開始済みの受信関数がキャンセルされたら<code>DispatchCancelled</code>で送信を終え、それ以降を開始しない。非同期の<code>parallel</code>、<code>serial</code>、<code>waterfall</code>では、送信元がキャンセルされると、その送信に属する実行中の処理にも中断を伝える。終了を待ってから、送信元の呼び出しには<code>ExecutionCancelled</code>を返す。</p>
-<p><code>ctx.spawn</code>が返したタスクの<code>cancel()</code>で個別に中断を求めた場合、<code>ExecutionCancelled</code>、<code>AcquisitionCancelled</code>、<code>DispatchCancelled</code>のいずれかを返すタスクは<code>Cancelled</code>で完了する。これらの例外を理由にプラグイン全体を失敗させない。中断を求めていないタスクがこれらの例外を返した場合や、それ以外の例外を返した場合は、タスクの失敗として扱う。</p>
-<p>イベントの送信中断では、送信元の中断を優先する。中断後に受信関数が返したエラーを、送信元タスクの失敗へ置き換えることはしない。取得関数の例外をそのまま返す<code>ctx.acquire</code>とは、この点が異なる。</p>
-<p>非同期の受信関数は、内側の送信が返した<code>DispatchCancelled</code>をそのまま伝えられる。この例外を受信関数が自分で返した場合も、中断を伝えるものとして扱う。同期の受信関数が返す例外は、種類によらず<code>DispatchFailed</code>として発生元と原因を保持する。</p>
-<p><code>waterfall</code>では、登録元の停止に伴って実行中の受信関数へ中断を要求した時点で、その一回の送信全体にも中断を伝える。受信関数の終了を待ってから伝えることはしない。中断を求める対象は、その送信内の次の処理である。</p>
-<ul>
-<li>実行中の後続の関数。</li>
-<li>実行中の終端関数。</li>
-<li><code>next</code>の完了を待つ前の関数。</li>
-</ul>
-<p>それらが終了してから<code>DispatchCancelled</code>を返す。同じプラグインの別のタスクや、別の送信は、この中断の対象に含めない。</p>
-<p><code>waterfall</code>の<code>next</code>は、受け取ったコールバック内で最大1回呼び、呼んだ場合は完了を待つ。呼ばずに戻ることで後続を打ち切れる。2回目は<code>NextAlreadyCalled</code>、受信関数が戻った後は<code>NextAfterReturn</code>を返す。<code>next</code>の完了を待たずに受信関数が戻った場合は、後続に中断を求め、実際の終了を待ってから<code>NextNotAwaited</code>を返す。これらの例外も<code>DispatchFailed</code>の原因として受信元とともに返す。</p>
-<p>これらはCrystariumの型付きAPIである。<a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/cordis-primer.md#dispatch-modes">Cordisの呼び出し方式</a>とは、同期・非同期の区別や失敗の集約などに差がある。</p>
-<h3 id="状態通知の条件">状態通知の条件</h3>
-<p>通知には<code>StateChange</code>を使い、ランタイム内の順序番号と、その時点のスナップショットを含める。タスク数や終了関数の登録など、すべての項目の変更を個別に通知するものではない。最新の情報を調べるときは<code>handle.snapshot()</code>を呼ぶ。観測関数は同期で短く処理する。観測関数の例外は<code>runtime.observation_errors()</code>で取得でき、ほかの観測関数やプラグインの制御を止めない。直近に発生した例外を保持する。同じ情報を繰り返し通知する場合もあるため、受信した通知は順序番号で区別する。履歴の保存と画面表示はホストが行う。</p>
-<h2 id="うまくいかないとき">うまくいかないとき</h2>
-<p><a id="error-contract"></a></p>
-<h3 id="エラーと回復">エラーと回復</h3>
-<p>要求を受け付けられない場合は、その呼び出しから例外を返す。受け付けた後の失敗は<code>OperationResult::Failed</code>で返し、<code>Failure</code>に対象、実行の識別子、エラーが起きた処理、原因を含める。状態を取得したときにも、この記録を確認できる。表示メッセージの完全一致は契約に含めない。</p>
-<p>同じ原因でも、拒否する時点によって返し方と残る実行が異なる。</p>
-<table>
-<thead>
-<tr>
-<th>検証する時点</th>
-<th>返し方</th>
-<th>変更前の実行</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>要求を受け付ける前</td>
-<td>呼び出しから例外を返す</td>
-<td>そのまま続ける</td>
-</tr>
-<tr>
-<td>受け付けた要求の適用を始める前</td>
-<td><code>Failed</code>。<code>Failure.phase</code>は<code>Request</code></td>
-<td>そのまま続ける</td>
-</tr>
-<tr>
-<td>終了後に交換先の定義を反映するとき</td>
-<td><code>Failed</code>。<code>Failure.phase</code>は<code>Request</code></td>
-<td>終了済み。自動では元へ戻さない</td>
-</tr>
-</tbody></table>
-<table>
-<thead>
-<tr>
-<th>条件・分類</th>
-<th>見える結果・状態</th>
-<th>回復と保持されるもの</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>設定不正 <code>InvalidConfig</code></td>
-<td>要求を受付拒否</td>
-<td>設定を直す。稼働中の旧構成を保つ</td>
-</tr>
-<tr>
-<td>提供元の重複 <code>ProviderConflict</code></td>
-<td>上の表に従い、例外または要求の失敗を返す</td>
-<td>スコープまたは構成を直す。他の登録が確保したキーを奪わない</td>
-</tr>
-<tr>
-<td>サービスの依存関係が循環する <code>DependencyCycle</code></td>
-<td>要求を拒否し、どのプラグインの依存関係が循環するかを返す</td>
-<td>プラグインが必要とするサービスを見直す。停止を始める前の拒否なら、それまでの実行を続ける</td>
-</tr>
-<tr>
-<td>必須のサービスが不足する</td>
-<td><code>Waiting</code>と不足するキーを返す</td>
-<td>提供元を登録すると自動的に再評価する</td>
-</tr>
-<tr>
-<td>宣言違反 <code>ContractViolation</code></td>
-<td>失敗した操作を返す。起動中なら起動失敗として扱う</td>
-<td>定義や呼び出しを修正する。起動中に開いたファイルや接続などは閉じる</td>
-</tr>
-<tr>
-<td>起動中のエラー</td>
-<td>状態は<code>Failed</code>。<code>Failure.phase</code>は<code>Start</code></td>
-<td>終了処理が完了した後に<code>retry</code>、<code>update</code>または<code>replace</code>する</td>
-</tr>
-<tr>
-<td><code>ctx.spawn</code>で開始したタスクのエラー</td>
-<td>その実行を停止し、状態を<code>Failed</code>にする。<code>Failure.phase</code>は<code>Run</code></td>
-<td>依存する側も停止する。無関係な稼働は保つ</td>
-</tr>
-<tr>
-<td>イベントのエラー <code>DispatchFailed(EventFailure)</code></td>
-<td>呼び出し方式に応じた失敗結果</td>
-<td>実行済みの副作用は保持される。イベント失敗だけで自動再実行しない</td>
-</tr>
-<tr>
-<td>受信関数の実行中の中断 <code>DispatchCancelled</code></td>
-<td>呼び出し方式に応じたキャンセル結果</td>
-<td>実行済みの副作用は保持される。再送信は呼び出し元が判断する</td>
-</tr>
-<tr>
-<td>終了処理のエラー</td>
-<td>状態は<code>Failed</code>。<code>Failure.phase</code>は<code>Stop</code>。まだ終わっていない終了処理も返す</td>
-<td>同じコンテキストで登録した終了処理は、最初に失敗した時点で止める。まだ終了処理を呼んでいないファイルや接続などは、そのまま保持する</td>
-</tr>
-<tr>
-<td>終了の要求による変更の中止 <code>Cancelled</code></td>
-<td>中止された要求の結果と、中止の原因となった要求の識別子</td>
-<td>終了を求めたオペレーションで完了を待つ。中止された要求の結果は変更しない</td>
-</tr>
-<tr>
-<td>取得中の中断 <code>AcquisitionCancelled</code></td>
-<td><code>ctx.acquire</code>が値を返さずに終了する</td>
-<td>後から取得できた値も、登録した終了処理で閉じる</td>
-</tr>
-<tr>
-<td>非同期イベントの送信元の停止 <code>ExecutionCancelled</code></td>
-<td>その送信内の実行が終了してから例外を返す</td>
-<td>再送信するかはアプリケーションが判断する</td>
-</tr>
-<tr>
-<td>完了待ちの時間切れ <code>WaitTimeout</code></td>
-<td>オペレーションは進行中のまま</td>
-<td>同じオペレーションを再観測する。停止完了や巻き戻しを意味しない</td>
-</tr>
-<tr>
-<td>終了済みの参照 <code>StaleContext</code></td>
-<td>新しい操作を拒否</td>
-<td>現在のアクティベーションで取得し直す。旧参照を次のアクティベーションへ転用しない</td>
-</tr>
-<tr>
-<td>閉鎖済み <code>Closed</code></td>
-<td>登録・更新・発行を拒否</td>
-<td>新しいランタイムまたはスコープを作る</td>
-</tr>
-<tr>
-<td>不正な再入 <code>ReentrantOperation</code></td>
-<td>Crystariumが呼ぶプラグインの関数から、同じランタイムのオペレーションを待つ操作を拒否</td>
-<td>ホストへ変更要求を渡し、現在の処理が戻ってから行う</td>
-</tr>
-</tbody></table>
-<p>停止が完了したと確認できないアクティベーションは、次のアクティベーションへ置き換えない。終了処理で使うサービスの提供元も保持する。終了時に呼ぶ関数から例外を受け取った場合、どこまで進んだかは確定できない。その終了処理は未完了として扱う。</p>
-<p>プラグイン開発者は、終了時に呼ぶ関数を、途中で失敗しても再実行できるように実装する。同じコンテキストで登録した関数は、登録した順と逆の順で、一つずつ実行する。</p>
-<p>再実行するときは、完了済みの関数を呼ばず、失敗した関数から再開する。それより前に取得したファイルや接続などは、再実行の際にも使う可能性があるため、先に閉じない。アプリケーションが行った書き込みや通信を、Crystariumが自動で元に戻すことはない。</p>
-<h3 id="終了処理を再実行した後の状態">終了処理を再実行した後の状態</h3>
-<p><code>retry_stop()</code>の結果は、そのハンドルに関連する変更の状態で決まる。</p>
-<table>
-<thead>
-<tr>
-<th>呼び出した時点</th>
-<th>返す結果</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>終了の失敗で変更が止まっている</td>
-<td>未完了の終了処理と変更全体を再開する、新しいオペレーション</td>
-</tr>
-<tr>
-<td>変更が進行中</td>
-<td>同じオペレーション。もう一つの再試行は始めない</td>
-</tr>
-<tr>
-<td>関連する変更がない</td>
-<td>現在のスナップショットを含む完了済みの<code>Succeeded</code>。新しく起動・停止しない</td>
-</tr>
-</tbody></table>
-<p>終了に失敗していた場合、元の失敗結果は残し、再試行の結果には再開元のオペレーションの識別子と、影響するインスタンスを含める。新しい起動へ進む場合、その起動が落ち着くまで待つ。</p>
-<p>提供元Pの交換で、先に停止するプラグインCの終了処理が失敗した場合を考える。PとCのどちらのハンドルから<code>retry_stop()</code>を呼んでも、同じ交換を再開する。今回のオペレーションは、次の順で処理を進めて結果を返す。</p>
-<ol>
-<li>Cの未完了の終了処理を再試行する。</li>
-<li>Pを停止し、新しい定義で起動する。</li>
-<li>Cを再起動するか、サービスが足りなければ起動待ちにする。</li>
-</ol>
-<p>Cだけを終了して、Pの交換を保留したまま成功を返すことはない。</p>
-<p>同じ変更を再試行中に、別のハンドルからも<code>retry_stop()</code>を呼んだ場合は、進行中の同じオペレーションを返す。失敗した変更の残りがある間は、影響する対象への新しい更新・交換を<code>StopFailed</code>で拒否する。登録解除・閉鎖を求めた場合は、その対象の再起動を取りやめ、終了を進める。失敗した対象だけを解除して元の変更を続けられるようになった場合は、残る対象について新しいオペレーションを作って続行する。その識別子は状態通知とスナップショットで取得でき、再開元の失敗結果は変更しない。</p>
-<p>次の表は、一緒に止まったプラグイン個別の理由ではなく、再開する変更の目的に適用する。</p>
-<table>
-<thead>
-<tr>
-<th>最初に停止を求めた理由</th>
-<th>終了処理が完了した後</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>起動中や、Crystariumを通じて開始したタスクでのエラー</td>
-<td>終了処理を完了した<code>Failed</code>に戻り、今回のオペレーションは成功を返す。再び起動するには、<code>retry</code>などを別に要求する</td>
-</tr>
-<tr>
-<td>依存先の変化</td>
-<td>現在の依存を再評価し、起動または<code>Waiting</code>へ進む</td>
-</tr>
-<tr>
-<td><code>update</code>・<code>replace</code></td>
-<td>受付済みの新しい設定・定義で起動を試す</td>
-</tr>
-<tr>
-<td><code>remove</code>・スコープまたはランタイムの閉鎖</td>
-<td>登録解除を完了する</td>
-</tr>
-</tbody></table>
-<p>交換先の起動と、その後の終了処理がともに失敗した場合は、表の「起動中や、Crystariumを通じて開始したタスクでのエラー」を適用する。<code>retry_stop()</code>では終了処理だけを再試行し、完了すればインスタンスを<code>Failed</code>のまま残して成功を返す。交換要求をきっかけに始めた起動でも、再び起動するには<code>retry()</code>などを別に求める。閉鎖オペレーションが終了失敗になった場合は、同じ<code>close()</code>の再要求で未完了分の回復を試せる。</p>
-<h2 id="実行環境と互換性">実行環境と互換性</h2>
-<h3 id="実行環境と停止">実行環境と停止</h3>
-<p>プラグインは、Crystariumを通じて開始したタスクと、ファイルや接続などを閉じる終了処理を登録する。CPU処理はキャンセルを受け取れる実行点を持ち、外部I/Oの中断・終了はホストが提供する手段へ接続する。</p>
-<p>JavaScriptの<code>js</code>ターゲットではNode.js、WebAssemblyの<code>wasm</code>ターゲットではMoonBit付属の<code>moonrun</code>を使う。両方で同じ公開APIと非同期処理を検証する。<code>wasm-gc</code>、native、ブラウザーでのI/Oは検証に含めない。実行環境の最低バージョンは未決である。</p>
-<p>非同期ドライバーは<code>adapters/async_driver</code>の<code>with_driver</code>で作成できる。アプリケーションは、その関数から戻る前に<code>runtime.close().wait()</code>の結果を確認する。ライセンスはMITである。配布方式とリリース間で公開APIの互換性を保つ方針は未決である。</p>
 
       </article>
-      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md" target="_blank" rel="noopener noreferrer">このページの Markdown を GitHub で見る</a></p>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#api-リファレンス" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
       <nav class="docs-pager" aria-label="ドキュメントの移動">
-<a class="docs-pager-link" href="requirements.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">要件定義書</span></a>
-<a class="docs-pager-link docs-pager-link--next" href="internal-spec.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">内部仕様書</span></a>
+<a class="docs-pager-link" href="guide.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">登録から終了までの流れ</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="runtime.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">Runtime と Scope</span></a>
 </nav>
 
     </main>
     <aside class="docs-toc" aria-label="このページの目次">
 <nav class="docs-toc-nav" aria-label="このページの目次">
 <p class="docs-toc-title">このページの目次</p>
-<a class="docs-toc-link docs-toc-link--h2" href="#対象と範囲">対象と範囲</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#用語">用語</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#機能とプラグイン間のやり取り">機能とプラグイン間のやり取り</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#登録と起動">登録と起動</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#操作と結果">操作と結果</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#状態の名前">状態の名前</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#登録から終了までの流れ">登録から終了までの流れ</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#プラグインを実装するとき">プラグインを実装するとき</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#プラグインを登録-交換するとき">プラグインを登録・交換するとき</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#アプリケーションを終了するとき">アプリケーションを終了するとき</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#操作と結果の一覧">操作と結果の一覧</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#ホストが行う登録-変更-解除">ホストが行う登録・変更・解除</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#プラグインからの操作">プラグインからの操作</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#イベントの呼び出し方式">イベントの呼び出し方式</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#観測できる情報">観測できる情報</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#共通の動作規則">共通の動作規則</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#状態と完了">状態と完了</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#依存先と差し替え">依存先と差し替え</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#スコープ">スコープ</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#操作ごとの条件">操作ごとの条件</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#キーと型">キーと型</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#プラグイン定義と設定">プラグイン定義と設定</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#構成の変更と完了の確認">構成の変更と完了の確認</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#起動中に登録解除や閉鎖を求める">起動中に登録解除や閉鎖を求める</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#プラグインの起動と終了">プラグインの起動と終了</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#入れ子の操作と個別の取り消し">入れ子の操作と個別の取り消し</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#サービス独自の可逆な操作">サービス独自の可逆な操作</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#サービスの利用条件">サービスの利用条件</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#宣言した構成の反映">宣言した構成の反映</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#コードの読み込みとhmr">コードの読み込みとHMR</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#終了処理からも使うサービス">終了処理からも使うサービス</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#イベントを送る">イベントを送る</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#イベントの呼び出し規則">イベントの呼び出し規則</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#状態通知の条件">状態通知の条件</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#うまくいかないとき">うまくいかないとき</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#エラーと回復">エラーと回復</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#終了処理を再実行した後の状態">終了処理を再実行した後の状態</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#実行環境と互換性">実行環境と互換性</a>
-<a class="docs-toc-link docs-toc-link--h3" href="#実行環境と停止">実行環境と停止</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#ホストが行う登録-変更-解除">ホストが行う登録・変更・解除</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#プラグインからの操作">プラグインからの操作</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#シグネチャの読み方">シグネチャの読み方</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#識別子の使い分け">識別子の使い分け</a>
 </nav>
 </aside>
   </div>
@@ -1124,7 +213,6 @@ moon run examples/clock --target wasm
       <p><a href="../">Crystarium サイトへ</a></p>
     </div>
   </footer>
-  <script src="../assets/vendor/mermaid.min.js"></script>
   <script src="../assets/docs.js"></script>
 </body>
 </html>

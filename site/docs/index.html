@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ドキュメント — Crystarium</title>
-  <meta name="description" content="Crystarium の要件・外部仕様・内部仕様・設計判断をまとめた開発者向けドキュメント。">
+  <meta name="description" content="Crystariumは、MoonBitでアプリケーションの機能をプラグインとして組み合わせるライブラリである。プラグインは、ほかのプラグインから使える関数や値をサービスとして提供する。Crystariumは必要なサービスが揃うとプラグインを起動し、停止や交換のときには関係する処理の終了を待つ。">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/">
@@ -22,7 +22,7 @@
         <span class="docs-brand-sub">Docs</span>
       </a>
       <nav class="docs-topnav" aria-label="サイト">
-        <a href="../#start">はじめる</a>
+        <a href="getting-started.html">はじめる</a>
         <a href="index.html">ドキュメント</a>
         <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
@@ -30,77 +30,106 @@
   </header>
   <div class="docs-shell">
     <aside class="docs-sidebar" aria-label="ドキュメント一覧">
-      <nav class="docs-nav" aria-label="ドキュメント">
-<a class="docs-nav-home is-active" href="index.html" aria-current="page">ドキュメント</a>
+      <details class="docs-menu" open>
+        <summary>ドキュメント一覧</summary>
+        <nav class="docs-nav" aria-label="ドキュメント">
+<a class="docs-nav-home is-active" href="index.html" aria-current="page">Crystarium を使う</a>
 <div class="docs-nav-group">
-<p class="docs-nav-group-title">Crystarium を使う</p>
-<a class="docs-nav-link" href="requirements.html">要件定義書</a>
-<a class="docs-nav-link" href="external-spec.html">外部仕様書</a>
+<p class="docs-nav-group-title">はじめに</p>
+<a class="docs-nav-link" href="getting-started.html">時計プラグインを動かす</a>
+<a class="docs-nav-link" href="glossary.html">用語</a>
+<a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
 </div>
 <div class="docs-nav-group">
-<p class="docs-nav-group-title">Crystarium を開発する</p>
-<a class="docs-nav-link" href="internal-spec.html">内部仕様書</a>
-<a class="docs-nav-link" href="design-decisions.html">設計判断まとめ</a>
+<p class="docs-nav-group-title">公開 API</p>
+<a class="docs-nav-link" href="external-spec.html">API リファレンス</a>
+<a class="docs-nav-link" href="runtime.html">Runtime と Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot と状態通知</a>
+<a class="docs-nav-link" href="context.html">Context と終了処理</a>
+<a class="docs-nav-link" href="services.html">サービスと依存関係</a>
+<a class="docs-nav-link" href="events.html">イベント</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">拡張と連携</p>
+<a class="docs-nav-link" href="loader.html">Loader と構成の更新</a>
+<a class="docs-nav-link" href="commands.html">コマンドサービス</a>
+<a class="docs-nav-link" href="driver.html">非同期ドライバー</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">動作と制約</p>
+<a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
+<a class="docs-nav-link" href="errors.html">エラーと回復</a>
+<a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
 </div>
 </nav>
 
+      </details>
     </aside>
     <main class="docs-main" id="main">
       <article class="docs-article">
-<h1 id="crystarium-ドキュメント">Crystarium ドキュメント</h1>
-<p>Crystarium の仕様と設計判断をまとめた開発者向けの資料です。Crystarium を使うアプリケーション・プラグインの開発者と、Crystarium 自体を実装・保守する開発者のために、読む目的ごとに分けています。</p>
-<p>仕様書は現在日本語で公開しています。リポジトリでは <a href="https://github.com/ktmage/crystarium/tree/main/docs">docs/</a> に Markdown の原本を置き、サイトのドキュメントページは <a href="https://github.com/ktmage/crystarium/blob/main/tools/build_docs.js">tools/build_docs.js</a> で生成しています。</p>
-<h2 id="読み方">読み方</h2>
+<h1 id="crystarium-を使う">Crystarium を使う</h1>
+<p>Crystariumは、MoonBitでアプリケーションの機能をプラグインとして組み合わせるライブラリである。プラグインは、ほかのプラグインから使える関数や値をサービスとして提供する。Crystariumは必要なサービスが揃うとプラグインを起動し、停止や交換のときには関係する処理の終了を待つ。</p>
+<p>最初は<a href="getting-started.html#%E6%99%82%E8%A8%88%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E3%82%92%E5%8B%95%E3%81%8B%E3%81%99">時計プラグインを動かす</a>と、提供元を後から追加したときや、設定を変えたときの動作を確認できる。型やメソッドから調べる場合は <a href="external-spec.html#api-%E3%83%AA%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9">API リファレンス</a>へ進む。</p>
+<h2 id="目的から探す">目的から探す</h2>
 <table>
 <thead>
 <tr>
-<th>資料</th>
-<th>答える問い</th>
-<th>読み手</th>
+<th>やりたいこと</th>
+<th>読むところ</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="requirements.html">要件定義書</a></td>
-<td>Crystarium が何を満たせば目的を達成したと言えるか</td>
-<td>依頼者・開発者</td>
+<td>アプリケーションに組み込む</td>
+<td><a href="guide.html#%E7%99%BB%E9%8C%B2%E3%81%8B%E3%82%89%E7%B5%82%E4%BA%86%E3%81%BE%E3%81%A7%E3%81%AE%E6%B5%81%E3%82%8C">登録から終了までの流れ</a> · <a href="runtime.html#runtime-%E3%81%A8-scope">Runtime と Scope</a></td>
 </tr>
 <tr>
-<td><a href="external-spec.html">外部仕様書</a></td>
-<td>Crystarium に何を渡すと何が起き、エラーが起きたらどう対処できるか</td>
-<td>Crystarium を使うアプリケーション・プラグインの開発者</td>
+<td>プラグインを書き、終了時に資源を解放する</td>
+<td><a href="plugin.html#plugin">Plugin</a> · <a href="context.html#context-%E3%81%A8%E7%B5%82%E4%BA%86%E5%87%A6%E7%90%86">Context と終了処理</a></td>
 </tr>
 <tr>
-<td><a href="internal-spec.html">内部仕様書</a></td>
-<td>コードをどう分け、どこでデータを保持・変更し、部品をどう連携させるか</td>
-<td>Crystarium 自体を実装・保守する開発者</td>
+<td>プラグイン同士をつなぐ</td>
+<td><a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%A8%E4%BE%9D%E5%AD%98%E9%96%A2%E4%BF%82">サービスと依存関係</a> · <a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88">イベント</a> · <a href="commands.html#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9">コマンドサービス</a></td>
 </tr>
 <tr>
-<td><a href="design-decisions.html">設計判断まとめ</a></td>
-<td>Context Paradigm を MoonBit で実現するために何を選んだか</td>
-<td>設計を変更・評価する開発者</td>
+<td>設定や実装を交換する</td>
+<td><a href="handle.html#handle">Handle</a> · <a href="loader.html#loader-%E3%81%A8%E6%A7%8B%E6%88%90%E3%81%AE%E6%9B%B4%E6%96%B0">Loader と構成の更新</a></td>
+</tr>
+<tr>
+<td>変更の結果と現在の状態を調べる</td>
+<td><a href="operation.html#operation">Operation</a> · <a href="snapshot.html#snapshot-%E3%81%A8%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5">Snapshot と状態通知</a></td>
+</tr>
+<tr>
+<td>起動しない理由を調べ、失敗から回復する</td>
+<td><a href="lifecycle.html#%E8%B5%B7%E5%8B%95%E3%81%A8%E5%81%9C%E6%AD%A2%E3%81%AE%E8%A6%8F%E5%89%87">起動と停止の規則</a> · <a href="errors.html#%E3%82%A8%E3%83%A9%E3%83%BC%E3%81%A8%E5%9B%9E%E5%BE%A9">エラーと回復</a></td>
+</tr>
+<tr>
+<td>実行環境を用意する</td>
+<td><a href="driver.html#%E9%9D%9E%E5%90%8C%E6%9C%9F%E3%83%89%E3%83%A9%E3%82%A4%E3%83%90%E3%83%BC">非同期ドライバー</a> · <a href="compatibility.html#%E5%AE%9F%E8%A1%8C%E7%92%B0%E5%A2%83%E3%81%A8%E4%BA%92%E6%8F%9B%E6%80%A7">実行環境と互換性</a></td>
 </tr>
 </tbody></table>
-<h2 id="最初に読むもの">最初に読むもの</h2>
-<p>Crystarium を使う場合は、<a href="external-spec.html">外部仕様書</a> の「対象と範囲」と「登録から終了までの流れ」から読むと、プラグインを登録・交換・停止するときの動きをつかめます。実際に動くコードは、サイトの「時計のサンプルコード」とリポジトリの <a href="https://github.com/ktmage/crystarium/blob/main/examples/clock/main.mbt">examples/clock</a> にあります。</p>
-<p>Crystarium 自体を変更する場合は、<a href="internal-spec.html">内部仕様書</a> の「コードの構成」でパッケージの分担を確認し、変更したい振る舞いから実装の入口を選んでください。設計の理由は<a href="design-decisions.html">設計判断まとめ</a>にまとめています。</p>
-<h2 id="資料の前提">資料の前提</h2>
-<p>資料の向きは、内部仕様書 → 外部仕様書 → 要件定義書の一方向です。外部仕様書と要件定義書は、読み手がほかの仕様書を開かなくても操作の条件と結果を確認できるように、必要な用語と規則をその資料の中に置いています。</p>
-<p>機能要件と非機能要件の対応は<a href="requirements.html">要件定義書</a>にあります。用語の定義は各資料の「用語」に含まれています。</p>
+<h2 id="対象と範囲">対象と範囲</h2>
+<p>対象は <code>ktmage/crystarium</code> 0.1.0 の開発版。アプリケーション（ホスト）がプラグインと設定を選び、プラグインがサービス、イベント処理、資源の解放方法を定義する。Crystariumは登録した処理を管理する。通信の中断方法、コードの取得、状態の保存や画面表示はホスト側で用意する。</p>
+<p>動作の基礎は、<a href="glossary.html#%E7%99%BB%E9%8C%B2%E3%81%A8%E8%B5%B7%E5%8B%95">実行単位</a>に取り消し処理を結び付けること、依存先の変化に応じて起動し直すこと、<a href="glossary.html#%E6%93%8D%E4%BD%9C%E3%81%A8%E7%B5%90%E6%9E%9C">コンテキスト</a>を通して複数の操作をまとめることにある。これらはCordisのContext Paradigmに基づく。既存のTypeScriptプラグインをそのまま実行する互換層ではない。</p>
+<blockquote>
+<p>実験段階のため、APIの安定性やセキュリティ、継続的な保守は保証しない。<a href="compatibility.html#%E5%AE%9F%E8%A1%8C%E7%92%B0%E5%A2%83%E3%81%A8%E4%BA%92%E6%8F%9B%E6%80%A7">検証している環境と未決の条件</a>を確認してから利用する。</p>
+</blockquote>
 
       </article>
-      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/README.md" target="_blank" rel="noopener noreferrer">このページの Markdown を GitHub で見る</a></p>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#crystarium-を使う" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
       <nav class="docs-pager" aria-label="ドキュメントの移動">
 <span class="docs-pager-spacer"></span>
-<a class="docs-pager-link docs-pager-link--next" href="requirements.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">要件定義書</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="getting-started.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">時計プラグインを動かす</span></a>
 </nav>
 
     </main>
     <aside class="docs-toc" aria-label="このページの目次">
 <nav class="docs-toc-nav" aria-label="このページの目次">
 <p class="docs-toc-title">このページの目次</p>
-<a class="docs-toc-link docs-toc-link--h2" href="#読み方">読み方</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#最初に読むもの">最初に読むもの</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#資料の前提">資料の前提</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#目的から探す">目的から探す</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#対象と範囲">対象と範囲</a>
 </nav>
 </aside>
   </div>
@@ -110,5 +139,6 @@
       <p><a href="../">Crystarium サイトへ</a></p>
     </div>
   </footer>
+  <script src="../assets/docs.js"></script>
 </body>
 </html>

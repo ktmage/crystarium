@@ -32,14 +32,14 @@ Service authors are responsible for ensuring that cleanup reverses an operation'
 
 ## Documentation
 
-The requirements, specifications, and design notes are rendered on the [documentation site](https://ktmage.github.io/crystarium/docs/). Their Markdown sources live in [docs/](docs/); the detailed specifications are currently written in Japanese.
+The [documentation site](https://ktmage.github.io/crystarium/docs/) presents the [external specification](docs/external-spec.md) one section per page. The documentation is currently in Japanese.
 
-- [Requirements](https://ktmage.github.io/crystarium/docs/requirements.html)
-- [External specification](https://ktmage.github.io/crystarium/docs/external-spec.html)
-- [Internal specification](https://ktmage.github.io/crystarium/docs/internal-spec.html)
-- [Design decisions](https://ktmage.github.io/crystarium/docs/design-decisions.html)
+- [Run the clock example](https://ktmage.github.io/crystarium/docs/getting-started.html)
+- [API reference](https://ktmage.github.io/crystarium/docs/external-spec.html)
+- [Startup and shutdown](https://ktmage.github.io/crystarium/docs/lifecycle.html)
+- [Errors and recovery](https://ktmage.github.io/crystarium/docs/errors.html)
 
-After editing the Markdown, regenerate the pages with `mise exec -- node tools/build_docs.js`.
+See the [documentation build instructions](docs/README.md) to update the pages.
 
 ## Supported targets
 
@@ -122,7 +122,7 @@ The test runner compares the number of planned tests with the number completed. 
 | --- | --- |
 | [loader](loader/) | Apply declarative configuration changes, update revisions, and restore configurations after failures. |
 | [extensions/commands](extensions/commands/) | Provide reversible command registration as a service. |
-| [docs](docs/) | Store the requirements, external specification, internal specification, and design decisions rendered on the documentation site. |
+| [docs](docs/) | External specification, site navigation, and development notes that are not rendered on the site. |
 | [crystarium (module root)](./) | Public API for plugin authors and host applications: `Runtime`, `Plugin`, `Context`, `Scope`, `Handle`, and the service and event contracts. |
 | [internal/engine](internal/engine/) | Hold runtime state, schedule changes, and drive startup, shutdown, and recovery. |
 | [core/dependency](core/dependency/) | Resolve service providers and determine shutdown order from dependencies. |

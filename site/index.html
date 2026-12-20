@@ -204,7 +204,7 @@
             <ul class="pillar-list">
               <li>
                 <strong data-i18n="features.pillar2.item1.title">型付きサービス</strong>
-                <span data-i18n="features.pillar2.item1.desc">ServiceKey&lt;T&gt; で関数や値を識別し、必須のサービスが揃ってから起動します。</span>
+                <span data-i18n="features.pillar2.item1.desc">ServiceKey[T] で関数や値を識別し、必須のサービスが揃ってから起動します。</span>
               </li>
               <li>
                 <strong data-i18n="features.pillar2.item2.title">変更に合わせて再起動</strong>
@@ -227,7 +227,7 @@
               </li>
               <li>
                 <strong data-i18n="features.pillar3.item2.title">宣言的なロードと差分反映</strong>
-                <span data-i18n="features.pillar3.item2.desc">Loader.reload は安定した ID に基づく差分だけを適用します。変更のないインスタンスは止めずに維持し、失敗時は前の構成へ戻します。</span>
+                <span data-i18n="features.pillar3.item2.desc">Loader.reload は ID ごとに変更を反映します。変更のない実行は維持し、適用に失敗すると前の構成の復元を試みます。</span>
               </li>
               <li>
                 <strong data-i18n="features.pillar3.item3.title">実行状態の検査</strong>
@@ -278,11 +278,10 @@
             <pre class="code tab-panel" id="panel-plugin" role="tabpanel" aria-labelledby="tab-plugin"><code><span class="line"><span class="tok-kw">let</span> clock : <span class="tok-type">@crystarium.ServiceKey</span>[<span class="tok-type">String</span>] =</span><span class="line">  <span class="tok-fn">@crystarium.ServiceKey::new</span>(<span class="tok-str">"clock"</span>)</span><span class="line"></span><span class="line"><span class="tok-kw">let</span> display = <span class="tok-fn">@crystarium.Plugin::new</span>(</span><span class="line">  (ctx, _) =&gt; <span class="tok-fn">println</span>(ctx.<span class="tok-fn">service</span>(clock).<span class="tok-fn">call</span>(time =&gt; time)),</span><span class="line">  <span class="tok-attr">requires</span>=[{ <span class="tok-attr">key</span>: clock.<span class="tok-fn">id</span>(), <span class="tok-attr">required</span>: <span class="tok-kw">true</span> }],</span><span class="line">)</span><span class="line"></span><span class="line"><span class="tok-kw">let</span> fixed_clock = <span class="tok-fn">@crystarium.Plugin::new</span>(</span><span class="line">  (ctx, time) =&gt; ctx.<span class="tok-fn">provide</span>(clock, time),</span><span class="line">  <span class="tok-attr">provides</span>=[clock.<span class="tok-fn">id</span>()],</span><span class="line">)</span></code></pre>
             <pre class="code tab-panel" id="panel-host" role="tabpanel" aria-labelledby="tab-host" hidden><code><span class="line"><span class="tok-fn">@async_driver.with_driver</span>(driver =&gt; {</span><span class="line">  <span class="tok-kw">let</span> runtime = <span class="tok-fn">@crystarium.Runtime::new</span>(driver)</span><span class="line">  <span class="tok-kw">let</span> (_, waiting) = runtime.<span class="tok-fn">root</span>().<span class="tok-fn">install</span>(display, ())</span><span class="line">  <span class="tok-fn">wait_for_change</span>(waiting)</span><span class="line"></span><span class="line">  <span class="tok-kw">let</span> (handle, installed) = runtime.<span class="tok-fn">root</span>().<span class="tok-fn">install</span>(fixed_clock, <span class="tok-str">"12:00"</span>)</span><span class="line">  <span class="tok-fn">wait_for_change</span>(installed)</span><span class="line">  <span class="tok-fn">wait_for_change</span>(handle.<span class="tok-fn">update</span>(fixed_clock, <span class="tok-str">"13:00"</span>))</span><span class="line">  <span class="tok-fn">wait_for_change</span>(runtime.<span class="tok-fn">close</span>())</span><span class="line">})</span></code></pre>
             <div class="window-foot">
-              <a class="window-link" href="https://github.com/ktmage/crystarium/blob/main/examples/clock/main.mbt" target="_blank" rel="noopener noreferrer">
+              <a class="window-link" href="docs/getting-started.html#登録と更新のコード">
                 <span data-i18n="code.fullExample">サンプルの全文</span>
                 <code>examples/clock/main.mbt</code>
-                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
-                <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
               </a>
             </div>
           </div>
@@ -302,10 +301,9 @@
             <span class="req-mark" aria-hidden="true"></span>
             <span data-i18n="start.requirements">現在の開発環境と CI は、mise を導入した Apple Silicon の macOS を対象としています。</span>
           </p>
-          <a class="text-link text-link--ink" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md#開発環境の準備" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md#development-setup" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md#開発環境の準備" target="_blank" rel="noopener noreferrer">
-            <span data-i18n="start.guideLink">セットアップ手順の全文を読む</span>
-            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
-            <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+          <a class="text-link text-link--ink" href="docs/getting-started.html">
+            <span data-i18n="start.guideLink">実行手順と出力の読み方</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
           </a>
         </div>
 
@@ -320,7 +318,7 @@
                 <span class="copy-label" data-i18n="code.copy">コピー</span>
               </button>
             </div>
-            <pre class="terminal-code"><code id="setup-code">git clone git@github.com:ktmage/crystarium.git
+            <pre class="terminal-code"><code id="setup-code">git clone https://github.com/ktmage/crystarium.git
 cd crystarium
 mise trust
 mise install
@@ -356,41 +354,39 @@ mise exec -- moon update</code></pre>
       <div class="container">
         <header class="section-head" data-reveal>
           <h2 id="resources-title" data-i18n="resources.title">ドキュメント</h2>
-          <p class="section-lead" data-i18n="resources.lead">要件定義書、外部仕様書、内部仕様書、設計判断をサイト内で読めます。仕様書は日本語で公開しています。</p>
+          <p class="section-lead" data-i18n="resources.lead">アプリケーションに組み込む手順や、プラグインから使う API を目的別に調べられます。</p>
         </header>
 
         <div class="resource-grid">
-          <a class="resource-card" href="docs/requirements.html" data-reveal>
-            <h3 data-i18n="resources.requirements.title">要件定義書</h3>
-            <p data-i18n="resources.requirements.desc">Crystarium が満たす目的、機能要件、非機能要件、制約。</p>
+          <a class="resource-card" href="docs/guide.html" data-reveal>
+            <h3 data-i18n="resources.guide.title">登録から終了までの流れ</h3>
+            <p data-i18n="resources.guide.desc">ホストとプラグインの役割を、時計の例と図で確認します。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
           </a>
           <a class="resource-card" href="docs/external-spec.html" data-reveal>
-            <h3 data-i18n="resources.externalSpec.title">外部仕様書</h3>
-            <p data-i18n="resources.externalSpec.desc">アプリケーションとプラグインから使う API、操作、状態、エラー。</p>
+            <h3 data-i18n="resources.api.title">API リファレンス</h3>
+            <p data-i18n="resources.api.desc">型や操作の名前から、引数、戻り値、呼び出せる条件を探します。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
           </a>
-          <a class="resource-card" href="docs/internal-spec.html" data-reveal>
-            <h3 data-i18n="resources.internalSpec.title">内部仕様書</h3>
-            <p data-i18n="resources.internalSpec.desc">コードの分割、状態、処理の流れ、テスト方針。</p>
+          <a class="resource-card" href="docs/services.html" data-reveal>
+            <h3 data-i18n="resources.services.title">サービスと依存関係</h3>
+            <p data-i18n="resources.services.desc">キーを共有し、別のプラグインが提供する値や関数を使います。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
           </a>
-          <a class="resource-card" href="docs/design-decisions.html" data-reveal>
-            <h3 data-i18n="resources.designDecisions.title">設計判断まとめ</h3>
-            <p data-i18n="resources.designDecisions.desc">Context Paradigm を MoonBit で実装するために選んだ設計と理由。</p>
+          <a class="resource-card" href="docs/events.html" data-reveal>
+            <h3 data-i18n="resources.events.title">イベント</h3>
+            <p data-i18n="resources.events.desc">同期、並列、打ち切りなど、目的に合う呼び出し方を選びます。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
           </a>
-          <a class="resource-card" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md" target="_blank" rel="noopener noreferrer" data-reveal>
-            <h3 data-i18n="resources.readme.title">README</h3>
-            <p data-i18n="resources.readme.desc">機能、開発環境の準備、サンプル、テスト、ディレクトリ構成。</p>
-            <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
-            <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+          <a class="resource-card" href="docs/lifecycle.html" data-reveal>
+            <h3 data-i18n="resources.lifecycle.title">起動と停止の規則</h3>
+            <p data-i18n="resources.lifecycle.desc">設定変更や交換で、どの処理がどの順に止まるかを確認します。</p>
+            <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
           </a>
-          <a class="resource-card" href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer" data-reveal>
-            <h3 data-i18n="resources.github.title">GitHub</h3>
-            <p data-i18n="resources.github.desc">ソースコード、Issue、コントリビューションの案内。</p>
-            <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
-            <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+          <a class="resource-card" href="docs/errors.html" data-reveal>
+            <h3 data-i18n="resources.errors.title">エラーと回復</h3>
+            <p data-i18n="resources.errors.desc">失敗した時点と残っている処理から、再試行の方法を選びます。</p>
+            <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
           </a>
         </div>
       </div>
@@ -404,10 +400,9 @@ mise exec -- moon update</code></pre>
           <h2 id="status-title" data-i18n="status.title">実験段階のソフトウェアです</h2>
           <p data-i18n="status.desc">Crystarium は現在開発中です。機能やドキュメントが未整備な部分があり、API の安定性、セキュリティ、継続的なメンテナンスは保証していません。</p>
         </div>
-        <a class="text-link" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md" data-href-en="https://github.com/ktmage/crystarium/blob/main/README.md" data-href-ja="https://github.com/ktmage/crystarium/blob/main/README.ja.md" target="_blank" rel="noopener noreferrer">
-          <span data-i18n="status.link">README の注意事項を読む</span>
-          <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
-          <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
+        <a class="text-link" href="docs/compatibility.html">
+          <span data-i18n="status.link">実行環境と互換性を確認する</span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
         </a>
       </div>
     </section>

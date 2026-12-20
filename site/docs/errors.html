@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>エラーと回復 — Crystarium Docs</title>
+  <meta name="description" content="まず呼び出しが例外で戻ったか、受け付けられた変更が失敗したかを確認する。Waiting は依存待ちであり、WaitTimeout は待機の時間切れである。どちらも、それだけでは変更の失敗を示さない。">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/errors.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../#top" aria-label="Crystarium ホーム">
+        <img src="../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="サイト">
+        <a href="getting-started.html">はじめる</a>
+        <a href="index.html">ドキュメント</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="ドキュメント一覧">
+      <details class="docs-menu" open>
+        <summary>ドキュメント一覧</summary>
+        <nav class="docs-nav" aria-label="ドキュメント">
+<a class="docs-nav-home" href="index.html">Crystarium を使う</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">はじめに</p>
+<a class="docs-nav-link" href="getting-started.html">時計プラグインを動かす</a>
+<a class="docs-nav-link" href="glossary.html">用語</a>
+<a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">公開 API</p>
+<a class="docs-nav-link" href="external-spec.html">API リファレンス</a>
+<a class="docs-nav-link" href="runtime.html">Runtime と Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot と状態通知</a>
+<a class="docs-nav-link" href="context.html">Context と終了処理</a>
+<a class="docs-nav-link" href="services.html">サービスと依存関係</a>
+<a class="docs-nav-link" href="events.html">イベント</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">拡張と連携</p>
+<a class="docs-nav-link" href="loader.html">Loader と構成の更新</a>
+<a class="docs-nav-link" href="commands.html">コマンドサービス</a>
+<a class="docs-nav-link" href="driver.html">非同期ドライバー</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">動作と制約</p>
+<a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
+<a class="docs-nav-link is-active" href="errors.html" aria-current="page">エラーと回復</a>
+<a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="エラーと回復">エラーと回復</h1>
+<p><a id="error-contract"></a></p>
+<p>まず呼び出しが例外で戻ったか、受け付けられた変更が失敗したかを確認する。<code>Waiting</code> は依存待ちであり、<code>WaitTimeout</code> は待機の時間切れである。どちらも、それだけでは変更の失敗を示さない。</p>
+<h2 id="失敗した時点を見分ける">失敗した時点を見分ける</h2>
+<p>要求を受け付けられない場合は、その呼び出しから例外を返す。受け付けた後の失敗は<code>OperationResult::Failed</code>で返し、<code>Failure</code>に対象、実行の識別子、エラーが起きた処理、原因を含める。状態を取得したときにも、この記録を確認できる。表示メッセージの完全一致は契約に含めない。</p>
+<p><code>Failure.instance : InstanceId</code> と <code>activation : ActivationId?</code> で対象を絞り、<code>phase : Phase</code> と <code>cause : Error</code> を調べる。<code>Request</code> は変更の適用条件、<code>Start</code> は起動、<code>Run</code> は実行、<code>Stop</code> は終了を表す。<code>Phase</code> には <code>Observe</code> もあるが、観測関数自身が返した例外は <a href="snapshot.html#%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5%E3%81%AE%E6%9D%A1%E4%BB%B6">observation_errors</a> から取得する。</p>
+<p>イベントの <code>EventFailure</code> には <code>runtime</code>、<code>scope</code>、<code>instance</code>、<code>activation</code>、<code>key</code> の各識別子と <code>cause : Error</code> が入る。変更要求の <code>Failure</code> とは異なり、どの受信側でどのイベントが失敗したかを調べるために使う。</p>
+<p>同じ原因でも、拒否する時点によって返し方と残る実行が異なる。</p>
+<table>
+<thead>
+<tr>
+<th>検証する時点</th>
+<th>返し方</th>
+<th>変更前の実行</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>要求を受け付ける前</td>
+<td>呼び出しから例外を返す</td>
+<td>そのまま続ける</td>
+</tr>
+<tr>
+<td>受け付けた要求の適用を始める前</td>
+<td><code>Failed</code>。<code>Failure.phase</code>は<code>Request</code></td>
+<td>そのまま続ける</td>
+</tr>
+<tr>
+<td>終了後に交換先の定義を反映するとき</td>
+<td><code>Failed</code>。<code>Failure.phase</code>は<code>Request</code></td>
+<td>終了済み。自動では元へ戻さない</td>
+</tr>
+</tbody></table>
+<h2 id="原因と次の操作">原因と次の操作</h2>
+<p><code>@crystarium.CrystariumError</code> で判別できるのは <code>Closed</code>、<code>StaleContext</code>、<code>InvalidConfig(Error)</code>、<code>ContractViolation(String)</code>、<code>StopFailed</code>、<code>ReentrantOperation</code>、<code>WaitTimeout</code>、<code>ExecutionCancelled</code>、<code>DispatchFailed(EventFailure)</code> である。例えば待機だけをやめた場合は <a href="operation.html#%E5%BE%85%E3%81%A1%E6%99%82%E9%96%93%E3%82%92%E5%88%B6%E9%99%90%E3%81%99%E3%82%8B">WaitTimeout を捕捉する</a>。</p>
+<p>以下には、依存関係、イベント、資源取得などに由来する別のエラーや、失敗と間違えやすい状態も含めた。<a href="loader.html#%E9%81%A9%E7%94%A8%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%8B%E3%81%A3%E3%81%9F%E3%81%A8%E3%81%8D">ローダーの適用失敗</a>と<a href="commands.html#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%81%AE%E7%99%BB%E9%8C%B2%E3%81%A8%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97">コマンドのエラー</a>は各パッケージで扱う。</p>
+<table>
+<thead>
+<tr>
+<th>条件・分類</th>
+<th>見える結果・状態</th>
+<th>回復と保持されるもの</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>設定不正 <code>InvalidConfig</code></td>
+<td>要求を受付拒否</td>
+<td>設定を直す。稼働中の旧構成を保つ</td>
+</tr>
+<tr>
+<td>提供元の重複 <code>ProviderConflict</code></td>
+<td><a href="#%E5%A4%B1%E6%95%97%E3%81%97%E3%81%9F%E6%99%82%E7%82%B9%E3%82%92%E8%A6%8B%E5%88%86%E3%81%91%E3%82%8B">検証した時点</a>に応じ、例外または要求の失敗を返す</td>
+<td><a href="runtime.html#scope-contract">サービスの領域</a>または構成を直す。他の登録が確保したキーを奪わない</td>
+</tr>
+<tr>
+<td>サービスの依存関係が循環する <code>DependencyCycle</code></td>
+<td>要求を拒否し、どのプラグインの依存関係が循環するかを返す</td>
+<td>プラグインが必要とするサービスを見直す。停止を始める前の拒否なら、それまでの実行を続ける</td>
+</tr>
+<tr>
+<td>必須のサービスが不足する</td>
+<td><code>Waiting</code>と不足するキーを返す</td>
+<td>提供元を登録すると自動的に再評価する</td>
+</tr>
+<tr>
+<td>宣言違反 <code>ContractViolation</code></td>
+<td>失敗した操作を返す。起動中なら起動失敗として扱う</td>
+<td>定義や呼び出しを修正する。起動中に開いたファイルや接続などは閉じる</td>
+</tr>
+<tr>
+<td>起動中のエラー</td>
+<td>状態は<code>Failed</code>。<code>Failure.phase</code>は<code>Start</code></td>
+<td>終了処理が完了した後に<code>retry</code>、<code>update</code>または<code>replace</code>する</td>
+</tr>
+<tr>
+<td><code>ctx.spawn</code>で開始したタスクのエラー</td>
+<td>その実行を停止し、状態を<code>Failed</code>にする。<code>Failure.phase</code>は<code>Run</code></td>
+<td>依存する側も停止する。無関係な稼働は保つ</td>
+</tr>
+<tr>
+<td>イベントのエラー <code>DispatchFailed(EventFailure)</code></td>
+<td>呼び出し方式に応じた失敗結果</td>
+<td>実行済みの副作用は保持される。イベント失敗だけで自動再実行しない</td>
+</tr>
+<tr>
+<td>受信関数の実行中の中断 <code>DispatchCancelled</code></td>
+<td>呼び出し方式に応じたキャンセル結果</td>
+<td>実行済みの副作用は保持される。再送信は呼び出し元が判断する</td>
+</tr>
+<tr>
+<td>終了処理のエラー</td>
+<td>状態は <code>Failed</code>、<code>Failure.phase</code> は <code>Stop</code>。<code>CleanupFailed(登録ID, 原因)</code> と <code>pending_cleanup</code> を照合する</td>
+<td>同じコンテキストの終了処理は最初の失敗で止める。まだ閉じていないファイルや接続などは保持する</td>
+</tr>
+<tr>
+<td>終了の要求による変更の中止 <code>Cancelled</code></td>
+<td>中止された要求の結果と、中止の原因となった要求の識別子</td>
+<td>終了を求めたオペレーションで完了を待つ。中止された要求の結果は変更しない</td>
+</tr>
+<tr>
+<td>取得中の中断 <code>AcquisitionCancelled</code></td>
+<td><code>ctx.acquire</code>が値を返さずに終了する</td>
+<td>後から取得できた値も、登録した終了処理で閉じる</td>
+</tr>
+<tr>
+<td>非同期イベントの送信元の停止 <code>ExecutionCancelled</code></td>
+<td>その送信内の実行が終了してから例外を返す</td>
+<td>再送信するかはアプリケーションが判断する</td>
+</tr>
+<tr>
+<td>完了待ちの時間切れ <code>WaitTimeout</code></td>
+<td>オペレーションは進行中のまま</td>
+<td>同じオペレーションを再観測する。停止完了や巻き戻しを意味しない</td>
+</tr>
+<tr>
+<td>終了済みの参照 <code>StaleContext</code></td>
+<td>新しい操作を拒否</td>
+<td>現在のアクティベーションで取得し直す。旧参照を次のアクティベーションへ転用しない</td>
+</tr>
+<tr>
+<td>閉鎖済み <code>Closed</code></td>
+<td>登録・更新・発行を拒否</td>
+<td>新しいランタイムまたはスコープを作る</td>
+</tr>
+<tr>
+<td>不正な再入 <code>ReentrantOperation</code></td>
+<td>Crystariumが呼ぶプラグインの関数から、同じランタイムのオペレーションを待つ操作を拒否</td>
+<td>ホストへ変更要求を渡し、現在の処理が戻ってから行う</td>
+</tr>
+<tr>
+<td>未完了の停止 <code>StopFailed</code></td>
+<td>終了が必要な実行が残っている、または変更の再開が必要</td>
+<td><a href="handle.html#%E8%B5%B7%E5%8B%95%E3%81%AE%E5%86%8D%E8%A9%A6%E8%A1%8C%E3%81%A8%E5%81%9C%E6%AD%A2%E3%81%AE%E5%86%8D%E9%96%8B">retry と retry_stop</a>を使い分ける</td>
+</tr>
+<tr>
+<td>入れ子の処理と取り消しがともに失敗 <code>EffectFailed</code></td>
+<td>元の例外と取り消しの例外を保持</td>
+<td>親の終了時に残る取り消しを再試行する</td>
+</tr>
+<tr>
+<td>メタデータの合成失敗 <code>InvalidMetadata</code></td>
+<td>既定の規則でオブジェクト以外を合成した</td>
+<td><a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E5%88%A9%E7%94%A8%E6%9D%A1%E4%BB%B6">利用条件</a>を修正するか、独自の <code>merge</code> を定義する</td>
+</tr>
+</tbody></table>
+<h2 id="終了処理が残るとき">終了処理が残るとき</h2>
+<p>停止が完了したと確認できないアクティベーションは、次のアクティベーションへ置き換えない。終了処理で使うサービスの提供元も保持する。終了時に呼ぶ関数から例外を受け取った場合、どこまで進んだかは確定できない。その終了処理は未完了として扱う。</p>
+<p>プラグイン開発者は、終了時に呼ぶ関数を、途中で失敗しても再実行できるように実装する。同じコンテキストで登録した関数は、登録した順と逆の順で、一つずつ実行する。</p>
+<p>再実行するときは、完了済みの関数を呼ばず、失敗した関数から再開する。それより前に取得したファイルや接続などは、再実行の際にも使う可能性があるため、先に閉じない。アプリケーションが行った書き込みや通信を、Crystariumが自動で元に戻すことはない。</p>
+<h2 id="終了処理を再実行した後の状態">終了処理を再実行した後の状態</h2>
+<p><code>retry_stop()</code>の結果は、そのハンドルに関連する変更の状態で決まる。</p>
+<table>
+<thead>
+<tr>
+<th>呼び出した時点</th>
+<th>返す結果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>終了の失敗で変更が止まっている</td>
+<td>未完了の終了処理と変更全体を再開する、新しいオペレーション</td>
+</tr>
+<tr>
+<td>変更が進行中</td>
+<td>同じオペレーション。もう一つの再試行は始めない</td>
+</tr>
+<tr>
+<td>関連する変更がない</td>
+<td>現在のスナップショットを含む完了済みの<code>Succeeded</code>。新しく起動・停止しない</td>
+</tr>
+</tbody></table>
+<p>終了に失敗していた場合、元の失敗結果は残し、再試行の結果には再開元のオペレーションの識別子と、影響するインスタンスを含める。新しい起動へ進む場合、その起動が落ち着くまで待つ。</p>
+<p>提供元Pの交換で、先に停止するプラグインCの終了処理が失敗した場合を考える。PとCのどちらのハンドルから<code>retry_stop()</code>を呼んでも、同じ交換を再開する。今回のオペレーションは、次の順で処理を進めて結果を返す。</p>
+<ol>
+<li>Cの未完了の終了処理を再試行する。</li>
+<li>Pを停止し、新しい定義で起動する。</li>
+<li>Cを再起動するか、サービスが足りなければ起動待ちにする。</li>
+</ol>
+<p>Cだけを終了して、Pの交換を保留したまま成功を返すことはない。</p>
+<p>同じ変更を再試行中に、別のハンドルからも<code>retry_stop()</code>を呼んだ場合は、進行中の同じオペレーションを返す。失敗した変更の残りがある間は、影響する対象への新しい更新・交換を<code>StopFailed</code>で拒否する。登録解除・閉鎖を求めた場合は、その対象の再起動を取りやめ、終了を進める。失敗した対象だけを解除して元の変更を続けられるようになった場合は、残る対象について新しいオペレーションを作って続行する。その識別子は状態通知とスナップショットで取得でき、再開元の失敗結果は変更しない。</p>
+<p>次の表は、一緒に止まったプラグイン個別の理由ではなく、再開する変更の目的に適用する。</p>
+<table>
+<thead>
+<tr>
+<th>最初に停止を求めた理由</th>
+<th>終了処理が完了した後</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>起動中や、Crystariumを通じて開始したタスクでのエラー</td>
+<td>終了処理を完了した<code>Failed</code>に戻り、今回のオペレーションは成功を返す。再び起動するには、<code>retry</code>などを別に要求する</td>
+</tr>
+<tr>
+<td>依存先の変化</td>
+<td>現在の依存を再評価し、起動または<code>Waiting</code>へ進む</td>
+</tr>
+<tr>
+<td><code>update</code>・<code>replace</code></td>
+<td>受付済みの新しい設定・定義で起動を試す</td>
+</tr>
+<tr>
+<td><code>remove</code>・スコープまたはランタイムの閉鎖</td>
+<td>登録解除を完了する</td>
+</tr>
+</tbody></table>
+<p>交換先の起動と、その後の終了処理がともに失敗した場合は、表の「起動中や、Crystariumを通じて開始したタスクでのエラー」を適用する。<code>retry_stop()</code>では終了処理だけを再試行し、完了すればインスタンスを<code>Failed</code>のまま残して成功を返す。交換要求をきっかけに始めた起動でも、再び起動するには<code>retry()</code>などを別に求める。閉鎖オペレーションが終了失敗になった場合は、同じ<code>close()</code>の再要求で未完了分の回復を試せる。</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#エラーと回復" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
+      <nav class="docs-pager" aria-label="ドキュメントの移動">
+<a class="docs-pager-link" href="lifecycle.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">起動と停止の規則</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="compatibility.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">実行環境と互換性</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="このページの目次">
+<nav class="docs-toc-nav" aria-label="このページの目次">
+<p class="docs-toc-title">このページの目次</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#失敗した時点を見分ける">失敗した時点を見分ける</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#原因と次の操作">原因と次の操作</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#終了処理が残るとき">終了処理が残るとき</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#終了処理を再実行した後の状態">終了処理を再実行した後の状態</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../">Crystarium サイトへ</a></p>
+    </div>
+  </footer>
+  <script src="../assets/docs.js"></script>
+</body>
+</html>

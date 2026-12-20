@@ -1,44 +1,23 @@
 {
   "pages": [
-    {
-      "slug": "index",
-      "file": "README.md",
-      "title": "ドキュメント",
-      "description": "Crystarium の要件・外部仕様・内部仕様・設計判断をまとめた開発者向けドキュメント。",
-      "group": "",
-      "order": 0
-    },
-    {
-      "slug": "requirements",
-      "file": "requirements.md",
-      "title": "要件定義書",
-      "description": "Crystarium が満たす目的、機能要件、非機能要件、制約。",
-      "group": "Crystarium を使う",
-      "order": 1
-    },
-    {
-      "slug": "external-spec",
-      "file": "external-spec.md",
-      "title": "外部仕様書",
-      "description": "アプリケーションとプラグインから使う API、操作、状態、エラーの仕様。",
-      "group": "Crystarium を使う",
-      "order": 2
-    },
-    {
-      "slug": "internal-spec",
-      "file": "internal-spec.md",
-      "title": "内部仕様書",
-      "description": "コードの分割、状態、処理の流れ、テスト方針。",
-      "group": "Crystarium を開発する",
-      "order": 3
-    },
-    {
-      "slug": "design-decisions",
-      "file": "design-decisions.md",
-      "title": "設計判断まとめ",
-      "description": "Context Paradigm の実装で採用した設計判断と理由。",
-      "group": "Crystarium を開発する",
-      "order": 4
-    }
+    { "slug": "index", "section": "Crystarium を使う" },
+    { "slug": "getting-started", "section": "時計プラグインを動かす", "group": "はじめに" },
+    { "slug": "glossary", "section": "用語", "group": "はじめに" },
+    { "slug": "guide", "section": "登録から終了までの流れ", "group": "はじめに" },
+    { "slug": "external-spec", "section": "API リファレンス", "group": "公開 API" },
+    { "slug": "runtime", "section": "Runtime と Scope", "group": "公開 API" },
+    { "slug": "plugin", "section": "Plugin", "group": "公開 API" },
+    { "slug": "handle", "section": "Handle", "group": "公開 API" },
+    { "slug": "operation", "section": "Operation", "group": "公開 API" },
+    { "slug": "snapshot", "section": "Snapshot と状態通知", "group": "公開 API" },
+    { "slug": "context", "section": "Context と終了処理", "group": "公開 API" },
+    { "slug": "services", "section": "サービスと依存関係", "group": "公開 API" },
+    { "slug": "events", "section": "イベント", "group": "公開 API" },
+    { "slug": "loader", "section": "Loader と構成の更新", "group": "拡張と連携" },
+    { "slug": "commands", "section": "コマンドサービス", "group": "拡張と連携" },
+    { "slug": "driver", "section": "非同期ドライバー", "group": "拡張と連携" },
+    { "slug": "lifecycle", "section": "起動と停止の規則", "group": "動作と制約" },
+    { "slug": "errors", "section": "エラーと回復", "group": "動作と制約" },
+    { "slug": "compatibility", "section": "実行環境と互換性", "group": "動作と制約" }
   ]
 }

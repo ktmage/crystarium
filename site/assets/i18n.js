@@ -71,7 +71,7 @@ window.CRYSTARIUM_I18N = {
       "Typed services and explicit requirements tell the runtime when a plugin can start.",
     "features.pillar2.item1.title": "Typed services",
     "features.pillar2.item1.desc":
-      "Identify functions and values with ServiceKey<T>; required services must be available before startup.",
+      "Identify functions and values with ServiceKey[T]; required services must be available before startup.",
     "features.pillar2.item2.title": "Restart on change",
     "features.pillar2.item2.desc":
       "When a provider's configuration or implementation changes, consumers stop and restart with it.",
@@ -87,7 +87,7 @@ window.CRYSTARIUM_I18N = {
       "Group lifetimes with scope.child() and isolate resolution per key with scope.isolate(key.realm()). Sibling scopes can share a provider through the same realm.",
     "features.pillar3.item2.title": "Declarative loading",
     "features.pillar3.item2.desc":
-      "Loader.reload applies stable-ID diffs, keeps unchanged instances running, and restores the previous configuration on failure.",
+      "Loader.reload applies changes by ID, keeps unchanged instances running, and attempts to restore the previous configuration on failure.",
     "features.pillar3.item3.title": "Observable state",
     "features.pillar3.item3.desc":
       "Inspect plugin state, selected providers, errors, and configuration results while the application runs.",
@@ -114,40 +114,30 @@ window.CRYSTARIUM_I18N = {
     "start.run": "Run it",
     "start.output": "Output",
     "start.tabsAria": "Run target tabs",
-    "start.guideLink": "Read the full setup guide",
+    "start.guideLink": "Follow the example and read the output",
 
     "resources.title": "Documentation",
     "resources.lead":
-      "Read the requirements, external specification, internal design, and design decisions directly on this site. The specifications are currently published in Japanese.",
+      "Explore the host and plugin APIs by task. The documentation is currently in Japanese.",
 
-    "resources.requirements.title": "Requirements",
-    "resources.requirements.desc":
-      "Purpose, functional requirements, non-functional requirements, and constraints.",
-
-    "resources.externalSpec.title": "External specification",
-    "resources.externalSpec.desc":
-      "Public API, operations, state, and error handling for host applications and plugins.",
-
-    "resources.internalSpec.title": "Internal specification",
-    "resources.internalSpec.desc":
-      "Package split, state, processing flow, and test strategy for Crystarium itself.",
-
-    "resources.designDecisions.title": "Design decisions",
-    "resources.designDecisions.desc":
-      "Design choices and their reasons for implementing the Context Paradigm in MoonBit.",
-
-    "resources.readme.title": "README",
-    "resources.readme.desc":
-      "Overview, development setup, examples, tests, and source layout.",
-
-    "resources.github.title": "GitHub",
-    "resources.github.desc": "Source code, issues, and contribution guidance.",
+    "resources.guide.title": "From installation to shutdown",
+    "resources.guide.desc": "Follow the clock example to see what the host and plugins do at each step.",
+    "resources.api.title": "API reference",
+    "resources.api.desc": "Look up parameters, return values, and preconditions by type or operation.",
+    "resources.services.title": "Services and dependencies",
+    "resources.services.desc": "Share a key to use a value or function provided by another plugin.",
+    "resources.events.title": "Events",
+    "resources.events.desc": "Choose synchronous, parallel, or short-circuit dispatch and handle the results.",
+    "resources.lifecycle.title": "Startup and shutdown",
+    "resources.lifecycle.desc": "See which tasks stop and in what order when you update or replace a plugin.",
+    "resources.errors.title": "Errors and recovery",
+    "resources.errors.desc": "Identify the failed step and decide which work to retry.",
 
     "status.kicker": "Status",
     "status.title": "Experimental software",
     "status.desc":
       "Crystarium is under active development. Features and documentation may be incomplete, and API stability, security, and continued maintenance are not guaranteed.",
-    "status.link": "Read the full notice in the README",
+    "status.link": "Check runtime support and compatibility",
 
     "footer.tagline": "Context Paradigm in MoonBit.",
     "footer.explore": "Explore",
@@ -235,7 +225,7 @@ window.CRYSTARIUM_I18N = {
       "サービスの型と必要な依存を明示することで、いつ起動できるかをランタイムが判断します。",
     "features.pillar2.item1.title": "型付きサービス",
     "features.pillar2.item1.desc":
-      "ServiceKey<T> で関数や値を識別し、必須のサービスが揃ってから起動します。",
+      "ServiceKey[T] で関数や値を識別し、必須のサービスが揃ってから起動します。",
     "features.pillar2.item2.title": "変更に合わせて再起動",
     "features.pillar2.item2.desc":
       "提供元の設定や実装が変わると、利用側のプラグインもいったん停止して起動し直します。",
@@ -251,7 +241,7 @@ window.CRYSTARIUM_I18N = {
       "scope.child() でライフサイクルを束ね、scope.isolate(key.realm()) でキーごとに参照先を分離できます。同じ領域を渡せば、兄弟スコープ間で提供元を共有できます。",
     "features.pillar3.item2.title": "宣言的なロードと差分反映",
     "features.pillar3.item2.desc":
-      "Loader.reload は安定した ID に基づく差分だけを適用します。変更のないインスタンスは止めずに維持し、失敗時は前の構成へ戻します。",
+      "Loader.reload は ID ごとに変更を反映します。変更のない実行は維持し、適用に失敗すると前の構成の復元を試みます。",
     "features.pillar3.item3.title": "実行状態の検査",
     "features.pillar3.item3.desc":
       "プラグインの状態、選択された提供元、エラー、設定の反映結果を実行中に確認できます。",
@@ -278,40 +268,30 @@ window.CRYSTARIUM_I18N = {
     "start.run": "実行する",
     "start.output": "出力",
     "start.tabsAria": "実行ターゲットのタブ",
-    "start.guideLink": "セットアップ手順の全文を読む",
+    "start.guideLink": "実行手順と出力の読み方",
 
     "resources.title": "ドキュメント",
     "resources.lead":
-      "要件定義書、外部仕様書、内部仕様書、設計判断をサイト内で読めます。仕様書は日本語で公開しています。",
+      "アプリケーションに組み込む手順や、プラグインから使う API を目的別に調べられます。",
 
-    "resources.requirements.title": "要件定義書",
-    "resources.requirements.desc":
-      "Crystarium が満たす目的、機能要件、非機能要件、制約。",
-
-    "resources.externalSpec.title": "外部仕様書",
-    "resources.externalSpec.desc":
-      "アプリケーションとプラグインから使う API、操作、状態、エラー。",
-
-    "resources.internalSpec.title": "内部仕様書",
-    "resources.internalSpec.desc": "コードの分割、状態、処理の流れ、テスト方針。",
-
-    "resources.designDecisions.title": "設計判断まとめ",
-    "resources.designDecisions.desc":
-      "Context Paradigm を MoonBit で実装するために選んだ設計と理由。",
-
-    "resources.readme.title": "README",
-    "resources.readme.desc":
-      "機能、開発環境の準備、サンプル、テスト、ディレクトリ構成。",
-
-    "resources.github.title": "GitHub",
-    "resources.github.desc":
-      "ソースコード、Issue、コントリビューションの案内。",
+    "resources.guide.title": "登録から終了までの流れ",
+    "resources.guide.desc": "ホストとプラグインの役割を、時計の例と図で確認します。",
+    "resources.api.title": "API リファレンス",
+    "resources.api.desc": "型や操作の名前から、引数、戻り値、呼び出せる条件を探します。",
+    "resources.services.title": "サービスと依存関係",
+    "resources.services.desc": "キーを共有し、別のプラグインが提供する値や関数を使います。",
+    "resources.events.title": "イベント",
+    "resources.events.desc": "同期、並列、打ち切りなど、目的に合う呼び出し方を選びます。",
+    "resources.lifecycle.title": "起動と停止の規則",
+    "resources.lifecycle.desc": "設定変更や交換で、どの処理がどの順に止まるかを確認します。",
+    "resources.errors.title": "エラーと回復",
+    "resources.errors.desc": "失敗した時点と残っている処理から、再試行の方法を選びます。",
 
     "status.kicker": "ステータス",
     "status.title": "実験段階のソフトウェアです",
     "status.desc":
       "Crystarium は現在開発中です。機能やドキュメントが未整備な部分があり、API の安定性、セキュリティ、継続的なメンテナンスは保証していません。",
-    "status.link": "README の注意事項を読む",
+    "status.link": "実行環境と互換性を確認する",
 
     "footer.tagline": "Context Paradigm の MoonBit 実装。",
     "footer.explore": "目次",

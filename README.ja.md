@@ -32,14 +32,14 @@ Crystariumは、CordisのContext ParadigmをMoonBitで実装するプラグイ�
 
 ## ドキュメント
 
-要件定義書、仕様書、設計判断は[ドキュメントサイト](https://ktmage.github.io/crystarium/docs/)で公開しています。Markdownの原本は[docs/](docs/)に置いています。詳細な仕様書は現在日本語で書いています。
+[ドキュメントサイト](https://ktmage.github.io/crystarium/docs/)では、[外部仕様書](docs/external-spec.md)を節ごとに読めます。
 
-- [要件定義書](https://ktmage.github.io/crystarium/docs/requirements.html)
-- [外部仕様書](https://ktmage.github.io/crystarium/docs/external-spec.html)
-- [内部仕様書](https://ktmage.github.io/crystarium/docs/internal-spec.html)
-- [設計判断まとめ](https://ktmage.github.io/crystarium/docs/design-decisions.html)
+- [時計プラグインを動かす](https://ktmage.github.io/crystarium/docs/getting-started.html)
+- [API リファレンス](https://ktmage.github.io/crystarium/docs/external-spec.html)
+- [起動と停止の規則](https://ktmage.github.io/crystarium/docs/lifecycle.html)
+- [エラーと回復](https://ktmage.github.io/crystarium/docs/errors.html)
 
-Markdownを編集した後は、`mise exec -- node tools/build_docs.js`でページを生成し直します。
+ページの更新方法は[ドキュメントの生成手順](docs/README.md)を参照してください。
 
 ## 対応環境
 
@@ -124,7 +124,7 @@ mise exec -- python3 tools/check_ci.py --target wasm
 | --- | --- |
 | [loader](loader/) | 宣言した構成を差分適用し、リビジョン更新と失敗時の復元を進める |
 | [extensions/commands](extensions/commands/) | 可逆なコマンド登録をサービスとして提供する |
-| [docs](docs/) | 要件定義書、外部仕様書、内部仕様書、設計判断を保存し、ドキュメントサイトで公開する |
+| [docs](docs/) | 外部仕様書とページ構成、サイトには展開しない開発資料を管理する |
 | [crystarium（モジュール直下）](./) | プラグイン作者とホスト向けの公開API。`Runtime`、`Plugin`、`Context`、`Scope`、`Handle`とサービス・イベントの契約を提供する |
 | [internal/engine](internal/engine/) | ランタイムの状態、変更のスケジューリング、起動・停止、復旧を担当する |
 | [core/dependency](core/dependency/) | サービスの提供元を探し、依存関係から停止する順序を決める |
