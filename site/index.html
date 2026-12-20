@@ -32,20 +32,6 @@
   <a class="skip-link" href="#main" data-i18n="a11y.skip">本文へスキップ</a>
 
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-    <symbol id="icon-effect" viewBox="0 0 24 24">
-      <path d="M4 12a8 8 0 1 0 2.34-5.66"/>
-      <path d="M4 4v4h4"/>
-    </symbol>
-    <symbol id="icon-reactive" viewBox="0 0 24 24">
-      <path d="M20 7a8 8 0 0 0-14-2"/>
-      <path d="M4 4v4h4"/>
-      <path d="M4 17a8 8 0 0 0 14 2"/>
-      <path d="M20 20v-4h-4"/>
-    </symbol>
-    <symbol id="icon-scope" viewBox="0 0 24 24">
-      <rect x="3.5" y="3.5" width="12" height="12" rx="1"/>
-      <rect x="8.5" y="8.5" width="12" height="12" rx="1"/>
-    </symbol>
     <symbol id="icon-copy" viewBox="0 0 24 24">
       <rect x="9" y="9" width="12" height="12" rx="1"/>
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -189,17 +175,12 @@
     <section class="features" id="features" aria-labelledby="features-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <p class="section-kicker"><span class="kicker-index">01</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="features.eyebrow">特徴</span></p>
           <h2 id="features-title" data-i18n="features.title">三つの考えを、ひとつの基盤へ。</h2>
           <p class="section-lead" data-i18n="features.lead">Cordis から受け継いだ三つの考え — 取り消せる操作、反応的な依存関係、コンテキストを通した合成 — で、プラグインの寿命を組み立てます。</p>
         </header>
 
         <div class="pillars">
           <article class="pillar pillar--pink" data-reveal>
-            <div class="pillar-head">
-              <span class="pillar-num">01</span>
-              <svg class="icon pillar-icon" aria-hidden="true"><use href="#icon-effect"></use></svg>
-            </div>
             <h3 data-i18n="features.pillar1.title">取り消しできる操作</h3>
             <p class="pillar-lead" data-i18n="features.pillar1.lead">ctx.with_effect で操作をまとめ、EffectHandle.dispose() でその操作だけを取り消せます。</p>
             <ul class="pillar-list">
@@ -215,10 +196,6 @@
           </article>
 
           <article class="pillar pillar--magenta" data-reveal>
-            <div class="pillar-head">
-              <span class="pillar-num">02</span>
-              <svg class="icon pillar-icon" aria-hidden="true"><use href="#icon-reactive"></use></svg>
-            </div>
             <h3 data-i18n="features.pillar2.title">依存関係に反応する</h3>
             <p class="pillar-lead" data-i18n="features.pillar2.lead">型付きサービスと明示した要求が、プラグインを起動できる時をランタイムに伝えます。</p>
             <ul class="pillar-list">
@@ -238,10 +215,6 @@
           </article>
 
           <article class="pillar pillar--violet" data-reveal>
-            <div class="pillar-head">
-              <span class="pillar-num">03</span>
-              <svg class="icon pillar-icon" aria-hidden="true"><use href="#icon-scope"></use></svg>
-            </div>
             <h3 data-i18n="features.pillar3.title">コンテキストを通した合成</h3>
             <p class="pillar-lead" data-i18n="features.pillar3.lead">スコープ、領域、宣言的な構成の適用で、プラグインの寿命を組み合わせます。</p>
             <ul class="pillar-list">
@@ -266,7 +239,6 @@
     <section class="dark-section" id="how" aria-labelledby="how-title">
       <div class="container">
         <figure class="quote-block" data-reveal>
-          <p class="quote-kicker" data-i18n="quote.kicker">Cordis の構成原理</p>
           <blockquote class="quote-text" data-i18n-html="quote.text"><span class="q1">取り消せる操作。</span><span class="q2">反応的な依存関係。</span><span class="q3">コンテキストを通した合成。</span></blockquote>
           <figcaption class="quote-source">
             <span data-i18n="quote.source">Cordis の Context Paradigm の論文より</span>
@@ -279,25 +251,21 @@
         </figure>
 
         <header class="section-head section-head--dark" data-reveal>
-          <p class="section-kicker"><span class="kicker-index">02</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="how.eyebrow">仕組み</span></p>
           <h2 id="how-title" data-i18n="how.title">三つの部品で、組み立てる。</h2>
           <p class="section-lead" data-i18n="how.lead">プラグインは、キーで契約を定義し、提供と要求を宣言します。あとはランタイムに任せれば、必要なサービスが揃った順に起動し、変更に合わせて組み直します。</p>
         </header>
 
         <div class="how-grid">
           <ol class="steps">
-            <li class="step step--violet" data-reveal>
-              <span class="step-num" aria-hidden="true">01</span>
+            <li class="step" data-reveal>
               <h3 data-i18n="how.step1.title">キーで契約を定義する</h3>
               <p data-i18n="how.step1.desc">ServiceKey とイベントのキーが、プラグイン間で共有する型と識別子になります。</p>
             </li>
-            <li class="step step--pink" data-reveal>
-              <span class="step-num" aria-hidden="true">02</span>
+            <li class="step" data-reveal>
               <h3 data-i18n="how.step2.title">提供と要求を宣言する</h3>
               <p data-i18n="how.step2.desc">Plugin::new に provides と requires を渡します。起動処理は Context を受け取り、サービスを提供し、後始末を登録します。</p>
             </li>
-            <li class="step step--magenta" data-reveal>
-              <span class="step-num" aria-hidden="true">03</span>
+            <li class="step" data-reveal>
               <h3 data-i18n="how.step3.title">ランタイムに寿命を任せる</h3>
               <p data-i18n="how.step3.desc">install、update、replace、remove は Operation を返します。必要なサービスを待ち、依存関係に沿って停止の順序を決めます。</p>
             </li>
@@ -334,7 +302,6 @@
     <section class="start" id="start" aria-labelledby="start-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <p class="section-kicker"><span class="kicker-index">03</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="start.eyebrow">はじめる</span></p>
           <h2 id="start-title" data-i18n="start.title">時計のサンプルを、動かす。</h2>
           <p class="section-lead" data-i18n="start.lead">クローンして依存関係を取得し、JavaScript または WebAssembly 向けに実行します。どちらでも、同じ 2 行が出力されます。</p>
         </header>
@@ -397,49 +364,42 @@ mise exec -- moon update</code></pre>
     <section class="resources" id="resources" aria-labelledby="resources-title">
       <div class="container">
         <header class="section-head" data-reveal>
-          <p class="section-kicker"><span class="kicker-index">04</span><span class="kicker-sep" aria-hidden="true">/</span><span data-i18n="resources.eyebrow">ドキュメント</span></p>
           <h2 id="resources-title" data-i18n="resources.title">読む、動かす、確かめる。</h2>
           <p class="section-lead" data-i18n="resources.lead">概要からサンプル、テスト、他言語の Wasm プラグイン PoC まで。</p>
         </header>
 
         <div class="resource-grid">
           <a class="resource-card" href="https://github.com/ktmage/crystarium/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-reveal>
-            <span class="resource-kicker" data-i18n="resources.readmeEn.kicker">ガイド · 英語</span>
             <h3 data-i18n="resources.readmeEn.title">README</h3>
             <p data-i18n="resources.readmeEn.desc">機能、開発環境、サンプル、テスト、ソース構成の概要。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
             <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
           </a>
           <a class="resource-card" href="https://github.com/ktmage/crystarium/blob/main/README.ja.md" target="_blank" rel="noopener noreferrer" data-reveal>
-            <span class="resource-kicker" data-i18n="resources.readmeJa.kicker">ガイド · 日本語</span>
             <h3 data-i18n="resources.readmeJa.title">README（日本語）</h3>
             <p data-i18n="resources.readmeJa.desc">日本語での概要と使い方。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
             <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
           </a>
           <a class="resource-card" href="https://github.com/ktmage/crystarium/blob/main/examples/clock/main.mbt" target="_blank" rel="noopener noreferrer" data-reveal>
-            <span class="resource-kicker" data-i18n="resources.clock.kicker">サンプル</span>
             <h3 data-i18n="resources.clock.title">時計サービス</h3>
             <p data-i18n="resources.clock.desc">時刻を提供するプラグインと、それを待って表示するプラグイン。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
             <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
           </a>
           <a class="resource-card" href="https://github.com/ktmage/crystarium/blob/main/examples/reload/main.mbt" target="_blank" rel="noopener noreferrer" data-reveal>
-            <span class="resource-kicker" data-i18n="resources.reload.kicker">サンプル</span>
             <h3 data-i18n="resources.reload.title">リビジョン更新</h3>
             <p data-i18n="resources.reload.desc">同じ構成の再適用では再起動せず、リビジョンが変わったときだけ更新する例。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
             <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
           </a>
           <a class="resource-card" href="https://github.com/ktmage/crystarium/blob/main/poc/wasm-plugins/README.ja.md" data-href-en="https://github.com/ktmage/crystarium/blob/main/poc/wasm-plugins/README.md" data-href-ja="https://github.com/ktmage/crystarium/blob/main/poc/wasm-plugins/README.ja.md" target="_blank" rel="noopener noreferrer" data-reveal>
-            <span class="resource-kicker" data-i18n="resources.wasm.kicker">PoC</span>
             <h3 data-i18n="resources.wasm.title">他言語の Wasm プラグイン</h3>
             <p data-i18n="resources.wasm.desc">Rust・TypeScript・Python で作った Component を、Node.js ホストで Crystarium に接続する実験。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
             <span class="sr-only" data-i18n="a11y.newTab">（新しいタブで開く）</span>
           </a>
           <a class="resource-card" href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer" data-reveal>
-            <span class="resource-kicker" data-i18n="resources.github.kicker">リポジトリ</span>
             <h3 data-i18n="resources.github.title">GitHub</h3>
             <p data-i18n="resources.github.desc">ソースコード、Issue、コントリビューションの案内。</p>
             <svg class="icon resource-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>

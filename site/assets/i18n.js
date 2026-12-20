@@ -51,7 +51,6 @@ window.CRYSTARIUM_I18N = {
     "spec.status.label": "STATUS",
     "spec.status.value": "Experimental",
 
-    "features.eyebrow": "Features",
     "features.title": "Three ideas. One runtime.",
     "features.lead":
       "A small core coordinates plugin lifetimes through three ideas borrowed from Cordis: reversible effects, reactive dependencies, and composition through contexts.",
@@ -92,13 +91,11 @@ window.CRYSTARIUM_I18N = {
     "features.pillar3.item3.desc":
       "Inspect plugin state, selected providers, errors, and configuration results while the application runs.",
 
-    "quote.kicker": "The Cordis Context Paradigm",
     "quote.text":
       '<span class="q1">Revertible effects. </span><span class="q2">Reactive dependencies. </span><span class="q3">Composition through contexts.</span>',
     "quote.source": "From the Cordis Context Paradigm paper",
     "quote.link": "Read the paper",
 
-    "how.eyebrow": "How it works",
     "how.title": "Three pieces, composed.",
     "how.lead":
       "A plugin defines its contract with keys, declares what it provides and requires, and leaves the rest to the runtime. Crystarium starts plugins as their services become available and recomposes them when they change.",
@@ -112,7 +109,6 @@ window.CRYSTARIUM_I18N = {
     "how.step3.desc":
       "install, update, replace, and remove return an Operation. The runtime waits for required services and orders every stop by dependency.",
 
-    "start.eyebrow": "Get started",
     "start.title": "Run the clock example.",
     "start.lead":
       "Clone the repository, fetch dependencies, and run the example on JavaScript or WebAssembly. Both targets print the same two lines.",
@@ -124,36 +120,29 @@ window.CRYSTARIUM_I18N = {
     "start.tabsAria": "Run target tabs",
     "start.guideLink": "Read the full setup guide",
 
-    "resources.eyebrow": "Resources",
     "resources.title": "Read, run, and inspect.",
     "resources.lead":
       "From the overview and examples to tests and the Wasm plugin PoC.",
 
-    "resources.readmeEn.kicker": "Guide · English",
     "resources.readmeEn.title": "README",
     "resources.readmeEn.desc":
       "Features, development setup, examples, tests, and source layout.",
 
-    "resources.readmeJa.kicker": "Guide · Japanese",
     "resources.readmeJa.title": "README (Japanese)",
     "resources.readmeJa.desc": "The overview and setup guide in Japanese.",
 
-    "resources.clock.kicker": "Example",
     "resources.clock.title": "Clock service",
     "resources.clock.desc":
       "A plugin that provides a time value and another that waits for it.",
 
-    "resources.reload.kicker": "Example",
     "resources.reload.title": "Revision updates",
     "resources.reload.desc":
       "Keeps instances running when the same configuration is reapplied, and updates only when the revision changes.",
 
-    "resources.wasm.kicker": "PoC",
     "resources.wasm.title": "Wasm plugins in other languages",
     "resources.wasm.desc":
       "An experiment connecting Rust, TypeScript, and Python components to Crystarium on a Node.js host.",
 
-    "resources.github.kicker": "Repository",
     "resources.github.title": "GitHub",
     "resources.github.desc": "Source code, issues, and contribution guidance.",
 
@@ -231,7 +220,6 @@ window.CRYSTARIUM_I18N = {
     "spec.status.label": "状態",
     "spec.status.value": "実験段階",
 
-    "features.eyebrow": "特徴",
     "features.title": "三つの考えを、ひとつの基盤へ。",
     "features.lead":
       "Cordis から受け継いだ三つの考え — 取り消せる操作、反応的な依存関係、コンテキストを通した合成 — で、プラグインの寿命を組み立てます。",
@@ -272,13 +260,11 @@ window.CRYSTARIUM_I18N = {
     "features.pillar3.item3.desc":
       "プラグインの状態、参照しているサービス、エラー、設定変更の結果を実行中に調べられます。",
 
-    "quote.kicker": "Cordis の構成原理",
     "quote.text":
       '<span class="q1">取り消せる操作。</span><span class="q2">反応的な依存関係。</span><span class="q3">コンテキストを通した合成。</span>',
     "quote.source": "Cordis の Context Paradigm の論文より",
     "quote.link": "論文を読む",
 
-    "how.eyebrow": "仕組み",
     "how.title": "三つの部品で、組み立てる。",
     "how.lead":
       "プラグインは、キーで契約を定義し、提供と要求を宣言します。あとはランタイムに任せれば、必要なサービスが揃った順に起動し、変更に合わせて組み直します。",
@@ -292,7 +278,6 @@ window.CRYSTARIUM_I18N = {
     "how.step3.desc":
       "install、update、replace、remove は Operation を返します。必要なサービスを待ち、依存関係に沿って停止の順序を決めます。",
 
-    "start.eyebrow": "はじめる",
     "start.title": "時計のサンプルを、動かす。",
     "start.lead":
       "クローンして依存関係を取得し、JavaScript または WebAssembly 向けに実行します。どちらでも、同じ 2 行が出力されます。",
@@ -304,36 +289,29 @@ window.CRYSTARIUM_I18N = {
     "start.tabsAria": "実行対象のタブ",
     "start.guideLink": "詳しい準備手順を読む",
 
-    "resources.eyebrow": "ドキュメント",
     "resources.title": "読む、動かす、確かめる。",
     "resources.lead":
       "概要からサンプル、テスト、他言語の Wasm プラグイン PoC まで。",
 
-    "resources.readmeEn.kicker": "ガイド · 英語",
     "resources.readmeEn.title": "README",
     "resources.readmeEn.desc":
       "機能、開発環境、サンプル、テスト、ソース構成の概要。",
 
-    "resources.readmeJa.kicker": "ガイド · 日本語",
     "resources.readmeJa.title": "README（日本語）",
     "resources.readmeJa.desc": "日本語での概要と使い方。",
 
-    "resources.clock.kicker": "サンプル",
     "resources.clock.title": "時計サービス",
     "resources.clock.desc":
       "時刻を提供するプラグインと、それを待って表示するプラグイン。",
 
-    "resources.reload.kicker": "サンプル",
     "resources.reload.title": "リビジョン更新",
     "resources.reload.desc":
       "同じ構成の再適用では再起動せず、リビジョンが変わったときだけ更新する例。",
 
-    "resources.wasm.kicker": "PoC",
     "resources.wasm.title": "他言語の Wasm プラグイン",
     "resources.wasm.desc":
       "Rust・TypeScript・Python で作った Component を、Node.js ホストで Crystarium に接続する実験。",
 
-    "resources.github.kicker": "リポジトリ",
     "resources.github.title": "GitHub",
     "resources.github.desc":
       "ソースコード、Issue、コントリビューションの案内。",

@@ -966,26 +966,14 @@ html[lang="ja"] .spec-label {
   margin-bottom: 48px;
 }
 
-.section-kicker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 16px;
-  color: var(--magenta);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-html[lang="ja"] .section-kicker {
-  letter-spacing: 0.08em;
-}
-
-.kicker-sep {
-  color: var(--gray);
+.section-head::before {
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin-bottom: 22px;
+  background: currentColor;
+  content: "";
+  opacity: 0.32;
 }
 
 .section-head h2 {
@@ -1015,7 +1003,6 @@ html[lang="ja"] .section-head h2 {
 
 .pillar {
   --pillar-graphic: var(--pink);
-  --pillar-ink: var(--magenta);
   position: relative;
   padding: 30px 32px 0;
   border-left: 1px solid var(--line-dark);
@@ -1042,40 +1029,14 @@ html[lang="ja"] .section-head h2 {
 
 .pillar--pink {
   --pillar-graphic: var(--pink);
-  --pillar-ink: var(--magenta);
 }
 
 .pillar--magenta {
   --pillar-graphic: var(--magenta);
-  --pillar-ink: var(--magenta);
 }
 
 .pillar--violet {
   --pillar-graphic: var(--violet);
-  --pillar-ink: var(--violet);
-}
-
-.pillar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
-}
-
-.pillar-num {
-  color: var(--pillar-ink);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1;
-}
-
-.pillar-icon {
-  width: 28px;
-  height: 28px;
-  color: var(--pillar-graphic);
 }
 
 .pillar h3 {
@@ -1177,21 +1138,6 @@ html[lang="ja"] .pillar h3 {
   border-bottom: 1px solid var(--line-light);
 }
 
-.quote-kicker {
-  margin: 0 0 20px;
-  color: var(--gray-light);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-html[lang="ja"] .quote-kicker {
-  letter-spacing: 0.08em;
-}
-
 .quote-text {
   margin: 0;
   font-size: clamp(2rem, 4.2vw, 3.6rem);
@@ -1237,10 +1183,6 @@ html[lang="ja"] .quote-text {
   color: var(--pink-bright);
 }
 
-.section-head--dark .section-kicker {
-  color: var(--pink-bright);
-}
-
 .section-head--dark .section-head h2,
 .section-head--dark h2 {
   color: #fff;
@@ -1261,67 +1203,23 @@ html[lang="ja"] .quote-text {
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--line-light);
 }
 
 .step {
-  --step-color: var(--violet-bright);
-  position: relative;
-  padding: 0 0 36px 58px;
+  padding: 26px 0;
+}
+
+.step + .step {
+  border-top: 1px solid var(--line-light);
 }
 
 .step:last-child {
   padding-bottom: 0;
 }
 
-.step::before {
-  position: absolute;
-  top: 42px;
-  bottom: -4px;
-  left: 19px;
-  width: 1px;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.28),
-    transparent
-  );
-  content: "";
-}
-
-.step:last-child::before {
-  display: none;
-}
-
-.step--violet {
-  --step-color: var(--violet-bright);
-}
-
-.step--pink {
-  --step-color: var(--pink-bright);
-}
-
-.step--magenta {
-  --step-color: var(--pink);
-}
-
-.step-num {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--step-color);
-  color: var(--step-color);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  line-height: 1;
-}
-
 .step h3 {
-  margin: 4px 0 8px;
+  margin: 0 0 8px;
   color: #fff;
   font-size: 1.12rem;
   letter-spacing: -0.01em;
@@ -1423,26 +1321,6 @@ html[lang="ja"] .quote-text {
 .resource-card:hover {
   background: var(--ink);
   color: #fff;
-}
-
-.resource-kicker {
-  margin-bottom: 16px;
-  color: var(--magenta);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  line-height: 1.5;
-  text-transform: uppercase;
-  transition: color 0.25s ease;
-}
-
-html[lang="ja"] .resource-kicker {
-  letter-spacing: 0.06em;
-}
-
-.resource-card:hover .resource-kicker {
-  color: var(--pink-bright);
 }
 
 .resource-card h3 {
