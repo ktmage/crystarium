@@ -74,7 +74,7 @@
 <p>対象はMoonBitモジュール <code>ktmage/crystarium</code> の開発版である。実行環境ごとにI/Oの実装は異なるが、サービスの選択、停止・交換の順序、イベントと変更の結果の読み方は共通である。</p>
 <h2 id="実行環境と停止">実行環境と停止</h2>
 <p>プラグインは、Crystariumを通じて開始したタスクと、ファイルや接続などを閉じる終了処理を登録する。CPU処理はキャンセルを受け取れる実行点を持ち、外部I/Oの中断・終了はホストが提供する手段へ接続する。</p>
-<p>JavaScriptの<code>js</code>ターゲットではNode.js、WebAssemblyの<code>wasm</code>ターゲットではMoonBit付属の<code>moonrun</code>を使う。両方で同じ公開APIと非同期処理を検証する。<code>wasm-gc</code>、native、ブラウザーでのI/Oは検証に含めない。実行環境の最低バージョンは未決である。</p>
+<p>JavaScriptの<code>js</code>ターゲットではNode.js、WebAssemblyの<code>wasm</code>ターゲットではMoonBit付属の<code>moonrun</code>を使う。非同期処理には標準ライブラリの<code>moonbitlang/core/async</code>を使い、両方で同じ公開APIと非同期処理を検証する。この版はMoonBit 1.0.0-rc2で検証している。<code>wasm-gc</code>、native、ブラウザーでのI/Oは検証に含めない。正式版1.0と最低バージョンでの検証は未定である。</p>
 <p>非同期処理は<a href="driver.html#%E9%9D%9E%E5%90%8C%E6%9C%9F%E3%83%89%E3%83%A9%E3%82%A4%E3%83%90%E3%83%BC">ドライバー</a>を介して開始する。環境を替える場合は、同じ<a href="getting-started.html#%E6%99%82%E8%A8%88%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E3%82%92%E5%8B%95%E3%81%8B%E3%81%99">時計の例</a>と<a href="loader.html#%E3%83%AA%E3%83%93%E3%82%B8%E3%83%A7%E3%83%B3%E3%82%92%E5%A4%89%E3%81%88%E3%82%8B%E4%BE%8B">リビジョン更新</a>の出力に加え、停止した処理が終了してから解放関数を呼ぶことを確認する。</p>
 <h2 id="保証の範囲">保証の範囲</h2>
 <table>

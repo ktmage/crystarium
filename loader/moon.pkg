@@ -1,6 +1,6 @@
 import {
   "ktmage/crystarium",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }
 
 import {

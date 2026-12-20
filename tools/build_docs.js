@@ -330,7 +330,7 @@ function verifyExamplesAndApi(tokens) {
     for (const [signature, owner, name] of api.matchAll(/^pub (?:async )?fn(?:\[.*?\])? (?:(\w+)::)?(\w+)\(.*$/gm)) {
       if (exports.has(pkg) && !exports.get(pkg).has(owner)) continue;
       // Derived traits and operations requiring the non-exported dispatcher are not host/plugin APIs.
-      if (/^(?:to_repr|equal|not_equal|compare|op_[gl][et]|hash|hash_combine)$/.test(name)) continue;
+      if (/^(?:to_repr|equal|not_equal|compare|lt|le|gt|ge|op_[gl][et]|hash|hash_combine)$/.test(name)) continue;
       if (signature.includes("EventDispatcher")) continue;
       const publicSignature = signature.replace(/@\w+\./g, "");
       if (!documented.delete(publicSignature)) missing.push(publicSignature);

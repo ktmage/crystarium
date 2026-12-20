@@ -279,8 +279,8 @@ async test "a nested rollback failure preserves both causes and retries during o
           ServiceFactoryError,
           @lifecycle.CleanupFailed(
             _,
-            @lifecycle.CleanupFailed(_, CancelledCallbackError)
-          )
+            @lifecycle.CleanupFailed(_, CancelledCallbackError),
+          ),
         ) => caught.val = true
         error => raise error
       }

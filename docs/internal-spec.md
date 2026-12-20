@@ -108,7 +108,7 @@ flowchart TB
 | `core/identity/` | 対象ごとに異なる型の識別子を発行する | `InstanceId`、`ActivationId`など |
 | `adapters/async_driver/` | `Driver`契約をMoonBitのタスクグループで実装する | `Driver` |
 
-次の矢印は、`core/`内のパッケージが参照してよい方向と、公開API・内部エンジンとの関係を示す。`core/`の四つの担当は、互いを参照しない。`internal/engine/`は`core/`の各ドメインを参照し、`crystarium/`は`internal/engine/`と契約型を参照する。`loader/`と`extensions/commands/`は`crystarium/`だけを参照する。`adapters/async_driver/`は`core/lifecycle/`の`Driver`契約を実装する。非同期処理には`moonbitlang/async`を使う。
+次の矢印は、`core/`内のパッケージが参照してよい方向と、公開API・内部エンジンとの関係を示す。`core/`の四つの担当は、互いを参照しない。`internal/engine/`は`core/`の各ドメインを参照し、`crystarium/`は`internal/engine/`と契約型を参照する。`loader/`と`extensions/commands/`は`crystarium/`だけを参照する。`adapters/async_driver/`は`core/lifecycle/`の`Driver`契約を実装する。非同期処理には標準ライブラリの`moonbitlang/core/async`を使う。
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 360}}}%%
@@ -394,7 +394,7 @@ sequenceDiagram
 
 ## 実行環境との接続
 
-`moon.mod`で`moonbitlang/async@0.22.5`を指定する。`Driver`は、非同期関数と完了通知を受け取り、中断を求めるハンドルを返す。`adapters/async_driver/`は、MoonBitのタスクグループを使ってこの操作を実装する。
+外部の非同期ライブラリには依存せず、各パッケージが標準ライブラリの`moonbitlang/core/async`を読み込む。`Driver`は、非同期関数と完了通知を受け取り、中断を求めるハンドルを返す。`adapters/async_driver/`は、MoonBitのタスクグループを使ってこの操作を実装する。
 
 起動処理が戻った後も、`EffectScope`が常駐タスクを保持する。個々のタスクのエラーは完了通知へ変換する。タスクグループの一つのエラーを理由に、無関係なプラグインを一律に中断しない。開始前に中断されたタスクは、プラグインの関数を呼び始めない。
 

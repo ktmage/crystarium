@@ -5,7 +5,7 @@ priv struct TaskRecord {
   mut requested : Bool
   mut result : Completion[Unit]?
   on_cancel : Array[() -> Unit]
-  changed : @async.CondVar
+  changed : @async.Cond
 }
 
 ///|
@@ -17,7 +17,7 @@ pub struct TaskHandle {
 pub struct TaskSet {
   priv records : Map[@identity.RegistrationId, TaskRecord]
   priv mut stopping : Bool
-  priv changed : @async.CondVar
+  priv changed : @async.Cond
 }
 
 ///|
@@ -32,7 +32,7 @@ pub extend LifecycleError with Debug::{to_repr}
 
 ///|
 pub fn TaskSet::new() -> TaskSet {
-  { records: Map([]), stopping: false, changed: @async.CondVar::Cond(), }
+  { records: Map([]), stopping: false, changed: @async.Cond(), }
 }
 
 ///|
@@ -50,7 +50,7 @@ pub fn TaskSet::spawn(
     requested: false,
     result: None,
     on_cancel: [],
-    changed: @async.CondVar::Cond(),
+    changed: @async.Cond(),
   }
   let handle = { record, }
   self.records[record.id] = record

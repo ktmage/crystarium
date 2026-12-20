@@ -1,5 +1,5 @@
 import {
   "ktmage/crystarium/core/lifecycle",
   "ktmage/crystarium/adapters/async_driver",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }

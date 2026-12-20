@@ -15,7 +15,3 @@ description = "MoonBit向けのプラグイン管理ライブラリ"
 preferred_target = "js"
 
 supported_targets = "+native+js+wasm"
-
-import {
-  "moonbitlang/async@0.22.5",
-}

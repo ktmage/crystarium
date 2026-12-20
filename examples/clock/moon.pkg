@@ -1,7 +1,6 @@
 import {
   "ktmage/crystarium",
   "ktmage/crystarium/adapters/async_driver",
-  "moonbitlang/async",
 }
 
 pkgtype(kind: "executable")

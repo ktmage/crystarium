@@ -50,7 +50,7 @@ async test "a cleanup service can use its own declared dependency" {
           failure.cause
           is @lifecycle.CleanupFailed(
             _,
-            @crystarium.CrystariumError::StaleContext
+            @crystarium.CrystariumError::StaleContext,
           )
         })
       _ => false

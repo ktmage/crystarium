@@ -36,6 +36,7 @@ pub fn[I, O] ParallelKey::prepare(
 ) -> async () -> Array[Outcome[O]] {
   let entries = self.registry.snapshot(dispatcher.id, scope)
   async fn() {
+    let result = []
     @async.with_task_group(group => {
       let tasks = entries.map(fn(entry) {
         group.spawn(() => {
@@ -54,11 +55,10 @@ pub fn[I, O] ParallelKey::prepare(
           }
         })
       })
-      let result = []
       for task in tasks {
         result.push(task.wait())
       }
-      result
     })
+    result
   }
 }

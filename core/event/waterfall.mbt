@@ -147,6 +147,7 @@ pub fn[I, O] WaterfallKey::prepare(
   let entries = self.registry.snapshot(dispatcher.id, scope)
   async fn() {
     let stop : DispatchStop = { requested: false, cancel: None, }
+    let result : Ref[O?] = Ref(None)
     @async.with_task_group(group => {
       let worker = group.spawn(
         () => run_chain(entries, 0, input, terminal, stop),
@@ -160,9 +161,9 @@ pub fn[I, O] WaterfallKey::prepare(
         stop.cancel = None
       }
       try {
-        let result = worker.wait()
+        let value = worker.wait()
         guard !stop.requested else { raise DispatchCancelled }
-        result
+        result.val = Some(value)
       } catch {
         error =>
           if stop.requested {
@@ -172,5 +173,9 @@ pub fn[I, O] WaterfallKey::prepare(
           }
       }
     })
+    match result.val {
+      Some(value) => value
+      None => raise DispatchCancelled
+    }
   }
 }

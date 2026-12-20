@@ -58,7 +58,6 @@ WebAssemblyで試す場合は最後のコマンドを `mise exec -- moon run exa
 import {
   "ktmage/crystarium",
   "ktmage/crystarium/adapters/async_driver",
-  "moonbitlang/async",
 }
 
 pkgtype(kind: "executable")
@@ -1339,7 +1338,7 @@ Cだけを終了して、Pの交換を保留したまま成功を返すことは
 
 プラグインは、Crystariumを通じて開始したタスクと、ファイルや接続などを閉じる終了処理を登録する。CPU処理はキャンセルを受け取れる実行点を持ち、外部I/Oの中断・終了はホストが提供する手段へ接続する。
 
-JavaScriptの`js`ターゲットではNode.js、WebAssemblyの`wasm`ターゲットではMoonBit付属の`moonrun`を使う。両方で同じ公開APIと非同期処理を検証する。`wasm-gc`、native、ブラウザーでのI/Oは検証に含めない。実行環境の最低バージョンは未決である。
+JavaScriptの`js`ターゲットではNode.js、WebAssemblyの`wasm`ターゲットではMoonBit付属の`moonrun`を使う。非同期処理には標準ライブラリの`moonbitlang/core/async`を使い、両方で同じ公開APIと非同期処理を検証する。この版はMoonBit 1.0.0-rc2で検証している。`wasm-gc`、native、ブラウザーでのI/Oは検証に含めない。正式版1.0と最低バージョンでの検証は未定である。
 
 非同期処理は[ドライバー](#非同期ドライバー)を介して開始する。環境を替える場合は、同じ[時計の例](#時計プラグインを動かす)と[リビジョン更新](#リビジョンを変える例)の出力に加え、停止した処理が終了してから解放関数を呼ぶことを確認する。
 

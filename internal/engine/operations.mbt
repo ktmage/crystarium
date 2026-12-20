@@ -26,7 +26,7 @@ priv struct OperationCell {
   id : @identity.OperationId
   resumed_from : @identity.OperationId?
   mut result : OperationResult?
-  changed : @async.CondVar
+  changed : @async.Cond
 }
 
 ///|
@@ -47,7 +47,7 @@ fn Operation::new(
       id: @identity.OperationId::fresh(),
       resumed_from,
       result: None,
-      changed: @async.CondVar::Cond(),
+      changed: @async.Cond(),
     },
     managed,
   }

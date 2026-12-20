@@ -7,5 +7,5 @@ import {
   "ktmage/crystarium/core/event",
   "ktmage/crystarium/adapters/async_driver",
   "ktmage/crystarium/test_support/manual_driver",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"

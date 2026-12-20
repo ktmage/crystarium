@@ -1,10 +1,10 @@
 import {
   "ktmage/crystarium/core/identity",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }
 
 import {
   "ktmage/crystarium/test_support/manual_driver",
   "ktmage/crystarium/adapters/async_driver",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"

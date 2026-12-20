@@ -17,13 +17,13 @@ pub struct ActivationId {
 pub fn ActivationId::compare(Self, Self) -> Int32
 pub fn ActivationId::equal(Self, Self) -> Bool
 pub fn ActivationId::fresh() -> Self
+pub fn ActivationId::ge(Self, Self) -> Bool
+pub fn ActivationId::gt(Self, Self) -> Bool
 pub fn ActivationId::hash(Self) -> Int32
 pub fn ActivationId::hash_combine(Self, Hasher) -> Unit
+pub fn ActivationId::le(Self, Self) -> Bool
+pub fn ActivationId::lt(Self, Self) -> Bool
 pub fn ActivationId::not_equal(Self, Self) -> Bool
-pub fn ActivationId::op_ge(Self, Self) -> Bool
-pub fn ActivationId::op_gt(Self, Self) -> Bool
-pub fn ActivationId::op_le(Self, Self) -> Bool
-pub fn ActivationId::op_lt(Self, Self) -> Bool
 pub fn ActivationId::to_repr(Self) -> @debug.Repr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -33,13 +33,13 @@ pub struct InstanceId {
 pub fn InstanceId::compare(Self, Self) -> Int32
 pub fn InstanceId::equal(Self, Self) -> Bool
 pub fn InstanceId::fresh() -> Self
+pub fn InstanceId::ge(Self, Self) -> Bool
+pub fn InstanceId::gt(Self, Self) -> Bool
 pub fn InstanceId::hash(Self) -> Int32
 pub fn InstanceId::hash_combine(Self, Hasher) -> Unit
+pub fn InstanceId::le(Self, Self) -> Bool
+pub fn InstanceId::lt(Self, Self) -> Bool
 pub fn InstanceId::not_equal(Self, Self) -> Bool
-pub fn InstanceId::op_ge(Self, Self) -> Bool
-pub fn InstanceId::op_gt(Self, Self) -> Bool
-pub fn InstanceId::op_le(Self, Self) -> Bool
-pub fn InstanceId::op_lt(Self, Self) -> Bool
 pub fn InstanceId::to_repr(Self) -> @debug.Repr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -49,13 +49,13 @@ pub struct KeyId {
 pub fn KeyId::compare(Self, Self) -> Int32
 pub fn KeyId::equal(Self, Self) -> Bool
 pub fn KeyId::fresh() -> Self
+pub fn KeyId::ge(Self, Self) -> Bool
+pub fn KeyId::gt(Self, Self) -> Bool
 pub fn KeyId::hash(Self) -> Int32
 pub fn KeyId::hash_combine(Self, Hasher) -> Unit
+pub fn KeyId::le(Self, Self) -> Bool
+pub fn KeyId::lt(Self, Self) -> Bool
 pub fn KeyId::not_equal(Self, Self) -> Bool
-pub fn KeyId::op_ge(Self, Self) -> Bool
-pub fn KeyId::op_gt(Self, Self) -> Bool
-pub fn KeyId::op_le(Self, Self) -> Bool
-pub fn KeyId::op_lt(Self, Self) -> Bool
 pub fn KeyId::to_repr(Self) -> @debug.Repr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -65,13 +65,13 @@ pub struct OperationId {
 pub fn OperationId::compare(Self, Self) -> Int32
 pub fn OperationId::equal(Self, Self) -> Bool
 pub fn OperationId::fresh() -> Self
+pub fn OperationId::ge(Self, Self) -> Bool
+pub fn OperationId::gt(Self, Self) -> Bool
 pub fn OperationId::hash(Self) -> Int32
 pub fn OperationId::hash_combine(Self, Hasher) -> Unit
+pub fn OperationId::le(Self, Self) -> Bool
+pub fn OperationId::lt(Self, Self) -> Bool
 pub fn OperationId::not_equal(Self, Self) -> Bool
-pub fn OperationId::op_ge(Self, Self) -> Bool
-pub fn OperationId::op_gt(Self, Self) -> Bool
-pub fn OperationId::op_le(Self, Self) -> Bool
-pub fn OperationId::op_lt(Self, Self) -> Bool
 pub fn OperationId::to_repr(Self) -> @debug.Repr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -81,13 +81,13 @@ pub struct RealmId {
 pub fn RealmId::compare(Self, Self) -> Int32
 pub fn RealmId::equal(Self, Self) -> Bool
 pub fn RealmId::fresh() -> Self
+pub fn RealmId::ge(Self, Self) -> Bool
+pub fn RealmId::gt(Self, Self) -> Bool
 pub fn RealmId::hash(Self) -> Int32
 pub fn RealmId::hash_combine(Self, Hasher) -> Unit
+pub fn RealmId::le(Self, Self) -> Bool
+pub fn RealmId::lt(Self, Self) -> Bool
 pub fn RealmId::not_equal(Self, Self) -> Bool
-pub fn RealmId::op_ge(Self, Self) -> Bool
-pub fn RealmId::op_gt(Self, Self) -> Bool
-pub fn RealmId::op_le(Self, Self) -> Bool
-pub fn RealmId::op_lt(Self, Self) -> Bool
 pub fn RealmId::to_repr(Self) -> @debug.Repr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -97,13 +97,13 @@ pub struct RegistrationId {
 pub fn RegistrationId::compare(Self, Self) -> Int32
 pub fn RegistrationId::equal(Self, Self) -> Bool
 pub fn RegistrationId::fresh() -> Self
+pub fn RegistrationId::ge(Self, Self) -> Bool
+pub fn RegistrationId::gt(Self, Self) -> Bool
 pub fn RegistrationId::hash(Self) -> Int32
 pub fn RegistrationId::hash_combine(Self, Hasher) -> Unit
+pub fn RegistrationId::le(Self, Self) -> Bool
+pub fn RegistrationId::lt(Self, Self) -> Bool
 pub fn RegistrationId::not_equal(Self, Self) -> Bool
-pub fn RegistrationId::op_ge(Self, Self) -> Bool
-pub fn RegistrationId::op_gt(Self, Self) -> Bool
-pub fn RegistrationId::op_le(Self, Self) -> Bool
-pub fn RegistrationId::op_lt(Self, Self) -> Bool
 pub fn RegistrationId::to_repr(Self) -> @debug.Repr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -113,13 +113,13 @@ pub struct RuntimeId {
 pub fn RuntimeId::compare(Self, Self) -> Int32
 pub fn RuntimeId::equal(Self, Self) -> Bool
 pub fn RuntimeId::fresh() -> Self
+pub fn RuntimeId::ge(Self, Self) -> Bool
+pub fn RuntimeId::gt(Self, Self) -> Bool
 pub fn RuntimeId::hash(Self) -> Int32
 pub fn RuntimeId::hash_combine(Self, Hasher) -> Unit
+pub fn RuntimeId::le(Self, Self) -> Bool
+pub fn RuntimeId::lt(Self, Self) -> Bool
 pub fn RuntimeId::not_equal(Self, Self) -> Bool
-pub fn RuntimeId::op_ge(Self, Self) -> Bool
-pub fn RuntimeId::op_gt(Self, Self) -> Bool
-pub fn RuntimeId::op_le(Self, Self) -> Bool
-pub fn RuntimeId::op_lt(Self, Self) -> Bool
 pub fn RuntimeId::to_repr(Self) -> @debug.Repr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -129,13 +129,13 @@ pub struct ScopeId {
 pub fn ScopeId::compare(Self, Self) -> Int32
 pub fn ScopeId::equal(Self, Self) -> Bool
 pub fn ScopeId::fresh() -> Self
+pub fn ScopeId::ge(Self, Self) -> Bool
+pub fn ScopeId::gt(Self, Self) -> Bool
 pub fn ScopeId::hash(Self) -> Int32
 pub fn ScopeId::hash_combine(Self, Hasher) -> Unit
+pub fn ScopeId::le(Self, Self) -> Bool
+pub fn ScopeId::lt(Self, Self) -> Bool
 pub fn ScopeId::not_equal(Self, Self) -> Bool
-pub fn ScopeId::op_ge(Self, Self) -> Bool
-pub fn ScopeId::op_gt(Self, Self) -> Bool
-pub fn ScopeId::op_le(Self, Self) -> Bool
-pub fn ScopeId::op_lt(Self, Self) -> Bool
 pub fn ScopeId::to_repr(Self) -> @debug.Repr
 
 // Type aliases

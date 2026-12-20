@@ -1,5 +1,6 @@
 ///|
 pub async fn[T] with_driver(body : async (@lifecycle.Driver) -> T) -> T {
+  let result : Ref[T?] = Ref(None)
   @async.with_task_group(group => {
     let driver = @lifecycle.Driver::new(fn(task_body, completed) {
       let task = group.spawn(
@@ -18,6 +19,10 @@ pub async fn[T] with_driver(body : async (@lifecycle.Driver) -> T) -> T {
       )
       @lifecycle.CancelHandle::new(fn() { task.cancel() })
     })
-    body(driver)
+    result.val = Some(body(driver))
   })
+  match result.val {
+    Some(value) => value
+    None => abort("with_driver completed without a result")
+  }
 }

@@ -1,4 +1,4 @@
 import {
   "ktmage/crystarium/core/lifecycle",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }

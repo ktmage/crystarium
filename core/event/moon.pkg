@@ -1,11 +1,11 @@
 import {
   "ktmage/crystarium/core/identity",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }
 
 import {
   "ktmage/crystarium/core/identity",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"
 
 import {

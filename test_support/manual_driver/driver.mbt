@@ -1,12 +1,12 @@
 ///|
 pub struct Gate {
   priv mut open : Bool
-  priv changed : @async.CondVar
+  priv changed : @async.Cond
 }
 
 ///|
 pub fn Gate::new() -> Gate {
-  { open: false, changed: @async.CondVar::Cond(), }
+  { open: false, changed: @async.Cond(), }
 }
 
 ///|

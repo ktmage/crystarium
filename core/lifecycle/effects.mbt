@@ -1,7 +1,7 @@
 ///|
 priv struct CleanupAttempt {
   mut result : Result[Unit, Error]?
-  changed : @async.CondVar
+  changed : @async.Cond
 }
 
 ///|
@@ -101,7 +101,7 @@ async fn CleanupEntry::dispose(self : CleanupEntry) -> Unit {
     }
   }
   guard self.run is Some(run) else { return }
-  let attempt = { result: None, changed: @async.CondVar::Cond(), }
+  let attempt = { result: None, changed: @async.Cond(), }
   self.attempt = Some(attempt)
   defer attempt.changed.broadcast()
   if self.stop is Some(stop) {

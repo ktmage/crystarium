@@ -1,7 +1,6 @@
 import {
   "ktmage/crystarium" @crystarium_api,
   "ktmage/crystarium/adapters/async_driver",
-  "moonbitlang/async",
 }
 
 supported_targets = "+js"
