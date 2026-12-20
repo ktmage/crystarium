@@ -1,13 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <g fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round">
-    <path d="M58 14 32 4 10 17 20 22 32 16 48 25Z"/>
-    <path d="M10 17 4 32 10 47 20 42 16 32 20 22Z"/>
-    <path d="M10 47 32 60 58 50 48 39 32 48 20 42Z"/>
-    <path d="M32 4 58 14 48 25 32 16Z"/>
-    <path d="M10 17 4 32 16 32 20 22Z"/>
-    <path d="M32 60 58 50 48 39 32 48Z"/>
-    <path d="M32 4v12"/>
-    <path d="M4 32h12"/>
-    <path d="M32 48v12"/>
+    <path d="M32 4 58 56 32 58 6 56Z"/>
+    <path d="M32 4v32M32 36v22M6 56l26-20M58 56 32 36"/>
   </g>
 </svg>
