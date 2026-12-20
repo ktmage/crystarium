@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/tests/context_paradigm"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) enum History[S] {
+  Empty
+  Step(History[S], (S) -> S, (S) -> S)
+}
+
+pub(all) enum Order {
+  Finish
+  Pick(Position, Order)
+}
+
+pub(all) enum Position {
+  Latest
+  Earlier(Position)
+}
+
+// Type aliases
+
+// Traits

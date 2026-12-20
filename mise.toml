@@ -35,7 +35,7 @@ macos-arm64 = { url = "https://github.com/Z3Prover/z3/releases/download/z3-{{ ve
 MOON_HOME = { value = "{{ tools['http:moonbit'].path }}", tools = true }
 
 [tasks.prove]
-description = "識別子と状態遷移の契約を証明する"
+description = "識別子と状態遷移の契約、操作の取り消しと独立性を証明する"
 run = "moon -C tools run . --deny-warn -- prove"
 
 [tasks.mutate]

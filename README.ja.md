@@ -4,14 +4,16 @@
 
 [![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
 
-Crystariumは、CordisのContext ParadigmをMoonBitで実装するプラグイン基盤です。操作と取り消しをコンテキストへ登録し、宣言した依存関係に合わせて起動・停止します。
+Crystariumは、Cordisの[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)に基づくMoonBit向けのプラグイン基盤です。アプリケーションを動かしたまま、プラグインを追加・交換・停止できます。
 
 > [!WARNING]
 > Crystariumは実験段階のライブラリです。機能やドキュメントの整備が追いつかない場合があります。APIの安定性、セキュリティ上の安全性、継続的な保守は保証していません。
 
-プラグインがほかのプラグインへ公開する関数や値を、サービスとして扱います。Crystariumは必要なサービスが揃うまで起動を待ち、設定や実装が変更されたときは、そのサービスを使うプラグインも停止してから起動し直します。
+プラグインは、操作とその取り消し方をコンテキストに登録します。たとえば、別々のプラグインが`help`と`echo`を登録した場合、`help`を登録した方を止めても、`echo`はそのまま使えます。
 
-「CordisのMoonBit版」として、[論文](https://arxiv.org/pdf/2608.25512v1)にある可逆な副作用、反応的な依存関係、コンテキストを通した合成を採用しています。API互換性は対象に含めません。特定のアプリケーションに依存せず、コマンドラインツールやデスクトップアプリケーションなどに組み込めます。
+プラグインがほかのプラグインへ公開する関数や値を、サービスとして扱います。Crystariumは必要なサービスが揃うまで起動を待ち、提供元の設定や実装が変わると、そのサービスを使うプラグインも起動し直します。
+
+コマンドラインツールやデスクトップアプリケーションなどに組み込めます。CordisとのAPI互換性はありません。
 
 ## 主な機能
 
@@ -114,7 +116,10 @@ mise run ci wasm
 | [操作順序を生成するテスト](tests/sequences/) | 終了処理を待つ間に更新や解除が重なっても、処理の終了を待ち、関係のないプラグインを止めないこと |
 | [型の誤用を検出するテスト](tests/compile_fail/) | 誤った型や公開されていないフィールドを使うコードを、コンパイラーが拒否すること |
 | [ミューテーションテスト](tools/mutations.mbt) | 識別子の上限判定とローダーの差分判定にturtlesが加えた変更を、テストが検出すること |
-| [形式証明](tools/proofs.mbt) | 次の識別子を計算する関数と、状態から次の操作を選ぶ関数が、すべての入力で事後条件を満たすこと（JSジョブでのみ実行） |
+| [本体の関数の形式証明](tools/proofs.mbt) | 次の識別子を計算する関数と、状態から次の操作を選ぶ関数が、すべての入力で事後条件を満たすこと |
+| [Context Paradigmの形式証明](tests/context_paradigm/) | 各操作を直前の状態に戻せるなら、逆順に取り消すと最初の状態に戻ること。独立した操作なら、どれから取り消してもよいこと |
+
+`mise run prove`で形式証明だけを実行できます。CIではJSジョブで一度だけ実行します。操作の取り消しは[履歴のモデル](docs/internal-spec.md#形式証明)で証明し、`help`を解除した後も`echo`を実行できることは[実際のコマンド登録](extensions/commands/composition_test.mbt)でテストします。
 
 テストは、予定した件数と完了した件数を照合します。型の誤用を検出するテストでは、正しく使ったコードを先にコンパイルします。その上で、誤ったコードが想定した箇所と理由で拒否されることを確認します。
 

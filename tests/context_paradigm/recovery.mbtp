@@ -1,0 +1,51 @@
+///|
+fn[S] apply(h : History[S], start : S) -> S {
+  match h {
+    Empty => start
+    Step(rest, forward, _) => forward(apply(rest, start))
+  }
+}
+
+///|
+fn[S] undo(h : History[S], current : S) -> S {
+  match h {
+    Empty => current
+    Step(rest, _, revert) => undo(rest, revert(current))
+  }
+}
+
+///|
+// Context Paradigm §3.1, Theorem 7. The previous cleanup stack need not
+// know anything about the new step. Only this particular input matters.
+lemma[S : Eq] track(h : History[S], before : S, f : (S) -> S, g : (S) -> S) where {
+  proof_require: g(f(before)) == before,
+  proof_ensure: undo(Step(h, f, g), f(before)) == undo(h, before),
+} {}
+
+///|
+// Check each step against the state it ran on, not every possible state.
+predicate[S : Eq] witnessed(h : History[S], start : S) {
+  match h {
+    Empty => true
+    Step(rest, f, g) => witnessed(rest, start) && g(f(apply(rest, start))) == apply(rest, start)
+  }
+}
+
+///|
+// Theorem 16. The last undo restores the exact input to the last step.
+// What remains is the same problem on a strictly shorter history.
+lemma[S : Eq] recover(h : History[S], start : S) where {
+  proof_decrease: h,
+  proof_require: witnessed(h, start),
+  proof_ensure: undo(h, apply(h, start)) == start,
+} {
+  match h {
+    Empty => ()
+    Step(rest, f, g) => {
+      proof_assert apply(h, start) == f(apply(rest, start))
+      proof_assert g(apply(h, start)) == apply(rest, start)
+      proof_assert undo(h, apply(h, start)) == undo(rest, apply(rest, start))
+      recover(rest, start)
+    }
+  }
+}

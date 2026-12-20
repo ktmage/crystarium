@@ -25,7 +25,7 @@ async test "service registrations belong to callers and independent installation
         requires=[{ key: key.id(), required: true, }],
       )
       ignore(runtime.root().install(inspector, ()).1.wait())
-      let names = if reverse { ["b", "a"] } else { ["a", "b"] }
+      let names = if reverse { ["echo", "help"] } else { ["help", "echo"] }
       let handles : Map[String, @crystarium.Handle] = Map([])
       for name in names {
         let (handle, installed) = runtime.root().child().install(writer, name)
@@ -33,11 +33,11 @@ async test "service registrations belong to callers and independent installation
         handles[name] = handle
       }
       let service = reader.val.unwrap().service(key)
-      assert_eq(service.call(commands => commands.names()), ["a", "b"])
-      ignore(handles["a"].remove().wait())
-      assert_eq(service.call(commands => commands.names()), ["b"])
-      assert_eq(service.call(commands => commands.execute("b", "ok")), "ok!")
-      ignore(handles["b"].remove().wait())
+      assert_eq(service.call(commands => commands.names()), ["echo", "help"])
+      ignore(handles["help"].remove().wait())
+      assert_eq(service.call(commands => commands.names()), ["echo"])
+      assert_eq(service.call(commands => commands.execute("echo", "ok")), "ok!")
+      ignore(handles["echo"].remove().wait())
       assert_eq(service.call(commands => commands.names()), [])
       ignore(runtime.close().wait())
     })
@@ -87,7 +87,7 @@ async test "intercepted service effects are undone when their nested caller is d
 }
 
 ///|
-async test "stale command cleanup does not remove a re-registered command" {
+async test "duplicate registration and stale cleanup leave the current command intact" {
   @async_driver.with_driver(driver => {
     let runtime = @crystarium.Runtime::new(driver)
     let key : @crystarium.ServiceKey[@commands.Commands] = @crystarium.ServiceKey::new(
@@ -100,21 +100,30 @@ async test "stale command cleanup does not remove a re-registered command" {
       { key: key.id(), required: true, },
     ])
     ignore(runtime.root().install(reader, ()).1.wait())
-    let context = saved.val.unwrap()
-    let first = context
-      .service(key)
-      .call(commands => commands.register("same", input => input + "1"))
+    let service = saved.val.unwrap().service(key)
+    let first = service.call(commands => {
+      commands.register("same", input => input + "1")
+    })
+    let rejected = try {
+      ignore(
+        service.call(commands => commands.register("same", _ => "duplicate")),
+      )
+      false
+    } catch {
+      @commands.DuplicateCommand("same") => true
+      error => raise error
+    }
+    assert_true(rejected)
+    assert_eq(service.call(commands => commands.execute("same", "x")), "x1")
     first()
-    let second = context
-      .service(key)
-      .call(commands => commands.register("same", input => input + "2"))
+    let second = service.call(commands => {
+      commands.register("same", input => input + "2")
+    })
     first()
-    assert_eq(context.service(key).call(commands => commands.names()), ["same"])
-    assert_eq(
-      context.service(key).call(commands => commands.execute("same", "x")),
-      "x2",
-    )
+    assert_eq(service.call(commands => commands.names()), ["same"])
+    assert_eq(service.call(commands => commands.execute("same", "x")), "x2")
     second()
+    assert_eq(service.call(commands => commands.names()), [])
     ignore(runtime.close().wait())
   })
 }

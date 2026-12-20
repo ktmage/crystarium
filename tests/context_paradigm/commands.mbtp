@@ -1,0 +1,114 @@
+///|
+// Observe the command table at an arbitrary name after prefix expansion.
+// None means vacant. Each successful registration has a fixed token; the
+// allocator and handler are not part of this view of the table.
+fn[K : Eq] register(
+  query : K, name : K, token : Int64, before : Option[Int64],
+) -> Option[Int64] {
+  if query == name {
+    match before {
+      Some(_) => before
+      None => Some(token)
+    }
+  } else {
+    before
+  }
+}
+
+///|
+fn[K : Eq] remove(
+  query : K, name : K, token : Int64, before : Option[Int64],
+) -> Option[Int64] {
+  if query == name {
+    match before {
+      None => None
+      Some(current) => if current == token { None } else { before }
+    }
+  } else {
+    before
+  }
+}
+
+///|
+predicate same(left : Option[Int64], right : Option[Int64]) {
+  match left {
+    None => match right {
+      None => true
+      Some(_) => false
+    }
+    Some(a) => match right {
+      None => false
+      Some(b) => a == b
+    }
+  }
+}
+
+///|
+predicate[K : Eq] available(query : K, name : K, before : Option[Int64]) {
+  query == name → same(before, None)
+}
+
+///|
+// Only a successful registration yields an undo. Other names may be busy.
+lemma[K : Eq] registration_undo(
+  query : K, name : K, token : Int64, before : Option[Int64],
+) where {
+  proof_require: available(query, name, before),
+  proof_ensure: same(remove(query, name, token, register(query, name, token, before)), before),
+  proof_ensure: same(register(name, name, token, None), Some(token)),
+} {}
+
+///|
+// In particular stopping the owner of `help` leaves `echo` untouched.
+lemma[K : Eq] other_name_unchanged(
+  query : K, name : K, token : Int64, before : Option[Int64],
+) where {
+  proof_require: query != name,
+  proof_ensure: same(register(query, name, token, before), before),
+  proof_ensure: same(remove(query, name, token, before), before),
+} {
+  match before {
+    None => ()
+    Some(_) => ()
+  }
+}
+
+///|
+// The commutations needed for reorderable, plus registration order itself.
+// Only the names must differ. No assumption about the other entries.
+lemma[K : Eq] distinct_commands(
+  query : K, a : K, b : K, ta : Int64, tb : Int64, before : Option[Int64],
+) where {
+  proof_require: a != b,
+  proof_ensure: same(
+    register(query, b, tb, register(query, a, ta, before)),
+    register(query, a, ta, register(query, b, tb, before)),
+  ),
+  proof_ensure: same(
+    remove(query, a, ta, register(query, b, tb, before)),
+    register(query, b, tb, remove(query, a, ta, before)),
+  ),
+  proof_ensure: same(
+    remove(query, a, ta, remove(query, b, tb, before)),
+    remove(query, b, tb, remove(query, a, ta, before)),
+  ),
+} {
+  match before {
+    None => ()
+    Some(_) => ()
+  }
+}
+
+///|
+// Counterexample to commuting arbitrary registrations: the first one wins.
+lemma[K : Eq] same_name_conflict(name : K, a : Int64, b : Int64) where {
+  proof_require: a != b,
+  proof_ensure: same(register(name, name, b, register(name, name, a, None)), Some(a)),
+  proof_ensure: same(register(name, name, a, register(name, name, b, None)), Some(b)),
+} {}
+
+///|
+lemma[K : Eq] stale_cleanup(name : K, current : Int64, previous : Int64) where {
+  proof_require: current != previous,
+  proof_ensure: same(remove(name, name, previous, Some(current)), Some(current)),
+} {}

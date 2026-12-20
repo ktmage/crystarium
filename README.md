@@ -4,14 +4,16 @@ English | [日本語](README.ja.md) | [Documentation](https://ktmage.github.io/c
 
 [![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
 
-Crystarium is a plugin framework that implements Cordis's Context Paradigm in MoonBit. Plugins register operations and their cleanup with a context, and Crystarium starts and stops them according to their declared dependencies.
+Crystarium is a MoonBit plugin framework based on Cordis's [Context Paradigm](https://arxiv.org/pdf/2608.25512v1). You can add, replace, and stop plugins while your application is running.
 
 > [!WARNING]
 > Crystarium is experimental. Features and documentation may be incomplete. API stability, security, and continued maintenance are not guaranteed.
 
-A service is a function or value that a plugin exposes to other plugins. Crystarium waits until the required services are available before starting a plugin. When a service provider's configuration or implementation changes, Crystarium also stops and restarts the plugins that depend on it.
+Plugins register operations and their cleanup with a context. For example, if two plugins register `help` and `echo` respectively, stopping the plugin that registered `help` leaves `echo` available.
 
-As a MoonBit counterpart to Cordis, Crystarium adopts the [paper's](https://arxiv.org/pdf/2608.25512v1) ideas of revertible effects, reactive dependencies, and composition through contexts. API compatibility is outside its scope. Crystarium is independent of any particular application and can be embedded in command-line tools, desktop applications, and other hosts.
+A service is a function or value that a plugin exposes to other plugins. Crystarium waits until the required services are available before starting a plugin. When a service provider's configuration or implementation changes, Crystarium also restarts the plugins that depend on it.
+
+You can embed Crystarium in command-line tools, desktop applications, and other hosts. It is not API-compatible with Cordis.
 
 ## Features
 
@@ -112,7 +114,10 @@ The [mise `ci` task](mise.toml) checks formatting and workflow syntax, then test
 | [Generated operation sequences](tests/sequences/) | Overlapping updates and removals wait for cleanup to finish and leave unrelated plugins running. |
 | [Compile-fail tests](tests/compile_fail/) | The compiler rejects incorrect types and access to private fields. |
 | [Mutation tests](tools/mutations.mbt) | Tests detect changes that turtles makes to the identifier limit check and the loader's entry comparison. |
-| [Formal proofs](tools/proofs.mbt) | The identifier successor and the lifecycle decision function satisfy their postconditions for every input. These proofs are target-independent and run only in the JS job. |
+| [Proofs of runtime functions](tools/proofs.mbt) | The identifier successor and the lifecycle decision function satisfy their postconditions for every input. |
+| [Context Paradigm proofs](tests/context_paradigm/) | If each undo restores the state just before its operation, undoing in reverse order restores the initial state. Independent operations can be undone in any order. |
+
+Run `mise run prove` to check just the proofs. CI runs them once, in the JS job. The cleanup proofs use a [model of recorded operations](tests/context_paradigm/history.mbt). The [command tests](extensions/commands/composition_test.mbt) check that the actual registry can still run `echo` after `help` is removed.
 
 The test runner compares the number of planned tests with the number completed. Compile-fail tests first compile a valid example, then check that an invalid example is rejected at the expected location for the expected reason.
 

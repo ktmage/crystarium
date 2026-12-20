@@ -1,0 +1,148 @@
+///|
+// Omit a step without changing the other steps or their stored undos.
+fn[S] without(h : History[S], pos : Position) -> History[S] {
+  match h {
+    Empty => Empty
+    Step(rest, f, g) => match pos {
+      Latest => rest
+      Earlier(i) => Step(without(rest, i), f, g)
+    }
+  }
+}
+
+///|
+// An out-of-range pick leaves both the state and the history unchanged.
+fn[S] undo_one(h : History[S], pos : Position, current : S) -> S {
+  match h {
+    Empty => current
+    Step(rest, _f, g) => match pos {
+      Latest => g(current)
+      Earlier(i) => undo_one(rest, i, current)
+    }
+  }
+}
+
+///|
+fn[S] cleanup(order : Order, h : History[S], current : S) -> S {
+  match order {
+    Finish => undo(h, current)
+    Pick(pos, more) => cleanup(more, without(h, pos), undo_one(h, pos, current))
+  }
+}
+
+///|
+predicate[S : Eq] commutes_with_undos(h : History[S], op : (S) -> S) {
+  match h {
+    Empty => true
+    Step(rest, _f, g) => commutes_with_undos(rest, op) && (∀ x : S, g(op(x)) == op(g(x)))
+  }
+}
+
+///|
+// Theorem 43 for a recorded history. We only move an earlier undo past
+// later operations and undos, never swap two forward operations.
+predicate[S : Eq] reorderable(h : History[S]) {
+  match h {
+    Empty => true
+    Step(rest, f, g) => reorderable(rest) && commutes_with_undos(rest, f) && commutes_with_undos(rest, g)
+  }
+}
+
+///|
+predicate[S : Eq] selected_commutes(h : History[S], pos : Position, op : (S) -> S) {
+  ∀ x : S, undo_one(h, pos, op(x)) == op(undo_one(h, pos, x))
+}
+
+///|
+lemma[S : Eq] split_commutes(h : History[S], pos : Position, op : (S) -> S) where {
+  proof_decrease: h,
+  proof_require: commutes_with_undos(h, op),
+  proof_ensure: commutes_with_undos(without(h, pos), op),
+  proof_ensure: selected_commutes(h, pos, op),
+} {
+  match h {
+    Empty => ()
+    Step(rest, _f, _g) => match pos {
+      Latest => ()
+      Earlier(i) => split_commutes(rest, i, op)
+    }
+  }
+}
+
+///|
+// Removing one step gives the state obtained by skipping just that step.
+// All remaining undos are still valid on their new inputs.
+lemma[S : Eq] undo_only_selected(h : History[S], pos : Position, start : S) where {
+  proof_decrease: h,
+  proof_require: reorderable(h),
+  proof_require: witnessed(h, start),
+  proof_ensure: reorderable(without(h, pos)),
+  proof_ensure: witnessed(without(h, pos), start),
+  proof_ensure: undo_one(h, pos, apply(h, start)) == apply(without(h, pos), start),
+} {
+  match h {
+    Empty => ()
+    Step(rest, f, g) => match pos {
+      Latest => ()
+      Earlier(i) => {
+        split_commutes(rest, i, f)
+        split_commutes(rest, i, g)
+        undo_only_selected(rest, i, start)
+        proof_assert g(f(apply(rest, start))) == apply(rest, start)
+        proof_assert f(apply(without(rest, i), start)) == undo_one(rest, i, apply(h, start))
+        proof_assert g(f(apply(without(rest, i), start))) == apply(without(rest, i), start)
+      }
+    }
+  }
+}
+
+///|
+predicate[S : Eq] restores(order : Order, h : History[S], start : S) {
+  reorderable(h) && witnessed(h, start) → cleanup(order, h, apply(h, start)) == start
+}
+
+///|
+// The next choice runs on a different history, so the induction hypothesis
+// must hold for every history, not just the original one.
+predicate[S : Eq] restores_all(order : Order, start : S) {
+  ∀ h : History[S], restores(order, h, start)
+}
+
+///|
+predicate[S : Eq] rest_restores(order : Order, start : S) {
+  match order {
+    Finish => true
+    Pick(_pos, more) => restores_all(more, start)
+  }
+}
+
+///|
+lemma[S : Eq] restore_step(order : Order, h : History[S], start : S) where {
+  proof_require: reorderable(h),
+  proof_require: witnessed(h, start),
+  proof_require: rest_restores(order, start),
+  proof_ensure: restores(order, h, start),
+} {
+  match order {
+    Finish => recover(h, start)
+    Pick(pos, more) => {
+      undo_only_selected(h, pos, start)
+      proof_assert restores(more, without(h, pos), start)
+    }
+  }
+}
+
+///|
+lemma[S : Eq] recover_in_any_order(order : Order, h : History[S], start : S) where {
+  proof_decrease: order,
+  proof_require: reorderable(h),
+  proof_require: witnessed(h, start),
+  proof_ensure: cleanup(order, h, apply(h, start)) == start,
+  proof_ensure: restores_all(order, start),
+} {
+  match order {
+    Finish => ()
+    Pick(_pos, more) => recover_in_any_order(more, h, start)
+  }
+  restore_step(order, h, start)
+}

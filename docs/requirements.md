@@ -16,7 +16,7 @@ Crystariumは、アプリケーションの機能をプラグインに分けて�
 
 ## なぜやるか
 
-Crystariumは、Cordis論文のContext ParadigmをMoonBitで実現し、「CordisのMoonBit版」と説明できるプラグイン基盤にする。準拠の対象は、[A Programming Paradigm for Spatiotemporal Composability v1](https://arxiv.org/pdf/2608.25512v1)の可逆な副作用、反応的な依存関係、コンテキストを通した合成である。API名やTypeScriptプラグインをそのまま使えることは、準拠の判定条件にしない。
+Crystariumは、Cordisの[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)をMoonBitで実現する。プラグインが行った操作を取り消せること、依存先の変化に応じて起動・停止すること、コンテキストを通して操作を組み合わせられることを目指す。API名の一致や、既存のTypeScriptプラグインをそのまま使えることは求めない。
 
 Crystal Harnessでは、エージェントループ、モデル接続、ツール、セッションなどを組み替えて実験できるようにしたい。機能を差し替えるたびに依存関係と終了処理を個別に調整せずに済むよう、MoonBitの汎用プラグイン基盤Crystariumを開発する。Crystal Harness以外のアプリケーションにも使えるライブラリとして提供する。
 
@@ -237,5 +237,5 @@ Crystariumが依存関係を調べたり関数を呼び出したりする時間�
 
 - 実装言語はMoonBitとする。
 - Crystariumは独立したリポジトリで管理し、Crystal HarnessからGitサブモジュールとして参照する。
-- Cordis論文の構成原理への準拠を求める。MoonBitの型付きキーと非同期処理で実現し、既存のCrystarium APIもこの原則に合わせて見直す。
+- CordisのContext Paradigmに基づき、MoonBitの型付きキーと非同期処理を使う。既存のCrystarium APIもこの方針に合わせて見直す。
 - 対応バックエンド、実行環境の最低バージョン、配布方式、ライセンス、公開APIの互換性方針は、初回リリースの契約として別途確定する。

@@ -69,6 +69,11 @@ test "each package needs its own proof report" {
     write("\{build}/verif/core/identity/identity.proof.json", valid)
     assert_true(rejected(() => verify_proofs(build)))
     write("\{build}/verif/internal/policy/policy.proof.json", valid)
+    assert_true(rejected(() => verify_proofs(build)))
+    write(
+      "\{build}/verif/tests/context_paradigm/context_paradigm.proof.json",
+      valid,
+    )
     verify_proofs(build)
   })
 }
@@ -81,6 +86,10 @@ test "zero goals, unresolved goals and contradictory proof reports are rejected"
     let valid =
       #|{"result":"success","summary":{"valid":1},"failures":[]}
     write(policy, valid)
+    write(
+      "\{build}/verif/tests/context_paradigm/context_paradigm.proof.json",
+      valid,
+    )
     let reports : Array[Json] = [
       { "result": "success", "summary": { "valid": 0 }, "failures": [] },
       {

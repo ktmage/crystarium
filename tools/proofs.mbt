@@ -9,7 +9,10 @@ priv struct Proof {
 ///|
 fn verify_proofs(build : String) -> Unit raise {
   // moon prove also succeeds when proof_enabled is absent and a package is skipped.
-  for name in ["core/identity/identity", "internal/policy/policy"] {
+  for
+    name in [
+      "core/identity/identity", "internal/policy/policy", "tests/context_paradigm/context_paradigm",
+    ] {
     let file = "\{build}/verif/\{name}.proof.json"
     guard exists(file) else {
       fail(

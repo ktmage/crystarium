@@ -482,10 +482,12 @@ mise run measure _build/measurement.json
 | `core/service/metadata_test.mbt` | 既定の結合則と、サービスが指定する単位元・合成 |
 | `tests/integration/realms_test.mbt` | 兄弟間の共有、キーごとの隔離、フォールバックの遮断、利用条件の優先順位 |
 | `tests/integration/composition_test.mbt` | 入れ子の回収、失敗時の取り消し、停止時の購読解除、再起動後の順番 |
-| `extensions/commands/composition_test.mbt` | 本体を変更しない拡張、呼び出し元の所有、独立した登録順の交換 |
+| `extensions/commands/composition_test.mbt` | 呼び出し元ごとの解除、異なる名前の登録順の交換、重複の拒否、再登録後の古い解除 |
 | `loader/reconcile_test.mbt`、`modules_test.mbt` | 変更なしの再適用、部分更新、直列化、復元と再試行、準備失敗時の維持 |
 
-独立した操作の順序を変える検査は、コマンド登録のように対象名が異なるサービスの契約を例として行う。任意のプラグインの可換性をテストから一般的に証明したとは扱わない。外部コードの読み込みはResolverを差し替えた検査であり、実際のES moduleや別Wasmインスタンスとの接続検証とは区別する。
+[コマンドのテスト](../extensions/commands/composition_test.mbt)では、同じサービスに`help`と`echo`をどちらから登録しても、`help`の提供元を止めた後に`echo`を実行できることを確かめる。名前が同じ場合は、後の登録が失敗しても先に登録した処理を実行できることを確かめる。
+
+外部コードの読み込みはResolverを差し替えた検査であり、実際のES moduleや別Wasmインスタンスとの接続検証とは区別する。
 
 ### コア全体の連携
 
@@ -559,7 +561,11 @@ mise exec -- turtles --target js --file loader/entries.mbt --operators boolean -
 
 ### 形式証明
 
-[MoonBitの形式検証機能](https://docs.moonbitlang.com/en/stable/language/verification.html)を使い、本番関数の`proof_ensure`に指定した事後条件を、`moon prove`で検査する。証明用に実装を複製しない。関数の入力に事前条件は置かない。
+[MoonBitの形式検証機能](https://docs.moonbitlang.com/en/stable/language/verification.html)を使い、`moon prove`で本番関数の契約と、操作の取り消しに関する性質を検査する。
+
+#### 本番関数の契約
+
+次の2関数は実装に直接`proof_ensure`を付け、入力に事前条件を置かずに証明する。
 
 | 本番関数 | 証明する性質 |
 | --- | --- |
@@ -568,7 +574,25 @@ mise exec -- turtles --target js --file loader/entries.mbt --operators boolean -
 
 `Engine.refresh`が引数を正しく組み立てること、非同期処理が必ず終了すること、共有カウンターへの書き戻しは証明の対象外である。実行時の連携は部品テスト、結合テスト、操作順序のテストで確認する。
 
-[証明結果の検査](../tools/proofs.mbt)では、毎回空の出力先で証明を実行する。証明設定が外れてパッケージが省略されてもコマンドが成功することがあるため、両パッケージの結果を個別に読む。結果がない場合、証明が0件の場合、未証明の条件が残る場合はいずれも失敗とする。
+#### 操作の取り消し
+
+[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)のうち、操作を記録して後から取り消す部分を[履歴のモデル](../tests/context_paradigm/history.mbt)で扱う。1件の記録は操作`f`と、そのときに得た取り消し`g`の組である。状態の型も操作の件数も固定しない。
+
+| 対応箇所 | 証明すること |
+| --- | --- |
+| [定理7、11ページ](https://arxiv.org/pdf/2608.25512v1#page=11) | [track](../tests/context_paradigm/recovery.mbtp)：操作直前の状態を`x`とする。`g(f(x)) == x`なら、新しく1件を記録しても、全部取り消したときの戻り先は変わらない。ほかの状態で同じ`g`が使える必要はない。 |
+| [定理16、15ページ](https://arxiv.org/pdf/2608.25512v1#page=15) | [recover](../tests/context_paradigm/recovery.mbtp)：各記録がこの条件を満たせば、最後の1件を取り消すとその直前の状態に戻る。残った履歴に同じ手順を繰り返せば、最初の状態に戻る。 |
+| [定理43、28ページ](https://arxiv.org/pdf/2608.25512v1#page=28) | [undo_only_selectedとrecover_in_any_order](../tests/context_paradigm/independence.mbtp)：先の取り消しと、後の操作やその取り消しを入れ替えても結果が変わらないなら、どの1件を取り消しても、その1件だけを省いた状態になる。残りも同じ条件を満たすので、任意の順序で最初の状態に戻せる。 |
+
+最後の証明では、残っている履歴の末尾から数えて何件目を取り消すかを`Pick`で指定する。範囲外なら何もせず、`Finish`なら残りを逆順に取り消す。すでに記録した取り消しを使うので、別の順序でプラグインを起動し直しても同じ処理が登録されるとは仮定しない。
+
+[コマンドのモデル](../tests/context_paradigm/commands.mbtp)では、同じサービスの登録表を任意の名前で引いた結果を、空きか登録番号で表す。名前は接頭辞を付けた後のものとし、登録番号は操作ごとに固定する。空きへの登録は解除で元に戻る。名前が違えば登録と解除を入れ替えても結果は変わらない。同じ名前なら先の登録が残り、再登録で番号が変われば古い解除は効かない。
+
+本体では[終了処理を末尾に追加](../core/lifecycle/effects.mbt)し、[停止時に末尾から実行](../core/lifecycle/cleanup.mbt)する。[コマンドの解除](../extensions/commands/commands.mbt)は名前と登録番号が一致したときだけエントリーを削除する。モデルは非同期処理の競合や失敗、登録番号の採番、ハンドラーの動作、任意のプラグイン同士の独立性までは証明しない。
+
+#### 証明の実行漏れの検出
+
+[証明結果の検査](../tools/proofs.mbt)では、毎回空の出力先で証明を実行する。証明設定が外れてパッケージが省略されてもコマンドが成功することがあるため、`core/identity`、`internal/policy`、`tests/context_paradigm`の結果を個別に読む。結果がない場合、証明が0件の場合、未証明の条件が残る場合はいずれも失敗とする。
 
 ### 検査の実行
 
