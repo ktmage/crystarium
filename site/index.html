@@ -105,9 +105,7 @@
 
   <main id="main">
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-backdrop" aria-hidden="true">
-        <img class="hero-watermark" src="assets/logo-mark-wire.svg" width="900" height="900" alt="">
-      </div>
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
 
       <div class="container hero-grid">
         <div class="hero-brand">
@@ -528,6 +526,7 @@ mise exec -- moon update</code></pre>
 
   <div class="sr-only" id="live-region" aria-live="polite"></div>
 
+  <script src="assets/hero-scene.js"></script>
   <script src="assets/i18n.js"></script>
   <script src="assets/main.js"></script>
 </body>
