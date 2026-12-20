@@ -1,0 +1,10 @@
+import {
+  "ktmage/crystarium/core/runtime",
+  "ktmage/crystarium/core/service",
+  "ktmage/crystarium/adapters/async_driver",
+  "moonbitlang/async",
+}
+
+supported_targets = "+js"
+
+pkgtype(kind: "executable")

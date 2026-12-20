@@ -1,10 +1,10 @@
 import {
-  "ktmage/orbit/core/runtime",
+  "ktmage/crystarium/core/runtime",
   "moonbitlang/async",
 }
 
 import {
-  "ktmage/orbit/adapters/async_driver",
-  "ktmage/orbit/core/service",
-  "ktmage/orbit/test_support/manual_driver",
+  "ktmage/crystarium/adapters/async_driver",
+  "ktmage/crystarium/core/service",
+  "ktmage/crystarium/test_support/manual_driver",
 } for "test"

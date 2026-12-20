@@ -1,0 +1,42 @@
+{
+  "measuredAt": "2026-11-11T11:22:23.256Z",
+  "node": "v26.13.0",
+  "results": [
+    {
+      "language": "rust",
+      "read": "passed",
+      "deniedPaths": 3,
+      "componentBytes": 75696
+    },
+    {
+      "language": "typescript",
+      "read": "passed",
+      "deniedPaths": 3,
+      "componentBytes": 16719089
+    },
+    {
+      "language": "python",
+      "read": "passed",
+      "deniedPaths": 3,
+      "componentBytes": 18337548
+    }
+  ],
+  "events": [
+    "rust:start",
+    "rust:stop",
+    "typescript:start",
+    "typescript:stop",
+    "python:start",
+    "python:stop"
+  ],
+  "consumerActivations": 3,
+  "missingFilesystemProvider": "denied",
+  "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+  "tools": {
+    "@bytecodealliance/jco": "1.41.0",
+    "@bytecodealliance/jco-std": "0.10.0",
+    "@bytecodealliance/preview2-shim": "0.31.0",
+    "componentize-py": "0.25.1",
+    "rust": "1.94.0"
+  }
+}

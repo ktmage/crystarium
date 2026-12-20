@@ -4,7 +4,7 @@ let sequence : Ref[Int64] = Ref(0L)
 ///|
 fn next_id() -> Int64 {
   guard sequence.val < 9223372036854775807L else {
-    abort("Orbit identifier space exhausted")
+    abort("Crystarium identifier space exhausted")
   }
   sequence.val += 1L
   sequence.val

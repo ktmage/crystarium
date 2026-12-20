@@ -22,7 +22,7 @@ pub struct ServiceRef[T] {
 }
 
 ///|
-fn Context::ensure(self : Context) -> Unit raise OrbitError {
+fn Context::ensure(self : Context) -> Unit raise CrystariumError {
   guard self.runtime.scopes.contains(self.instance.scope) &&
     !self.runtime.scopes.is_closing(self.instance.scope) else {
     raise Closed
@@ -33,7 +33,7 @@ fn Context::ensure(self : Context) -> Unit raise OrbitError {
 }
 
 ///|
-fn CleanupContext::ensure(self : CleanupContext) -> Unit raise OrbitError {
+fn CleanupContext::ensure(self : CleanupContext) -> Unit raise CrystariumError {
   guard self.context.activation.cleanup_valid else { raise StaleContext }
 }
 

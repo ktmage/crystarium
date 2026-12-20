@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/orbit/test_support/manual_driver"
+package "ktmage/crystarium/test_support/manual_driver"
 
 import {
-  "ktmage/orbit/core/lifecycle",
+  "ktmage/crystarium/core/lifecycle",
 }
 
 // Values

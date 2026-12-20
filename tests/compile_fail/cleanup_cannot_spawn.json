@@ -1,5 +1,5 @@
 {
-  "package": "import { \"ktmage/orbit/core/runtime\", }\n",
+  "package": "import { \"ktmage/crystarium/core/runtime\", }\n",
   "valid_source": "pub fn cleanup(_context : @runtime.CleanupContext) -> Unit {\n  ()\n}\n",
   "errors": [
     {

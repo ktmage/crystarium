@@ -1,4 +1,4 @@
-name: Orbit CI
+name: Crystarium CI
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: orbit-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: crystarium-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

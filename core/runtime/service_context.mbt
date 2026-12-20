@@ -5,7 +5,7 @@ pub struct ServiceContext {
 }
 
 ///|
-pub fn ServiceContext::ensure(self : ServiceContext) -> Unit raise OrbitError {
+pub fn ServiceContext::ensure(self : ServiceContext) -> Unit raise CrystariumError {
   guard self.access.is_valid() else { raise StaleContext }
   if self.access.is_cleanup() {
     CleanupContext::{ context: self.context, }.ensure()

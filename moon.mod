@@ -1,10 +1,10 @@
-name = "ktmage/orbit"
+name = "ktmage/crystarium"
 
 version = "0.1.0"
 
 readme = "README.md"
 
-repository = "https://github.com/ktmage/orbit"
+repository = "https://github.com/ktmage/crystarium"
 
 license = "MIT"
 
@@ -14,7 +14,7 @@ description = "MoonBit向けのプラグイン管理ライブラリ"
 
 preferred_target = "js"
 
-supported_targets = "+js+wasm"
+supported_targets = "+native+js+wasm"
 
 import {
   "moonbitlang/async@0.22.5",

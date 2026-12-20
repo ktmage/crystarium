@@ -1,15 +1,15 @@
-# Orbit
+# Crystarium
 
 [English](README.md) | 日本語
 
-[![CI](https://github.com/ktmage/orbit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/orbit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
+[![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
 
-Orbitは、CordisのContext ParadigmをMoonBitで実装するプラグイン基盤です。操作と取り消しをコンテキストへ登録し、宣言した依存関係に合わせて起動・停止します。
+Crystariumは、CordisのContext ParadigmをMoonBitで実装するプラグイン基盤です。操作と取り消しをコンテキストへ登録し、宣言した依存関係に合わせて起動・停止します。
 
 > [!WARNING]
-> Orbitは実験段階のライブラリです。機能やドキュメントの整備が追いつかない場合があります。APIの安定性、セキュリティ上の安全性、継続的な保守は保証していません。
+> Crystariumは実験段階のライブラリです。機能やドキュメントの整備が追いつかない場合があります。APIの安定性、セキュリティ上の安全性、継続的な保守は保証していません。
 
-プラグインがほかのプラグインへ公開する関数や値を、サービスとして扱います。Orbitは必要なサービスが揃うまで起動を待ち、設定や実装が変更されたときは、そのサービスを使うプラグインも停止してから起動し直します。
+プラグインがほかのプラグインへ公開する関数や値を、サービスとして扱います。Crystariumは必要なサービスが揃うまで起動を待ち、設定や実装が変更されたときは、そのサービスを使うプラグインも停止してから起動し直します。
 
 「CordisのMoonBit版」として、[論文](https://arxiv.org/pdf/2608.25512v1)にある可逆な副作用、反応的な依存関係、コンテキストを通した合成を採用しています。API互換性は対象に含めません。特定のアプリケーションに依存せず、コマンドラインツールやデスクトップアプリケーションなどに組み込めます。
 
@@ -28,7 +28,7 @@ Orbitは、CordisのContext ParadigmをMoonBitで実装するプラグイン基�
 
 コードの読み込みは、ホストが`Resolver`へ実装します。`Loader.reload`は全定義の準備後に交換し、読み込み失敗では現在の構成を維持します。ファイル監視や任意のJS／Wasmバイナリーの読み込みは同梱していません。
 
-取り消しが元の変更を回収することと、独立した操作の順序を交換できることは、サービス作者の契約です。Orbitはその取り消しの保持と実行を管理します。外部へ送信済みのデータや、管理外の共有状態を自動で巻き戻すものではありません。順序に意味があるイベントでは、優先度とインスタンスの登録順を再起動後も維持します。
+取り消しが元の変更を回収することと、独立した操作の順序を交換できることは、サービス作者の契約です。Crystariumはその取り消しの保持と実行を管理します。外部へ送信済みのデータや、管理外の共有状態を自動で巻き戻すものではありません。順序に意味があるイベントでは、優先度とインスタンスの登録順を再起動後も維持します。
 
 ## 対応環境
 
@@ -41,8 +41,8 @@ JavaScriptとWebAssemblyへのコンパイルに対応しています。テス�
 [mise](https://mise.jdx.dev/getting-started.html)をインストールした環境で、リポジトリを取得して開発環境を準備します。
 
 ```sh
-git clone git@github.com:ktmage/orbit.git
-cd orbit
+git clone git@github.com:ktmage/crystarium.git
+cd crystarium
 mise trust
 mise install
 mise exec -- moon update
@@ -66,7 +66,7 @@ mise exec -- moon run examples/clock --target wasm
 
 出力するプラグインを先に登録しても、時計サービスが登録されるまで起動を待ちます。時計を登録すると`12:00`を出力し、設定を変更すると起動し直して`13:00`を出力します。最後に、登録したプラグインをすべて終了します。
 
-必要なパッケージの指定は、サンプルの[moon.pkg](examples/clock/moon.pkg)を参照してください。プラグインの登録や終了を管理する`Runtime`は`core/runtime`、サービスを識別する`ServiceKey`は`core/service`から読み込みます。`adapters/async_driver`は、Orbitが要求した非同期処理の開始と中断を、MoonBitのタスクグループで実行します。
+必要なパッケージの指定は、サンプルの[moon.pkg](examples/clock/moon.pkg)を参照してください。プラグインの登録や終了を管理する`Runtime`は`core/runtime`、サービスを識別する`ServiceKey`は`core/service`から読み込みます。`adapters/async_driver`は、Crystariumが要求した非同期処理の開始と中断を、MoonBitのタスクグループで実行します。
 
 [リビジョン更新のサンプル](examples/reload/main.mbt)では、同じ構成の再適用で再起動せず、リビジョンを変えたときだけサービスと利用側を更新します。用意済みの定義からリビジョンを選ぶResolverで、JSとWasm共通の更新経路を示します。
 
@@ -79,16 +79,20 @@ mise exec -- moon run examples/reload --target wasm
 
 `child()`は参照先を分けません。以前の親へのフォールバックが必要なコードは`shadow()`へ、厳密に分離するコードは`isolate()`へ移行します。イベントの通知先を分ける場合は`isolate_events()`を使います。
 
+## 他言語のWasmプラグイン
+
+[実験用のPoC](poc/wasm-plugins/README.ja.md)では、Rust・TypeScript・Pythonで別々にビルドしたComponentをCrystariumへ接続します。Node.jsのホスト上で、普段のファイルAPIによる読み取り、アクセスの拒否、サービス提供元の変更、終了処理を確かめます。準備とテストは、以下のコアの検査とは別に実行します。
+
 ## テストと静的検査
 
-Orbitリポジトリのルートディレクトリから、次のコマンドを実行してください。CIでも同じコマンドを使います。
+Crystariumリポジトリのルートディレクトリから、次のコマンドを実行してください。CIでも同じコマンドを使います。
 
 ```sh
 mise exec -- python3 tools/check_ci.py --target js
 mise exec -- python3 tools/check_ci.py --target wasm
 ```
 
-[check_ci.py](tools/check_ci.py)は、整形とワークフローの構文を検査し、検証ツール自体のテストを実行します。その後、パッケージ間の依存方向を調べ、指定した実行環境でOrbitのテストとサンプルを実行します。
+[check_ci.py](tools/check_ci.py)は、整形とワークフローの構文を検査し、検証ツール自体のテストを実行します。その後、パッケージ間の依存方向を調べ、指定した実行環境でCrystariumのテストとサンプルを実行します。
 
 テストの種類と、そこで確かめる内容は次のとおりです。
 
@@ -119,7 +123,7 @@ mise exec -- python3 tools/check_ci.py --target wasm
 
 各パッケージの`pkg.generated.mbti`に、公開する型と関数の一覧があります。
 
-通信やファイル操作、設定の保存は、Orbitを組み込むアプリケーションが実装します。Orbit自体が設定や診断情報を外部へ送信することはありません。
+通信やファイル操作、設定の保存は、Crystariumを組み込むアプリケーションが実装します。Crystarium自体が設定や診断情報を外部へ送信することはありません。
 
 ## ライセンス
 

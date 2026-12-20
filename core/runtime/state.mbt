@@ -33,7 +33,7 @@ pub extend Phase with Debug::{to_repr}
 
 ///|
 #derive(Debug)
-pub(all) suberror OrbitError {
+pub(all) suberror CrystariumError {
   Closed
   StaleContext
   InvalidConfig(Error)
@@ -46,7 +46,7 @@ pub(all) suberror OrbitError {
 }
 
 ///|
-pub extend OrbitError with Debug::{to_repr}
+pub extend CrystariumError with Debug::{to_repr}
 
 ///|
 #derive(Debug)

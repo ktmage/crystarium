@@ -1,12 +1,12 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/orbit/core/runtime"
+package "ktmage/crystarium/core/runtime"
 
 import {
-  "ktmage/orbit/core/dependency",
-  "ktmage/orbit/core/event",
-  "ktmage/orbit/core/identity",
-  "ktmage/orbit/core/lifecycle",
-  "ktmage/orbit/core/service",
+  "ktmage/crystarium/core/dependency",
+  "ktmage/crystarium/core/event",
+  "ktmage/crystarium/core/identity",
+  "ktmage/crystarium/core/lifecycle",
+  "ktmage/crystarium/core/service",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
@@ -21,7 +21,7 @@ pub(all) suberror EffectFailed {
 pub fn EffectFailed::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub(all) suberror OrbitError {
+pub(all) suberror CrystariumError {
   Closed
   StaleContext
   InvalidConfig(Error)
@@ -32,7 +32,7 @@ pub(all) suberror OrbitError {
   ExecutionCancelled
   DispatchFailed(EventFailure)
 }
-pub fn OrbitError::to_repr(Self) -> @debug.Repr
+pub fn CrystariumError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 pub struct CleanupContext {
@@ -164,7 +164,7 @@ pub struct ServiceContext {
   // private fields
 }
 pub fn[T] ServiceContext::effect(Self, () -> (T, async () -> Unit) raise) -> (T, async () -> Unit) raise
-pub fn ServiceContext::ensure(Self) -> Unit raise OrbitError
+pub fn ServiceContext::ensure(Self) -> Unit raise CrystariumError
 pub fn ServiceContext::metadata(Self) -> @json.Json raise
 pub fn[T] ServiceContext::optional_service(Self, @service.ServiceKey[T]) -> ServiceRef[T]? raise
 pub fn[T] ServiceContext::service(Self, @service.ServiceKey[T]) -> ServiceRef[T] raise

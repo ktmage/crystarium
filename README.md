@@ -1,17 +1,17 @@
-# Orbit
+# Crystarium
 
 English | [日本語](README.ja.md)
 
-[![CI](https://github.com/ktmage/orbit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/orbit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
+[![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
 
-Orbit is a plugin framework that implements Cordis's Context Paradigm in MoonBit. Plugins register operations and their cleanup with a context, and Orbit starts and stops them according to their declared dependencies.
+Crystarium is a plugin framework that implements Cordis's Context Paradigm in MoonBit. Plugins register operations and their cleanup with a context, and Crystarium starts and stops them according to their declared dependencies.
 
 > [!WARNING]
-> Orbit is experimental. Features and documentation may be incomplete. API stability, security, and continued maintenance are not guaranteed.
+> Crystarium is experimental. Features and documentation may be incomplete. API stability, security, and continued maintenance are not guaranteed.
 
-A service is a function or value that a plugin exposes to other plugins. Orbit waits until the required services are available before starting a plugin. When a service provider's configuration or implementation changes, Orbit also stops and restarts the plugins that depend on it.
+A service is a function or value that a plugin exposes to other plugins. Crystarium waits until the required services are available before starting a plugin. When a service provider's configuration or implementation changes, Crystarium also stops and restarts the plugins that depend on it.
 
-As a MoonBit counterpart to Cordis, Orbit adopts the [paper's](https://arxiv.org/pdf/2608.25512v1) ideas of revertible effects, reactive dependencies, and composition through contexts. API compatibility is outside its scope. Orbit is independent of any particular application and can be embedded in command-line tools, desktop applications, and other hosts.
+As a MoonBit counterpart to Cordis, Crystarium adopts the [paper's](https://arxiv.org/pdf/2608.25512v1) ideas of revertible effects, reactive dependencies, and composition through contexts. API compatibility is outside its scope. Crystarium is independent of any particular application and can be embedded in command-line tools, desktop applications, and other hosts.
 
 ## Features
 
@@ -28,11 +28,11 @@ As a MoonBit counterpart to Cordis, Orbit adopts the [paper's](https://arxiv.org
 
 The host implements code loading through `Resolver`. `Loader.reload` prepares all definitions before replacing running plugins and preserves the current configuration if loading fails. File watching and loaders for arbitrary JavaScript or Wasm binaries are not included.
 
-Service authors are responsible for ensuring that cleanup reverses an operation's changes and that independent operations can be reordered without changing the result. Orbit retains and executes the cleanup functions. It does not automatically undo data already sent externally or changes to shared state outside its control. For events where order matters, priorities and instance registration order are preserved across restarts.
+Service authors are responsible for ensuring that cleanup reverses an operation's changes and that independent operations can be reordered without changing the result. Crystarium retains and executes the cleanup functions. It does not automatically undo data already sent externally or changes to shared state outside its control. For events where order matters, priorities and instance registration order are preserved across restarts.
 
 ## Supported targets
 
-Orbit supports compilation to JavaScript and WebAssembly. JavaScript tests run on Node.js, and WebAssembly tests run on MoonBit's `moonrun`.
+Crystarium supports compilation to JavaScript and WebAssembly. JavaScript tests run on Node.js, and WebAssembly tests run on MoonBit's `moonrun`.
 
 ## Development setup
 
@@ -41,8 +41,8 @@ Orbit supports compilation to JavaScript and WebAssembly. JavaScript tests run o
 With [mise](https://mise.jdx.dev/getting-started.html) installed, clone the repository and prepare the development environment:
 
 ```sh
-git clone git@github.com:ktmage/orbit.git
-cd orbit
+git clone git@github.com:ktmage/crystarium.git
+cd crystarium
 mise trust
 mise install
 mise exec -- moon update
@@ -66,7 +66,7 @@ Both commands print:
 
 The display plugin can be registered first: it waits until the clock service is available. Registering the clock produces `12:00`; updating its configuration restarts the plugins and produces `13:00`. The example then shuts down all registered plugins.
 
-See the example's [moon.pkg](examples/clock/moon.pkg) for the required package imports. Import `Runtime`, which manages plugin registration and shutdown, from `core/runtime`, and `ServiceKey`, which identifies services, from `core/service`. The `adapters/async_driver` package uses MoonBit task groups to start and cancel asynchronous work requested by Orbit.
+See the example's [moon.pkg](examples/clock/moon.pkg) for the required package imports. Import `Runtime`, which manages plugin registration and shutdown, from `core/runtime`, and `ServiceKey`, which identifies services, from `core/service`. The `adapters/async_driver` package uses MoonBit task groups to start and cancel asynchronous work requested by Crystarium.
 
 The [revision update example](examples/reload/main.mbt) keeps plugins running when the same configuration is reapplied and updates the service and its consumer only when the revision changes. Its Resolver selects from prepared definitions to demonstrate the same update flow on JavaScript and Wasm.
 
@@ -75,20 +75,24 @@ mise exec -- moon run examples/reload --target js
 mise exec -- moon run examples/reload --target wasm
 ```
 
-Both commands print two lines: `v1` and `v2`. The [command registry](extensions/commands/commands.mbt) demonstrates an extension that uses the service API to register operations and removes them when the consumer stops, without changes to Orbit's core.
+Both commands print two lines: `v1` and `v2`. The [command registry](extensions/commands/commands.mbt) demonstrates an extension that uses the service API to register operations and removes them when the consumer stops, without changes to Crystarium's core.
 
 `child()` does not isolate service resolution. Migrate code that needs the previous fallback to parent providers to `shadow()`, or use `isolate()` for strict isolation. Use `isolate_events()` to separate event dispatch channels.
 
+## Wasm plugins in other languages
+
+The [experimental PoC](poc/wasm-plugins/README.md) connects independently built Rust, TypeScript, and Python Components to Crystarium. It exercises ordinary file APIs, access denial, service-provider changes, and cleanup on a Node.js host. Its setup and tests are separate from the core checks below.
+
 ## Tests and static checks
 
-Run the following commands from the Orbit repository root. CI uses the same commands.
+Run the following commands from the Crystarium repository root. CI uses the same commands.
 
 ```sh
 mise exec -- python3 tools/check_ci.py --target js
 mise exec -- python3 tools/check_ci.py --target wasm
 ```
 
-[check_ci.py](tools/check_ci.py) checks formatting and workflow syntax, then runs tests for the validation tools themselves. It also checks package dependency directions and runs Orbit's tests and examples on the selected target.
+[check_ci.py](tools/check_ci.py) checks formatting and workflow syntax, then runs tests for the validation tools themselves. It also checks package dependency directions and runs Crystarium's tests and examples on the selected target.
 
 | Tests | What they verify |
 | --- | --- |
@@ -117,7 +121,7 @@ The test runner compares the number of planned tests with the number completed. 
 
 Each package's `pkg.generated.mbti` lists its public types and functions.
 
-The host application implements networking, file operations, and configuration storage. Orbit itself does not send configuration or diagnostic data to external services.
+The host application implements networking, file operations, and configuration storage. Crystarium itself does not send configuration or diagnostic data to external services.
 
 ## License
 

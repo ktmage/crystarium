@@ -1,15 +1,15 @@
 import {
-  "ktmage/orbit/core/identity",
+  "ktmage/crystarium/core/identity",
   "moonbitlang/async",
 }
 
 import {
-  "ktmage/orbit/core/identity",
+  "ktmage/crystarium/core/identity",
   "moonbitlang/async",
 } for "test"
 
 import {
-  "ktmage/orbit/core/lifecycle",
-  "ktmage/orbit/adapters/async_driver",
-  "ktmage/orbit/test_support/manual_driver",
+  "ktmage/crystarium/core/lifecycle",
+  "ktmage/crystarium/adapters/async_driver",
+  "ktmage/crystarium/test_support/manual_driver",
 } for "test"

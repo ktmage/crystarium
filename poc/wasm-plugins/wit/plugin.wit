@@ -1,0 +1,12 @@
+package crystarium:poc@0.1.0;
+
+interface host {
+  record-event: func(message: string);
+}
+
+world plugin {
+  import host;
+  export start: func();
+  export read-text: func(path: string) -> result<string, string>;
+  export stop: func();
+}

@@ -30,9 +30,12 @@ def run(target):
     fixtures = sorted((ROOT / "tests/compile_fail").glob("*.mbt.txt"))
     if not fixtures:
         raise RuntimeError("型エラーの検査対象がありません。")
-    with tempfile.TemporaryDirectory(prefix="orbit-compile-fail-") as temporary:
-        root = pathlib.Path(temporary).resolve() / "orbit"
-        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", ".docs", "_build", ".mooncakes", "__pycache__"))
+    with tempfile.TemporaryDirectory(prefix="crystarium-compile-fail-") as temporary:
+        root = pathlib.Path(temporary).resolve() / "crystarium"
+        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(
+            ".git", ".docs", "_build", ".mooncakes", "__pycache__",
+            "node_modules", ".venv", "dist", "target",
+        ))
         (root / ".mooncakes").symlink_to(ROOT / ".mooncakes", target_is_directory=True)
         probe = root / "compile_probe"
         probe.mkdir()

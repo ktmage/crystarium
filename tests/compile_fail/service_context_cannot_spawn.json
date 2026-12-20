@@ -1,5 +1,5 @@
 {
-  "package": "import { \"ktmage/orbit/core/runtime\", }\n",
+  "package": "import { \"ktmage/crystarium/core/runtime\", }\n",
   "valid_source": "pub fn service_call(_context : @runtime.ServiceContext) -> Unit {\n  ()\n}\n",
   "errors": [
     {

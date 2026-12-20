@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/orbit/extensions/commands"
+package "ktmage/crystarium/extensions/commands"
 
 import {
-  "ktmage/orbit/core/runtime",
-  "ktmage/orbit/core/service",
+  "ktmage/crystarium/core/runtime",
+  "ktmage/crystarium/core/service",
   "moonbitlang/core/debug",
 }
 

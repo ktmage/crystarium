@@ -1,0 +1,14 @@
+{
+  "name": "crystarium-wasm-plugins-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node host/run.mjs"
+  },
+  "devDependencies": {
+    "@bytecodealliance/jco": "1.41.0",
+    "@bytecodealliance/jco-std": "0.10.0",
+    "@bytecodealliance/preview2-shim": "0.31.0"
+  }
+}

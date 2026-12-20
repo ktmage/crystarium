@@ -1,8 +1,8 @@
 import {
-  "ktmage/orbit/core/runtime",
-  "ktmage/orbit/core/service",
-  "ktmage/orbit/loader",
-  "ktmage/orbit/adapters/async_driver",
+  "ktmage/crystarium/core/runtime",
+  "ktmage/crystarium/core/service",
+  "ktmage/crystarium/loader",
+  "ktmage/crystarium/adapters/async_driver",
   "moonbitlang/async",
 }
 

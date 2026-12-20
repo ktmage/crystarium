@@ -39,9 +39,9 @@ def violations(root):
             continue
         package = relative.parent.as_posix()
         for imported in imports(manifest.read_text()):
-            if not imported.startswith("ktmage/orbit/"):
+            if not imported.startswith("ktmage/crystarium/"):
                 continue
-            target = imported.removeprefix("ktmage/orbit/")
+            target = imported.removeprefix("ktmage/crystarium/")
             if target.startswith("test_support/") and not package.startswith(("test_support/", "tests/")):
                 yield f"{relative}: 製品コードがテスト補助コードを参照しています: {target}"
             if package.startswith("core/"):

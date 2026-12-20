@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/orbit/core/event"
+package "ktmage/crystarium/core/event"
 
 import {
-  "ktmage/orbit/core/identity",
+  "ktmage/crystarium/core/identity",
   "moonbitlang/core/debug",
 }
 

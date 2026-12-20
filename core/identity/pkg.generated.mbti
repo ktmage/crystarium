@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/orbit/core/identity"
+package "ktmage/crystarium/core/identity"
 
 import {
   "moonbitlang/core/debug",
