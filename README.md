@@ -1,6 +1,6 @@
 # Crystarium
 
-English | [日本語](README.ja.md) | [Official site](https://ktmage.github.io/crystarium/)
+English | [日本語](README.ja.md) | [Documentation](https://ktmage.github.io/crystarium/docs/) | [Official site](https://ktmage.github.io/crystarium/)
 
 [![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
 
@@ -29,6 +29,17 @@ As a MoonBit counterpart to Cordis, Crystarium adopts the [paper's](https://arxi
 The host implements code loading through `Resolver`. `Loader.reload` prepares all definitions before replacing running plugins and preserves the current configuration if loading fails. File watching and loaders for arbitrary JavaScript or Wasm binaries are not included.
 
 Service authors are responsible for ensuring that cleanup reverses an operation's changes and that independent operations can be reordered without changing the result. Crystarium retains and executes the cleanup functions. It does not automatically undo data already sent externally or changes to shared state outside its control. For events where order matters, priorities and instance registration order are preserved across restarts.
+
+## Documentation
+
+The requirements, specifications, and design notes are rendered on the [documentation site](https://ktmage.github.io/crystarium/docs/). Their Markdown sources live in [docs/](docs/); the detailed specifications are currently written in Japanese.
+
+- [Requirements](https://ktmage.github.io/crystarium/docs/requirements.html)
+- [External specification](https://ktmage.github.io/crystarium/docs/external-spec.html)
+- [Internal specification](https://ktmage.github.io/crystarium/docs/internal-spec.html)
+- [Design decisions](https://ktmage.github.io/crystarium/docs/design-decisions.html)
+
+After editing the Markdown, regenerate the pages with `mise exec -- node tools/build_docs.js`.
 
 ## Supported targets
 
@@ -92,7 +103,7 @@ mise exec -- python3 tools/check_ci.py --target js
 mise exec -- python3 tools/check_ci.py --target wasm
 ```
 
-[check_ci.py](tools/check_ci.py) checks formatting and workflow syntax, then runs tests for the validation tools themselves. It also checks package dependency directions and runs Crystarium's tests and examples on the selected target.
+[check_ci.py](tools/check_ci.py) checks formatting and workflow syntax, then runs tests for the validation tools themselves. It also checks package dependency directions, verifies that the generated documentation pages are current, and runs Crystarium's tests and examples on the selected target.
 
 | Tests | What they verify |
 | --- | --- |
@@ -111,6 +122,7 @@ The test runner compares the number of planned tests with the number completed. 
 | --- | --- |
 | [loader](loader/) | Apply declarative configuration changes, update revisions, and restore configurations after failures. |
 | [extensions/commands](extensions/commands/) | Provide reversible command registration as a service. |
+| [docs](docs/) | Store the requirements, external specification, internal specification, and design decisions rendered on the documentation site. |
 | [crystarium (module root)](./) | Public API for plugin authors and host applications: `Runtime`, `Plugin`, `Context`, `Scope`, `Handle`, and the service and event contracts. |
 | [internal/engine](internal/engine/) | Hold runtime state, schedule changes, and drive startup, shutdown, and recovery. |
 | [core/dependency](core/dependency/) | Resolve service providers and determine shutdown order from dependencies. |

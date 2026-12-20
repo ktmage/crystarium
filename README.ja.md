@@ -1,6 +1,6 @@
 # Crystarium
 
-[English](README.md) | 日本語 | [公式サイト](https://ktmage.github.io/crystarium/)
+[English](README.md) | 日本語 | [ドキュメント](https://ktmage.github.io/crystarium/docs/) | [公式サイト](https://ktmage.github.io/crystarium/)
 
 [![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
 
@@ -29,6 +29,17 @@ Crystariumは、CordisのContext ParadigmをMoonBitで実装するプラグイ�
 コードの読み込みは、ホストが`Resolver`へ実装します。`Loader.reload`は全定義の準備後に交換し、読み込み失敗では現在の構成を維持します。ファイル監視や任意のJS／Wasmバイナリーの読み込みは同梱していません。
 
 取り消しが元の変更を回収することと、独立した操作の順序を交換できることは、サービス作者の契約です。Crystariumはその取り消しの保持と実行を管理します。外部へ送信済みのデータや、管理外の共有状態を自動で巻き戻すものではありません。順序に意味があるイベントでは、優先度とインスタンスの登録順を再起動後も維持します。
+
+## ドキュメント
+
+要件定義書、仕様書、設計判断は[ドキュメントサイト](https://ktmage.github.io/crystarium/docs/)で公開しています。Markdownの原本は[docs/](docs/)に置いています。詳細な仕様書は現在日本語で書いています。
+
+- [要件定義書](https://ktmage.github.io/crystarium/docs/requirements.html)
+- [外部仕様書](https://ktmage.github.io/crystarium/docs/external-spec.html)
+- [内部仕様書](https://ktmage.github.io/crystarium/docs/internal-spec.html)
+- [設計判断まとめ](https://ktmage.github.io/crystarium/docs/design-decisions.html)
+
+Markdownを編集した後は、`mise exec -- node tools/build_docs.js`でページを生成し直します。
 
 ## 対応環境
 
@@ -92,7 +103,7 @@ mise exec -- python3 tools/check_ci.py --target js
 mise exec -- python3 tools/check_ci.py --target wasm
 ```
 
-[check_ci.py](tools/check_ci.py)は、整形とワークフローの構文を検査し、検証ツール自体のテストを実行します。その後、パッケージ間の依存方向を調べ、指定した実行環境でCrystariumのテストとサンプルを実行します。
+[check_ci.py](tools/check_ci.py)は、整形とワークフローの構文を検査し、検証ツール自体のテストを実行します。その後、パッケージ間の依存方向と生成済みドキュメントが最新であることを確かめ、指定した実行環境でCrystariumのテストとサンプルを実行します。
 
 テストの種類と、そこで確かめる内容は次のとおりです。
 
@@ -113,6 +124,7 @@ mise exec -- python3 tools/check_ci.py --target wasm
 | --- | --- |
 | [loader](loader/) | 宣言した構成を差分適用し、リビジョン更新と失敗時の復元を進める |
 | [extensions/commands](extensions/commands/) | 可逆なコマンド登録をサービスとして提供する |
+| [docs](docs/) | 要件定義書、外部仕様書、内部仕様書、設計判断を保存し、ドキュメントサイトで公開する |
 | [crystarium（モジュール直下）](./) | プラグイン作者とホスト向けの公開API。`Runtime`、`Plugin`、`Context`、`Scope`、`Handle`とサービス・イベントの契約を提供する |
 | [internal/engine](internal/engine/) | ランタイムの状態、変更のスケジューリング、起動・停止、復旧を担当する |
 | [core/dependency](core/dependency/) | サービスの提供元を探し、依存関係から停止する順序を決める |

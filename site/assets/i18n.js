@@ -32,7 +32,7 @@ window.CRYSTARIUM_I18N = {
     "hero.facet1": "Reversible effects",
     "hero.facet2": "Reactive dependencies",
     "hero.facet3": "Composition through contexts",
-    "hero.readmeLink": "Read the README",
+    "hero.readmeLink": "Read the docs",
 
     "code.copy": "Copy",
     "code.copied": "Copied",
@@ -116,28 +116,29 @@ window.CRYSTARIUM_I18N = {
     "start.tabsAria": "Run target tabs",
     "start.guideLink": "Read the full setup guide",
 
-    "resources.title": "Documentation and examples",
+    "resources.title": "Documentation",
     "resources.lead":
-      "Links to the README, examples, the Wasm plugin PoC for other languages, and the repository.",
+      "Read the requirements, external specification, internal design, and design decisions directly on this site. The specifications are currently published in Japanese.",
 
-    "resources.readmeEn.title": "README",
-    "resources.readmeEn.desc":
-      "Features, development setup, examples, tests, and source layout.",
+    "resources.requirements.title": "Requirements",
+    "resources.requirements.desc":
+      "Purpose, functional requirements, non-functional requirements, and constraints.",
 
-    "resources.readmeJa.title": "README (Japanese)",
-    "resources.readmeJa.desc": "The overview and setup guide in Japanese.",
+    "resources.externalSpec.title": "External specification",
+    "resources.externalSpec.desc":
+      "Public API, operations, state, and error handling for host applications and plugins.",
 
-    "resources.clock.title": "Clock service",
-    "resources.clock.desc":
-      "A plugin that provides the time and a plugin that waits for it and displays it.",
+    "resources.internalSpec.title": "Internal specification",
+    "resources.internalSpec.desc":
+      "Package split, state, processing flow, and test strategy for Crystarium itself.",
 
-    "resources.reload.title": "Revision updates",
-    "resources.reload.desc":
-      "Keeps instances running when the same configuration is reapplied, and updates only when the revision changes.",
+    "resources.designDecisions.title": "Design decisions",
+    "resources.designDecisions.desc":
+      "Design choices and their reasons for implementing the Context Paradigm in MoonBit.",
 
-    "resources.wasm.title": "Wasm plugins in other languages",
-    "resources.wasm.desc":
-      "An experiment connecting Rust, TypeScript, and Python components to Crystarium on a Node.js host.",
+    "resources.readme.title": "README",
+    "resources.readme.desc":
+      "Overview, development setup, examples, tests, and source layout.",
 
     "resources.github.title": "GitHub",
     "resources.github.desc": "Source code, issues, and contribution guidance.",
@@ -195,7 +196,7 @@ window.CRYSTARIUM_I18N = {
     "hero.facet1": "取り消せる操作",
     "hero.facet2": "依存関係に応じた再構成",
     "hero.facet3": "コンテキストによる合成",
-    "hero.readmeLink": "README を読む",
+    "hero.readmeLink": "ドキュメントを読む",
 
     "code.copy": "コピー",
     "code.copied": "コピーしました",
@@ -279,28 +280,28 @@ window.CRYSTARIUM_I18N = {
     "start.tabsAria": "実行ターゲットのタブ",
     "start.guideLink": "セットアップ手順の全文を読む",
 
-    "resources.title": "ドキュメントとサンプル",
+    "resources.title": "ドキュメント",
     "resources.lead":
-      "README、サンプルコード、他言語の Wasm プラグイン PoC、リポジトリへのリンク。",
+      "要件定義書、外部仕様書、内部仕様書、設計判断をサイト内で読めます。仕様書は日本語で公開しています。",
 
-    "resources.readmeEn.title": "README",
-    "resources.readmeEn.desc":
+    "resources.requirements.title": "要件定義書",
+    "resources.requirements.desc":
+      "Crystarium が満たす目的、機能要件、非機能要件、制約。",
+
+    "resources.externalSpec.title": "外部仕様書",
+    "resources.externalSpec.desc":
+      "アプリケーションとプラグインから使う API、操作、状態、エラー。",
+
+    "resources.internalSpec.title": "内部仕様書",
+    "resources.internalSpec.desc": "コードの分割、状態、処理の流れ、テスト方針。",
+
+    "resources.designDecisions.title": "設計判断まとめ",
+    "resources.designDecisions.desc":
+      "Context Paradigm を MoonBit で実装するために選んだ設計と理由。",
+
+    "resources.readme.title": "README",
+    "resources.readme.desc":
       "機能、開発環境の準備、サンプル、テスト、ディレクトリ構成。",
-
-    "resources.readmeJa.title": "README（日本語）",
-    "resources.readmeJa.desc": "日本語で読む概要とセットアップ手順。",
-
-    "resources.clock.title": "時計サービス",
-    "resources.clock.desc":
-      "時刻を提供するプラグインと、それを待って表示するプラグイン。",
-
-    "resources.reload.title": "リビジョン更新",
-    "resources.reload.desc":
-      "同じ構成の再適用ではインスタンスを維持し、リビジョンが変わったときだけ更新するサンプル。",
-
-    "resources.wasm.title": "他言語の Wasm プラグイン",
-    "resources.wasm.desc":
-      "Rust・TypeScript・Python のコンポーネントを、Node.js ホスト上の Crystarium に接続する実験。",
 
     "resources.github.title": "GitHub",
     "resources.github.desc":

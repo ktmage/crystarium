@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>設計判断まとめ — Crystarium Docs</title>
+  <meta name="description" content="Context Paradigm の実装で採用した設計判断と理由。">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/design-decisions.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../#top" aria-label="Crystarium ホーム">
+        <img src="../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="サイト">
+        <a href="../#start">はじめる</a>
+        <a href="index.html">ドキュメント</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="ドキュメント一覧">
+      <nav class="docs-nav" aria-label="ドキュメント">
+<a class="docs-nav-home" href="index.html">ドキュメント</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Crystarium を使う</p>
+<a class="docs-nav-link" href="requirements.html">要件定義書</a>
+<a class="docs-nav-link" href="external-spec.html">外部仕様書</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Crystarium を開発する</p>
+<a class="docs-nav-link" href="internal-spec.html">内部仕様書</a>
+<a class="docs-nav-link is-active" href="design-decisions.html" aria-current="page">設計判断まとめ</a>
+</div>
+</nav>
+
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="設計判断まとめ">設計判断まとめ</h1>
+<h2 id="cordisへの準拠を何で判断するか">Cordisへの準拠を何で判断するか</h2>
+<ul>
+<li>状態: 決定</li>
+<li>結果: Context Paradigmの構成原理</li>
+</ul>
+<p><a href="https://arxiv.org/pdf/2608.25512v1">A Programming Paradigm for Spatiotemporal Composability v1</a>の可逆な副作用、反応的な依存関係、コンテキストによる仲介を対象にする。
+MoonBitの型と非同期処理で実現し、API名やTypeScriptの実行互換性は判定条件に含めない。
+独自サービスを本体の変更なしで追加し、利用側の停止によってその操作を取り消せることを受入条件にする。</p>
+<h2 id="寿命の親子関係をサービスの参照先にも使うか">寿命の親子関係をサービスの参照先にも使うか</h2>
+<ul>
+<li>状態: 決定</li>
+<li>結果: 分離する</li>
+</ul>
+<p>論文の隔離と仲介の議論に沿って、キーとサービスの領域で提供元を選ぶ。
+所有する親を変更しただけで参照先が変わることを避けるため、通常の子スコープはサービスを共有する。
+厳密な隔離では外側へ戻らず、共有したい場合は同じ領域を明示する。
+親側の提供元へ戻る用途は、別の<code>shadow</code>操作として保持する。</p>
+<h2 id="可逆性と独立性をどこまで保証するか">可逆性と独立性をどこまで保証するか</h2>
+<ul>
+<li>状態: 決定</li>
+<li>結果: 管理された操作の契約に限定する</li>
+</ul>
+<p>Crystariumは操作の所有、取り消しの保持、依存する実行の終了待ちを実施する。
+サービス作者は、取り消しが他の登録を壊さないことと、独立した操作の順序を交換できることを保証する。
+論文でも可逆性と合成の成立には操作側の条件があるため、外部への書き込みや任意の共有状態まで自動で巻き戻すとは説明しない。
+<code>waterfall</code>のように順序に意味がある処理では、優先度と安定した登録順を維持する。</p>
+<h2 id="サービスの操作を誰の寿命に結び付けるか">サービスの操作を誰の寿命に結び付けるか</h2>
+<ul>
+<li>状態: 決定</li>
+<li>結果: 呼び出し元</li>
+</ul>
+<p>コマンドを利用側が登録した場合、その利用側の停止で登録を取り消す必要がある。
+サービスの依存先は提供元が宣言した参照を使い、取り消しの所有は呼び出し元へ伝える。
+サービスを連鎖して呼び出しても、所有者を途中の提供元へ移さない。</p>
+<h2 id="利用条件をどの形式で合成するか">利用条件をどの形式で合成するか</h2>
+<ul>
+<li>状態: 決定</li>
+<li>結果: キーごとのJSONと合成関数</li>
+</ul>
+<p>サービスの値は型付きキーで保持し、利用条件は呼び出しごとに渡す。
+既定ではJSONオブジェクトを浅く統合し、コンテキストの指定をプラグインの宣言より優先する。
+独自の単位元と結合則を満たす合成関数をサービス作者が選べるようにする。
+利用条件のスキーマと合成の正しさは、そのサービスの契約として検証する。</p>
+<h2 id="宣言した構成の更新をどこで実装するか">宣言した構成の更新をどこで実装するか</h2>
+<ul>
+<li>状態: 決定</li>
+<li>結果: コアの上のローダー</li>
+</ul>
+<p>安定した宣言ID、差分適用、復元は<code>loader</code>が受け持つ。
+コアの停止順、終了の再試行、参照の保持を利用し、二つ目のライフサイクル管理を作らない。
+復元は停止と再起動を伴い、途中の通知や外部への出力が消えるトランザクションではない。</p>
+<h2 id="コードの読み込みをjsとwasmで共通化するか">コードの読み込みをJSとWasmで共通化するか</h2>
+<ul>
+<li>状態: 決定</li>
+<li>結果: 定義を受け取る境界を共通化する</li>
+</ul>
+<p>論文の言語横断の設計を、実行形式の互換性と混同しない。
+ホストがコードとABIを検証し、<code>Resolver</code>から<code>Plugin[Json]</code>を返す方式を採る。
+読み込みが成功した後の差分適用、依存する実行の停止、失敗時の復元は両ターゲットで共有する。
+実ファイルの監視、ES moduleの読み込み、独立したWasmインスタンスとの橋渡しは、内部仕様書で接続設計を定め、ホストが実装する。</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/design-decisions.md" target="_blank" rel="noopener noreferrer">このページの Markdown を GitHub で見る</a></p>
+      <nav class="docs-pager" aria-label="ドキュメントの移動">
+<a class="docs-pager-link" href="internal-spec.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">内部仕様書</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="このページの目次">
+<nav class="docs-toc-nav" aria-label="このページの目次">
+<p class="docs-toc-title">このページの目次</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#cordisへの準拠を何で判断するか">Cordisへの準拠を何で判断するか</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#寿命の親子関係をサービスの参照先にも使うか">寿命の親子関係をサービスの参照先にも使うか</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#可逆性と独立性をどこまで保証するか">可逆性と独立性をどこまで保証するか</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#サービスの操作を誰の寿命に結び付けるか">サービスの操作を誰の寿命に結び付けるか</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#利用条件をどの形式で合成するか">利用条件をどの形式で合成するか</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#宣言した構成の更新をどこで実装するか">宣言した構成の更新をどこで実装するか</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#コードの読み込みをjsとwasmで共通化するか">コードの読み込みをJSとWasmで共通化するか</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../">Crystarium サイトへ</a></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -25,6 +25,7 @@ def verify(target):
     )
     execute(sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py")
     execute(sys.executable, "tools/check_architecture.py")
+    execute("node", "tools/build_docs.js", "--check")
     check_tests(target)
     check_compile_fail(target)
     for example in ("clock", "reload"):

@@ -1,0 +1,44 @@
+{
+  "pages": [
+    {
+      "slug": "index",
+      "file": "README.md",
+      "title": "ドキュメント",
+      "description": "Crystarium の要件・外部仕様・内部仕様・設計判断をまとめた開発者向けドキュメント。",
+      "group": "",
+      "order": 0
+    },
+    {
+      "slug": "requirements",
+      "file": "requirements.md",
+      "title": "要件定義書",
+      "description": "Crystarium が満たす目的、機能要件、非機能要件、制約。",
+      "group": "Crystarium を使う",
+      "order": 1
+    },
+    {
+      "slug": "external-spec",
+      "file": "external-spec.md",
+      "title": "外部仕様書",
+      "description": "アプリケーションとプラグインから使う API、操作、状態、エラーの仕様。",
+      "group": "Crystarium を使う",
+      "order": 2
+    },
+    {
+      "slug": "internal-spec",
+      "file": "internal-spec.md",
+      "title": "内部仕様書",
+      "description": "コードの分割、状態、処理の流れ、テスト方針。",
+      "group": "Crystarium を開発する",
+      "order": 3
+    },
+    {
+      "slug": "design-decisions",
+      "file": "design-decisions.md",
+      "title": "設計判断まとめ",
+      "description": "Context Paradigm の実装で採用した設計判断と理由。",
+      "group": "Crystarium を開発する",
+      "order": 4
+    }
+  ]
+}

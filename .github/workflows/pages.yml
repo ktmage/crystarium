@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "docs/**"
+      - "tools/build_docs.js"
+      - "tools/vendor/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
