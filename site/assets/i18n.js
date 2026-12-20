@@ -170,10 +170,10 @@ window.CRYSTARIUM_I18N = {
   ja: {
     "meta.title": "Crystarium — プラグインを、依存関係で組み立てる",
     "meta.description":
-      "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作と型付きサービスで、依存関係に従ってプラグインを起動・停止します。",
+      "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。取り消せる操作、型付きサービス、依存関係に応じた再構成で、プラグインを起動・停止します。",
 
     "a11y.skip": "本文へスキップ",
-    "a11y.menu": "ナビゲーションを切り替える",
+    "a11y.menu": "メニューを開閉",
     "a11y.copyCode": "コードをコピー",
     "a11y.newTab": "（新しいタブで開く）",
     "a11y.primaryNav": "メインナビゲーション",
@@ -193,13 +193,13 @@ window.CRYSTARIUM_I18N = {
     "hero.title":
       'プラグインを、<br><span class="accent">依存関係で組み立てる。</span>',
     "hero.lead":
-      "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。型付きのサービスを待ち、提供元が変われば利用側を組み直し、停止時には実行中の処理と終了処理の完了を待ちます。",
+      "Crystarium は、Cordis の Context Paradigm を MoonBit で実装したプラグイン基盤です。必要な型付きサービスが揃ってから起動し、提供元が変われば起動し直し、停止時は非同期処理と後始末が終わるまで待ちます。",
     "hero.ctaStart": "はじめる",
     "hero.ctaGitHub": "GitHub で見る",
     "hero.facetsLabel": "三つの色が表す、三つの考え",
     "hero.facet1": "取り消せる操作",
-    "hero.facet2": "反応的な依存関係",
-    "hero.facet3": "コンテキストを通した合成",
+    "hero.facet2": "依存関係に応じた再構成",
+    "hero.facet3": "コンテキストによる合成",
     "hero.readmeLink": "README を読む",
 
     "code.copy": "コピー",
@@ -207,11 +207,11 @@ window.CRYSTARIUM_I18N = {
     "code.output": "出力",
     "code.tabPlugin": "プラグイン",
     "code.tabHost": "ホスト",
-    "code.fullExample": "完全なサンプル",
+    "code.fullExample": "サンプルの全文",
     "code.tabsAria": "サンプルコードのタブ",
 
     "spec.aria": "プロジェクトの基本情報",
-    "spec.targets.label": "対象",
+    "spec.targets.label": "ターゲット",
     "spec.targets.value": "JavaScript + WebAssembly",
     "spec.core.label": "コア",
     "spec.core.value": "core/runtime",
@@ -222,72 +222,72 @@ window.CRYSTARIUM_I18N = {
 
     "features.title": "三つの考えを、ひとつの基盤へ。",
     "features.lead":
-      "Cordis から受け継いだ三つの考え — 取り消せる操作、反応的な依存関係、コンテキストを通した合成 — で、プラグインの寿命を組み立てます。",
+      "小さなコアが、Cordis から受け継いだ三つの考え — 取り消せる操作、依存関係に応じた再構成、コンテキストによる合成 — で、プラグインのライフサイクルを管理します。",
 
-    "features.pillar1.title": "取り消しできる操作",
+    "features.pillar1.title": "取り消せる操作",
     "features.pillar1.lead":
-      "ctx.with_effect で操作をまとめ、EffectHandle.dispose() でその操作だけを取り消せます。",
-    "features.pillar1.item1.title": "まとめて回収する",
+      "ctx.with_effect で処理をひとまとめにし、EffectHandle.dispose() でその単位だけを取り消せます。",
+    "features.pillar1.item1.title": "まとめて後始末する",
     "features.pillar1.item1.desc":
-      "タスク、資源、購読、子プラグインをまとめて回収します。",
-    "features.pillar1.item2.title": "止まるまで待つ",
+      "タスク、リソース、購読、子プラグインをまとめて解放します。",
+    "features.pillar1.item2.title": "停止完了まで待つ",
     "features.pillar1.item2.desc":
-      "停止時は非同期処理へ中断を求め、終了処理が完了するまで待ちます。失敗した箇所から再試行できます。",
+      "停止時は非同期処理を中断し、後始末が終わるまで待ちます。途中で失敗しても、その箇所から再試行できます。",
 
-    "features.pillar2.title": "依存関係に反応する",
+    "features.pillar2.title": "依存関係に応じた再構成",
     "features.pillar2.lead":
-      "型付きサービスと明示した要求が、プラグインを起動できる時をランタイムに伝えます。",
-    "features.pillar2.item1.title": "型付きのサービス",
+      "サービスの型と必要な依存を明示することで、いつ起動できるかをランタイムが判断します。",
+    "features.pillar2.item1.title": "型付きサービス",
     "features.pillar2.item1.desc":
       "ServiceKey<T> で関数や値を識別し、必須のサービスが揃ってから起動します。",
-    "features.pillar2.item2.title": "変更で組み直す",
+    "features.pillar2.item2.title": "変更に合わせて再起動",
     "features.pillar2.item2.desc":
-      "提供元の設定や実装が変われば、利用するプラグインを止めてから起動し直します。",
+      "提供元の設定や実装が変わると、利用側のプラグインもいったん停止して起動し直します。",
     "features.pillar2.item3.title": "柔軟なイベント配信",
     "features.pillar2.item3.desc":
-      "順番に、並行に、途中で打ち切る、次の処理へ渡す。優先度と登録順は再起動後も維持されます。",
+      "順次実行や並列実行、途中での打ち切り、次のハンドラへの委譲に対応します。優先度と登録順は再起動後も保たれます。",
 
-    "features.pillar3.title": "コンテキストを通した合成",
+    "features.pillar3.title": "コンテキストによる合成",
     "features.pillar3.lead":
-      "スコープ、領域、宣言的な構成の適用で、プラグインの寿命を組み合わせます。",
-    "features.pillar3.item1.title": "スコープと領域",
+      "スコープと領域の分離、宣言的なロードで、プラグインのライフサイクルを組み合わせます。",
+    "features.pillar3.item1.title": "スコープと領域の分離",
     "features.pillar3.item1.desc":
-      "scope.child() で寿命をまとめ、scope.isolate(key.realm()) でキーごとの参照先を分けられます。同じ領域を渡せば、兄弟スコープでも提供元を共有できます。",
-    "features.pillar3.item2.title": "宣言的な構成の適用",
+      "scope.child() でライフサイクルを束ね、scope.isolate(key.realm()) でキーごとに参照先を分離できます。同じ領域を渡せば、兄弟スコープ間で提供元を共有できます。",
+    "features.pillar3.item2.title": "宣言的なロードと差分反映",
     "features.pillar3.item2.desc":
-      "Loader.reload は安定した ID で差分を適用します。変更のない実行は維持し、失敗した場合は前の構成の復元を試みます。",
-    "features.pillar3.item3.title": "状態を観察できる",
+      "Loader.reload は安定した ID に基づく差分だけを適用します。変更のないインスタンスは止めずに維持し、失敗時は前の構成へ戻します。",
+    "features.pillar3.item3.title": "実行状態の検査",
     "features.pillar3.item3.desc":
-      "プラグインの状態、参照しているサービス、エラー、設定変更の結果を実行中に調べられます。",
+      "プラグインの状態、選択された提供元、エラー、設定の反映結果を実行中に確認できます。",
 
     "quote.text":
-      '<span class="q1">取り消せる操作。</span><span class="q2">反応的な依存関係。</span><span class="q3">コンテキストを通した合成。</span>',
-    "quote.source": "Cordis の Context Paradigm の論文より",
+      '<span class="q1">取り消せる操作。</span><span class="q2">依存関係に応じた再構成。</span><span class="q3">コンテキストによる合成。</span>',
+    "quote.source": "Cordis の Context Paradigm 論文より",
     "quote.link": "論文を読む",
 
     "how.title": "三つの部品で、組み立てる。",
     "how.lead":
-      "プラグインは、キーで契約を定義し、提供と要求を宣言します。あとはランタイムに任せれば、必要なサービスが揃った順に起動し、変更に合わせて組み直します。",
-    "how.step1.title": "キーで契約を定義する",
+      "キーで契約を定義し、提供するサービスと必要なサービスを宣言すれば、あとはランタイムが引き受けます。必要なサービスが揃ったプラグインから起動し、変更があれば組み直します。",
+    "how.step1.title": "契約を定義する",
     "how.step1.desc":
-      "ServiceKey とイベントのキーが、プラグイン間で共有する型と識別子になります。",
+      "サービスとイベントのキーに、プラグイン間で共有する識別子と型を持たせます。",
     "how.step2.title": "提供と要求を宣言する",
     "how.step2.desc":
-      "Plugin::new に provides と requires を渡します。起動処理は Context を受け取り、サービスを提供し、後始末を登録します。",
-    "how.step3.title": "ランタイムに寿命を任せる",
+      "Plugin::new に provides と requires を渡します。起動関数は Context を受け取り、サービスの公開や後始末の登録を行います。",
+    "how.step3.title": "ランタイムに組み立てを任せる",
     "how.step3.desc":
-      "install、update、replace、remove は Operation を返します。必要なサービスを待ち、依存関係に沿って停止の順序を決めます。",
+      "install、update、replace、remove は Operation を返します。ランタイムは必須サービスが揃うのを待ち、依存関係に沿って停止順を決めます。",
 
-    "start.title": "時計のサンプルを、動かす。",
+    "start.title": "時計のサンプルを動かす。",
     "start.lead":
-      "クローンして依存関係を取得し、JavaScript または WebAssembly 向けに実行します。どちらでも、同じ 2 行が出力されます。",
+      "リポジトリをクローンして依存関係を取得し、JavaScript または WebAssembly でサンプルを実行します。どちらのターゲットでも同じ 2 行が出力されます。",
     "start.requirements":
-      "現在の mise 設定と CI は、mise を導入した macOS（Apple Silicon）を対象にしています。",
+      "現在の開発環境と CI は、mise を導入した Apple Silicon の macOS を対象としています。",
     "start.setup": "環境を準備する",
     "start.run": "実行する",
     "start.output": "出力",
-    "start.tabsAria": "実行対象のタブ",
-    "start.guideLink": "詳しい準備手順を読む",
+    "start.tabsAria": "実行ターゲットのタブ",
+    "start.guideLink": "セットアップ手順の全文を読む",
 
     "resources.title": "読む、動かす、確かめる。",
     "resources.lead":
@@ -295,10 +295,10 @@ window.CRYSTARIUM_I18N = {
 
     "resources.readmeEn.title": "README",
     "resources.readmeEn.desc":
-      "機能、開発環境、サンプル、テスト、ソース構成の概要。",
+      "機能、開発環境の準備、サンプル、テスト、ディレクトリ構成。",
 
     "resources.readmeJa.title": "README（日本語）",
-    "resources.readmeJa.desc": "日本語での概要と使い方。",
+    "resources.readmeJa.desc": "日本語で読む概要とセットアップ手順。",
 
     "resources.clock.title": "時計サービス",
     "resources.clock.desc":
@@ -306,11 +306,11 @@ window.CRYSTARIUM_I18N = {
 
     "resources.reload.title": "リビジョン更新",
     "resources.reload.desc":
-      "同じ構成の再適用では再起動せず、リビジョンが変わったときだけ更新する例。",
+      "同じ構成の再適用ではインスタンスを維持し、リビジョンが変わったときだけ更新するサンプル。",
 
     "resources.wasm.title": "他言語の Wasm プラグイン",
     "resources.wasm.desc":
-      "Rust・TypeScript・Python で作った Component を、Node.js ホストで Crystarium に接続する実験。",
+      "Rust・TypeScript・Python のコンポーネントを、Node.js ホスト上の Crystarium に接続する実験。",
 
     "resources.github.title": "GitHub",
     "resources.github.desc":
@@ -319,11 +319,11 @@ window.CRYSTARIUM_I18N = {
     "status.kicker": "ステータス",
     "status.title": "実験段階のソフトウェアです",
     "status.desc":
-      "Crystarium は開発中のライブラリです。機能やドキュメントが未整備な場合があり、API の安定性、セキュリティ上の安全性、継続的な保守は保証していません。",
+      "Crystarium は現在開発中です。機能やドキュメントが未整備な部分があり、API の安定性、セキュリティ、継続的なメンテナンスは保証していません。",
     "status.link": "README の注意事項を読む",
 
     "footer.tagline": "Cordis の Context Paradigm を MoonBit で。",
-    "footer.explore": "探す",
+    "footer.explore": "目次",
     "footer.project": "プロジェクト",
     "footer.features": "機能",
     "footer.how": "仕組み",
@@ -334,6 +334,6 @@ window.CRYSTARIUM_I18N = {
     "footer.license": "MIT ライセンス",
     "footer.paper": "論文",
     "footer.rights": "© 2026 ktmage · MIT ライセンス",
-    "footer.built": "MoonBit のプロジェクト。GitHub Pages で公開。"
+    "footer.built": "MoonBit で開発。GitHub Pages で公開。"
   }
 };
