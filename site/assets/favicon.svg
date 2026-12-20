@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="14" y1="10" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8ff4ff"/>
+      <stop offset=".5" stop-color="#6f7dff"/>
+      <stop offset="1" stop-color="#b56bff"/>
+    </linearGradient>
+    <linearGradient id="s" x1="32" y1="11" x2="45" y2="38" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".08"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#070b18"/>
+  <rect x=".75" y=".75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#9fb4ff" stroke-opacity=".18"/>
+  <g transform="translate(10 8) scale(.72)">
+    <path d="M32 3 54 17 49 49 32 61 15 49 10 17Z" fill="url(#g)"/>
+    <path d="M32 3 32 61 15 49 10 17Z" fill="#fff" fill-opacity=".1"/>
+    <path d="M32 3 54 17 43 33 32 23Z" fill="url(#s)"/>
+    <path d="M54 17 43 33 49 49 32 61 32 23Z" fill="#030716" fill-opacity=".22"/>
+    <path d="M32 3 54 17 49 49 32 61 15 49 10 17Z" fill="none" stroke="#e9fbff" stroke-opacity=".7" stroke-width="1.2"/>
+  </g>
+</svg>

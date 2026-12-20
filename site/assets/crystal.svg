@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <defs>
+    <radialGradient id="glow" cx="280" cy="270" r="270" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7ce7ff" stop-opacity=".22"/>
+      <stop offset=".45" stop-color="#8f7bff" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#8f7bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nodeGlow" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#bff7ff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#bff7ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gemMain" x1="280" y1="60" x2="300" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c7fbff"/>
+      <stop offset=".3" stop-color="#7cc8ff"/>
+      <stop offset=".62" stop-color="#7c7dff"/>
+      <stop offset=".86" stop-color="#b06bff"/>
+      <stop offset="1" stop-color="#ff9fe3"/>
+    </linearGradient>
+    <linearGradient id="gemLeft" x1="140" y1="195" x2="170" y2="395" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b9f8ff"/>
+      <stop offset=".55" stop-color="#5f9bff"/>
+      <stop offset="1" stop-color="#7a6cff"/>
+    </linearGradient>
+    <linearGradient id="gemRight" x1="420" y1="130" x2="430" y2="375" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd3f4"/>
+      <stop offset=".45" stop-color="#ff9fe3"/>
+      <stop offset="1" stop-color="#8c7bff"/>
+    </linearGradient>
+    <linearGradient id="orbitGrad" x1="40" y1="280" x2="520" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7ce7ff" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#7ce7ff" stop-opacity=".55"/>
+      <stop offset=".65" stop-color="#a58cff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff8fd8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="280" cy="270" r="270" fill="url(#glow)"/>
+
+  <g transform="rotate(-18 280 280)">
+    <ellipse cx="280" cy="280" rx="238" ry="84" fill="none" stroke="url(#orbitGrad)" stroke-width="1.3"/>
+  </g>
+  <g transform="rotate(28 280 280)" opacity=".7">
+    <ellipse cx="280" cy="280" rx="208" ry="72" fill="none" stroke="url(#orbitGrad)" stroke-width="1"/>
+  </g>
+
+  <circle cx="88" cy="246" r="18" fill="url(#nodeGlow)"/>
+  <circle cx="88" cy="246" r="4" fill="#bff7ff" fill-opacity=".9"/>
+  <circle cx="478" cy="318" r="18" fill="url(#nodeGlow)"/>
+  <circle cx="478" cy="318" r="3.5" fill="#ffb7ee" fill-opacity=".9"/>
+  <circle cx="356" cy="108" r="13" fill="url(#nodeGlow)"/>
+  <circle cx="356" cy="108" r="2.5" fill="#d8c8ff" fill-opacity=".8"/>
+
+  <g>
+    <path d="M155 195 105 245 140 395 200 300Z" fill="url(#gemLeft)"/>
+    <path d="M155 195 105 245 160 255Z" fill="#fff" fill-opacity=".32"/>
+    <path d="M155 195 200 300 160 255Z" fill="#fff" fill-opacity=".14"/>
+    <path d="M105 245 160 255 200 300 140 395Z" fill="#030716" fill-opacity=".16"/>
+    <path d="M155 195 160 255 140 395" fill="none" stroke="#fff" stroke-opacity=".25"/>
+    <path d="M155 195 105 245 140 395 200 300Z" fill="none" stroke="#eafcff" stroke-opacity=".45" stroke-width="1.2"/>
+  </g>
+
+  <g>
+    <path d="M420 130 470 190 432 375 372 265Z" fill="url(#gemRight)"/>
+    <path d="M420 130 470 190 418 215Z" fill="#fff" fill-opacity=".35"/>
+    <path d="M420 130 372 265 418 215Z" fill="#fff" fill-opacity=".15"/>
+    <path d="M470 190 418 215 372 265 432 375Z" fill="#030716" fill-opacity=".16"/>
+    <path d="M420 130 418 215 432 375" fill="none" stroke="#fff" stroke-opacity=".25"/>
+    <path d="M420 130 470 190 432 375 372 265Z" fill="none" stroke="#eafcff" stroke-opacity=".45" stroke-width="1.2"/>
+  </g>
+
+  <g>
+    <path d="M280 60 200 130 188 320 270 470 360 350 370 160Z" fill="url(#gemMain)"/>
+    <path d="M280 60 200 130 280 140Z" fill="#fff" fill-opacity=".28"/>
+    <path d="M280 60 370 160 280 140Z" fill="#fff" fill-opacity=".38"/>
+    <path d="M200 130 280 140 275 300 188 320Z" fill="#fff" fill-opacity=".1"/>
+    <path d="M280 140 370 160 360 350 275 300Z" fill="#030716" fill-opacity=".18"/>
+    <path d="M188 320 275 300 270 470Z" fill="#030716" fill-opacity=".22"/>
+    <path d="M275 300 360 350 270 470Z" fill="#fff" fill-opacity=".08"/>
+    <path d="M280 60 280 140 275 300 270 470M200 130 280 140 370 160" fill="none" stroke="#fff" stroke-opacity=".26"/>
+    <path d="M280 60 200 130 188 320 270 470 360 350 370 160Z" fill="none" stroke="#eafcff" stroke-opacity=".55" stroke-width="1.4"/>
+  </g>
+
+  <path d="M104 112l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#bff7ff" fill-opacity=".5"/>
+  <path d="M452 402l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffb7ee" fill-opacity=".45"/>
+  <circle cx="72" cy="378" r="2" fill="#9aefff" fill-opacity=".6"/>
+  <circle cx="492" cy="120" r="2.5" fill="#c7b6ff" fill-opacity=".5"/>
+  <circle cx="330" cy="500" r="1.8" fill="#ffb7ee" fill-opacity=".55"/>
+</svg>

@@ -16,7 +16,13 @@ def execute(*command):
 
 def verify(target):
     execute("moon", "fmt", "--check")
-    execute("actionlint", "-shellcheck=", "-pyflakes=", ".github/workflows/ci.yml")
+    execute(
+        "actionlint",
+        "-shellcheck=",
+        "-pyflakes=",
+        ".github/workflows/ci.yml",
+        ".github/workflows/pages.yml",
+    )
     execute(sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py")
     execute(sys.executable, "tools/check_architecture.py")
     check_tests(target)
