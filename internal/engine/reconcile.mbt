@@ -40,8 +40,8 @@ fn next_action(
 }
 
 ///|
-fn Runtime::resolve(
-  self : Runtime,
+fn Engine::resolve(
+  self : Engine,
   instance : Instance,
 ) -> @dependency.Resolution {
   @dependency.resolve(

@@ -8,13 +8,13 @@ pub(all) suberror EffectFailed {
 pub extend EffectFailed with Debug::{to_repr}
 
 ///|
-pub async fn[T] Context::with_effect(
-  self : Context,
-  body : async (Context) -> T,
+pub async fn[T] ActivationPort::with_effect(
+  self : ActivationPort,
+  body : async (ActivationPort) -> T,
 ) -> (T, @lifecycle.EffectHandle) {
   self.ensure()
   let (effects, handle) = self.effects.child()
-  let context : Context = { ..self, effects, nested: true, }
+  let context : ActivationPort = { ..self, effects, nested: true, }
   let result = effects.tasks().run(self.runtime.driver, () => body(context))
   let value = match result {
     @lifecycle.Succeeded(value) => value
@@ -33,13 +33,13 @@ pub async fn[T] Context::with_effect(
 }
 
 ///|
-fn Context::event_scope(self : Context) -> @identity.ScopeId {
+fn ActivationPort::event_scope(self : ActivationPort) -> @identity.ScopeId {
   self.runtime.scopes.event_scope(self.instance.scope)
 }
 
 ///|
-fn Context::own_subscription(
-  self : Context,
+fn ActivationPort::own_subscription(
+  self : ActivationPort,
   subscription : @event.Subscription,
 ) -> @event.Subscription raise {
   let effect = self.effects.add(() => subscription.remove(), stop=() => {
@@ -54,8 +54,8 @@ fn Context::own_subscription(
 }
 
 ///|
-pub fn[C] Context::install(
-  self : Context,
+pub fn[C] ActivationPort::install(
+  self : ActivationPort,
   plugin : Plugin[C],
   config : C,
 ) -> (Handle, Operation) raise {
@@ -63,8 +63,8 @@ pub fn[C] Context::install(
 }
 
 ///|
-pub fn[T] Context::publish(
-  self : Context,
+pub fn[T] ActivationPort::publish(
+  self : ActivationPort,
   key : @service.ServiceKey[T],
   value : T,
 ) -> (Handle, Operation) raise {

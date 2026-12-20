@@ -1,7 +1,5 @@
 import {
-  "ktmage/crystarium/core/runtime",
-  "ktmage/crystarium/core/service",
-  "ktmage/crystarium/core/identity",
+  "ktmage/crystarium",
 }
 
 import {

@@ -1,18 +1,21 @@
 ///|
 async fn main {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
-    let key : @service.ServiceKey[String] = @service.ServiceKey::new("version")
-    let display : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let key : @crystarium.ServiceKey[String] = @crystarium.ServiceKey::new(
+      "version",
+    )
+    let display : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => println(ctx.service(key).call(version => version)),
       requires=[{ key: key.id(), required: true, }],
     )
     ignore(runtime.root().install(display, ()).1.wait())
     let resolver = @loader.Resolver::new(reference => {
-      @runtime.Plugin::new((ctx, _) => ctx.provide(key, reference.revision), provides=[
-        key.id(),
-      ])
+      @crystarium.Plugin::new(
+        (ctx, _) => ctx.provide(key, reference.revision),
+        provides=[key.id()],
+      )
     })
     let entry : @loader.ModuleEntry = {
       id: "version-service",

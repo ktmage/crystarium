@@ -1,7 +1,7 @@
 ///|
 pub(all) struct Entry {
   id : String
-  plugin : @runtime.Plugin[Json]
+  plugin : @crystarium.Plugin[Json]
   config : Json
   enabled : Bool
 }
@@ -9,7 +9,7 @@ pub(all) struct Entry {
 ///|
 pub fn Entry::new(
   id : String,
-  plugin : @runtime.Plugin[Json],
+  plugin : @crystarium.Plugin[Json],
   config : Json,
   enabled~ : Bool = true,
 ) -> Entry {
@@ -27,7 +27,7 @@ fn Entry::equivalent(self : Entry, other : Entry) -> Bool {
 ///|
 priv struct Record {
   mut entry : Entry
-  mut handle : @runtime.Handle?
+  mut handle : @crystarium.Handle?
 }
 
 ///|
@@ -35,7 +35,7 @@ priv struct Record {
 pub(all) struct EntrySnapshot {
   id : String
   enabled : Bool
-  instance : @runtime.Snapshot?
+  instance : @crystarium.Snapshot?
 }
 
 ///|
@@ -45,7 +45,7 @@ pub extend EntrySnapshot with Debug::{to_repr}
 #derive(Debug)
 pub(all) suberror LoaderError {
   InvalidEntry(String)
-  ApplyFailed(String, @runtime.OperationResult)
+  ApplyFailed(String, @crystarium.OperationResult)
   ReconcileFailed(Error, Error?)
   RecoveryFailed(Error)
   Closed

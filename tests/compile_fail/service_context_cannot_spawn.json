@@ -1,6 +1,6 @@
 {
-  "package": "import { \"ktmage/crystarium/core/runtime\", }\n",
-  "valid_source": "pub fn service_call(_context : @runtime.ServiceContext) -> Unit {\n  ()\n}\n",
+  "package": "import { \"ktmage/crystarium\", }\n",
+  "valid_source": "pub fn service_call(_context : @crystarium.ServiceContext) -> Unit {\n  ()\n}\n",
   "errors": [
     {
       "code": 4015,

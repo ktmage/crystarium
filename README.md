@@ -66,7 +66,7 @@ Both commands print:
 
 The display plugin can be registered first: it waits until the clock service is available. Registering the clock produces `12:00`; updating its configuration restarts the plugins and produces `13:00`. The example then shuts down all registered plugins.
 
-See the example's [moon.pkg](examples/clock/moon.pkg) for the required package imports. Import `Runtime`, which manages plugin registration and shutdown, from `core/runtime`, and `ServiceKey`, which identifies services, from `core/service`. The `adapters/async_driver` package uses MoonBit task groups to start and cancel asynchronous work requested by Crystarium.
+See the example's [moon.pkg](examples/clock/moon.pkg) for the required package imports. Import `Runtime`, `Plugin`, and `ServiceKey` from the public API package at the module root, `ktmage/crystarium`. The `adapters/async_driver` package implements the `Driver` contract using MoonBit task groups to start and cancel asynchronous work requested by Crystarium.
 
 The [revision update example](examples/reload/main.mbt) keeps plugins running when the same configuration is reapplied and updates the service and its consumer only when the revision changes. Its Resolver selects from prepared definitions to demonstrate the same update flow on JavaScript and Wasm.
 
@@ -111,7 +111,8 @@ The test runner compares the number of planned tests with the number completed. 
 | --- | --- |
 | [loader](loader/) | Apply declarative configuration changes, update revisions, and restore configurations after failures. |
 | [extensions/commands](extensions/commands/) | Provide reversible command registration as a service. |
-| [core/runtime](core/runtime/) | Accept plugin registrations and changes, and coordinate startup and shutdown. |
+| [crystarium (module root)](./) | Public API for plugin authors and host applications: `Runtime`, `Plugin`, `Context`, `Scope`, `Handle`, and the service and event contracts. |
+| [internal/engine](internal/engine/) | Hold runtime state, schedule changes, and drive startup, shutdown, and recovery. |
 | [core/dependency](core/dependency/) | Resolve service providers and determine shutdown order from dependencies. |
 | [core/service](core/service/) | Store service values and return typed references. |
 | [core/lifecycle](core/lifecycle/) | Request cancellation, wait for asynchronous work to finish, and run cleanup. |

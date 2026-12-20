@@ -1,6 +1,6 @@
 ///|
-pub struct Context {
-  priv runtime : Runtime
+pub struct ActivationPort {
+  priv runtime : Engine
   priv instance : Instance
   priv activation : Activation
   priv effects : @lifecycle.EffectScope
@@ -9,12 +9,12 @@ pub struct Context {
 
 ///|
 pub struct CleanupContext {
-  priv context : Context
+  priv context : ActivationPort
 }
 
 ///|
 pub struct ServiceRef[T] {
-  priv context : Context
+  priv context : ActivationPort
   priv cleanup : Bool
   priv binding : @service.Binding
   priv key : @service.ServiceKey[T]
@@ -22,7 +22,7 @@ pub struct ServiceRef[T] {
 }
 
 ///|
-fn Context::ensure(self : Context) -> Unit raise CrystariumError {
+fn ActivationPort::ensure(self : ActivationPort) -> Unit raise CrystariumError {
   guard self.runtime.scopes.contains(self.instance.scope) &&
     !self.runtime.scopes.is_closing(self.instance.scope) else {
     raise Closed
@@ -38,7 +38,7 @@ fn CleanupContext::ensure(self : CleanupContext) -> Unit raise CrystariumError {
 }
 
 ///|
-fn Context::invocation(self : Context) -> @event.Invocation {
+fn ActivationPort::invocation(self : ActivationPort) -> @event.Invocation {
   @event.Invocation::new((body, on_cancel) => {
     guard self.activation.normal_valid && !self.effects.tasks().is_stopping() else {
       raise @event.DispatchCancelled
@@ -61,8 +61,8 @@ fn[T] unwrap_completion(result : @lifecycle.Completion[T]) -> T raise {
 }
 
 ///|
-fn[T] Context::get_service(
-  self : Context,
+fn[T] ActivationPort::get_service(
+  self : ActivationPort,
   key : @service.ServiceKey[T],
   required : Bool,
   cleanup : Bool,
@@ -87,8 +87,8 @@ fn[T] Context::get_service(
 }
 
 ///|
-pub fn[T] Context::service(
-  self : Context,
+pub fn[T] ActivationPort::service(
+  self : ActivationPort,
   key : @service.ServiceKey[T],
 ) -> ServiceRef[T] raise {
   self.ensure()
@@ -96,8 +96,8 @@ pub fn[T] Context::service(
 }
 
 ///|
-pub fn[T] Context::optional_service(
-  self : Context,
+pub fn[T] ActivationPort::optional_service(
+  self : ActivationPort,
   key : @service.ServiceKey[T],
 ) -> ServiceRef[T]? raise {
   self.ensure()

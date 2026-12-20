@@ -1,6 +1,6 @@
 {
-  "package": "import { \"ktmage/crystarium/core/runtime\", }\n",
-  "valid_source": "pub fn install(scope : @runtime.Scope, plugin : @runtime.Plugin[Int]) -> Unit raise {\n  ignore(scope.install(plugin, 42))\n}\n",
+  "package": "import { \"ktmage/crystarium\", }\n",
+  "valid_source": "pub fn install(scope : @crystarium.Scope, plugin : @crystarium.Plugin[Int]) -> Unit raise {\n  ignore(scope.install(plugin, 42))\n}\n",
   "errors": [
     {
       "code": 4014,

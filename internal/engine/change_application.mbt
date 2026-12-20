@@ -1,5 +1,5 @@
 ///|
-fn Runtime::activate_change(self : Runtime, change : Change) -> Unit {
+fn Engine::activate_change(self : Engine, change : Change) -> Unit {
   for id, definition in change.replacements {
     if self.instances.get(id) is Some(instance) && instance.desired {
       try {
@@ -62,7 +62,7 @@ fn Runtime::activate_change(self : Runtime, change : Change) -> Unit {
 }
 
 ///|
-fn Runtime::apply_change(self : Runtime, change : Change) -> Unit {
+fn Engine::apply_change(self : Engine, change : Change) -> Unit {
   for id in change.reset_failures {
     if self.instances.get(id) is Some(instance) {
       instance.fatal = None

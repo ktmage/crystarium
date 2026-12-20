@@ -1,16 +1,16 @@
 ///|
 pub struct Loader {
-  priv scope : @runtime.Scope
+  priv scope : @crystarium.Scope
   priv records : Map[String, Record]
   priv mutex : @async.Mutex
   priv mut committed : Array[Entry]
   priv mut dirty : Bool
   priv mut closed : Bool
-  priv modules : Map[(String, String), @runtime.Plugin[Json]]
+  priv modules : Map[(String, String), @crystarium.Plugin[Json]]
 }
 
 ///|
-pub fn Loader::new(scope : @runtime.Scope) -> Loader {
+pub fn Loader::new(scope : @crystarium.Scope) -> Loader {
   {
     scope,
     records: Map([]),
@@ -83,20 +83,25 @@ async fn Loader::commit(self : Loader, entries : Array[Entry]) -> Unit {
 }
 
 ///|
-async fn await_operation(id : String, operation : @runtime.Operation) -> Unit {
+async fn await_operation(
+  id : String,
+  operation : @crystarium.Operation,
+) -> Unit {
   let result = operation.wait()
-  guard result is @runtime.Succeeded(_) else { raise ApplyFailed(id, result) }
+  guard result is @crystarium.OperationResult::Succeeded(_) else {
+    raise ApplyFailed(id, result)
+  }
 }
 
 ///|
 async fn Record::settle(self : Record) -> Unit {
   guard self.handle is Some(handle) else { return }
   if handle.snapshot().failures.any(fn(failure) {
-      failure.phase == @runtime.Stop
+      failure.phase == @crystarium.Phase::Stop
     }) {
     await_operation(self.entry.id, handle.retry_stop())
   }
-  if handle.snapshot().state == @runtime.Removed {
+  if handle.snapshot().state == @crystarium.State::Removed {
     self.handle = None
   }
 }
@@ -138,7 +143,7 @@ async fn Loader::apply(self : Loader, entries : Array[Entry]) -> Unit {
       }
       Some(handle) =>
         if !record.entry.equivalent(entry) ||
-          handle.snapshot().state == @runtime.Failed {
+          handle.snapshot().state == @crystarium.State::Failed {
           let operation = handle.replace(entry.plugin, entry.config)
           record.entry = entry
           await_operation(entry.id, operation)

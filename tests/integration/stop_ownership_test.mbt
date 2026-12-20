@@ -1,7 +1,7 @@
 ///|
 async test "removing a fallback provider preserves a pending consumer stop" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let child = runtime.root().shadow()
     let shared : @service.ServiceKey[Int32] = @service.ServiceKey::new("shared")
     let downstream : @service.ServiceKey[Int32] = @service.ServiceKey::new(
@@ -11,12 +11,14 @@ async test "removing a fallback provider preserves a pending consumer stop" {
     let release = @manual_driver.Gate::new()
     let leaf_finished = @manual_driver.Gate::new()
     let middle_cleanups = Ref(0)
-    let provider : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, value) => ctx.provide(shared, value),
       provides=[shared.id()],
     )
-    let replacement : @runtime.Plugin[Unit] = @runtime.Plugin::new((_, _) => ())
-    let middle : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let replacement : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((_, _) => {
+      ()
+    })
+    let middle : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide(downstream, 3)
         ignore(ctx.effect(_ => middle_cleanups.val += 1))
@@ -24,7 +26,7 @@ async test "removing a fallback provider preserves a pending consumer stop" {
       provides=[downstream.id()],
       requires=[{ key: shared.id(), required: true, }],
     )
-    let leaf : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let leaf : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ignore(
           ctx.effect(_ => {
@@ -53,17 +55,19 @@ async test "removing a fallback provider preserves a pending consumer stop" {
     release.open()
     leaf_finished.wait()
     let removed = Some(removing.wait(timeout_ms=200)) catch {
-      @runtime.WaitTimeout => None
+      @crystarium.CrystariumError::WaitTimeout => None
       error => raise error
     }
     let observed = (
-      removed is Some(@runtime.Succeeded(_)),
-      replacing.result() is Some(@runtime.Cancelled(_, _)),
+      removed is Some(@crystarium.OperationResult::Succeeded(_)),
+      replacing.result() is Some(@crystarium.OperationResult::Cancelled(_, _)),
       near.snapshot().state,
       middle_handle.snapshot().state,
       middle_cleanups.val,
     )
-    let independent : @runtime.Plugin[Unit] = @runtime.Plugin::new((_, _) => ())
+    let independent : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((_, _) => {
+      ()
+    })
     let (unrelated, unrelated_install) = runtime
       .root()
       .shadow()
@@ -71,8 +75,11 @@ async test "removing a fallback provider preserves a pending consumer stop" {
     let unrelated_result = unrelated_install.wait(timeout_ms=1000)
     let unrelated_state = unrelated.snapshot().state
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_true(unrelated_result is @runtime.Succeeded(_))
-    assert_eq(unrelated_state, @runtime.Active)
-    assert_eq(observed, (true, true, @runtime.Active, @runtime.Waiting, 1))
+    assert_true(unrelated_result is @crystarium.OperationResult::Succeeded(_))
+    assert_eq(unrelated_state, @crystarium.State::Active)
+    assert_eq(
+      observed,
+      (true, true, @crystarium.State::Active, @crystarium.State::Waiting, 1),
+    )
   })
 }

@@ -1,6 +1,6 @@
 ///|
-fn Runtime::fail_instance(
-  self : Runtime,
+fn Engine::fail_instance(
+  self : Engine,
   instance : Instance,
   activation : Activation,
   phase : Phase,
@@ -47,7 +47,7 @@ fn Runtime::fail_instance(
 }
 
 ///|
-fn Runtime::report_failed_stops(self : Runtime, change : Change) -> Unit {
+fn Engine::report_failed_stops(self : Engine, change : Change) -> Unit {
   let failed_stops : Array[Failure] = []
   for id in change.stop_targets {
     if self.instances.get(id) is Some(instance) &&

@@ -1,5 +1,5 @@
 import {
-  "ktmage/crystarium/core/runtime",
+  "ktmage/crystarium",
   "ktmage/crystarium/core/service",
   "ktmage/crystarium/adapters/async_driver",
   "ktmage/crystarium/test_support/manual_driver",

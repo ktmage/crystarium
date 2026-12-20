@@ -1,5 +1,5 @@
 ///|
-fn Runtime::refresh(self : Runtime) -> Unit {
+fn Engine::refresh(self : Engine) -> Unit {
   let mut advanced = true
   while advanced {
     advanced = false

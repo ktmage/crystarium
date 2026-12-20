@@ -1,12 +1,12 @@
 ///|
 async test "nested effects retract subscriptions without stopping their plugin" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @event.EmitKey[Int32, Int32] = @event.EmitKey::new("tick")
-    let context : Ref[@runtime.Context?] = Ref(None)
-    let nested : Ref[@runtime.Context?] = Ref(None)
+    let context : Ref[@crystarium.Context?] = Ref(None)
+    let nested : Ref[@crystarium.Context?] = Ref(None)
     let effect : Ref[@lifecycle.EffectHandle?] = Ref(None)
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       context.val = Some(ctx)
       let (_, handle) = ctx.with_effect(child => {
         nested.val = Some(child)
@@ -19,13 +19,13 @@ async test "nested effects retract subscriptions without stopping their plugin" 
     assert_eq(context.val.unwrap().emit(key, 1).length(), 1)
     effect.val.unwrap().dispose()
     assert_eq(context.val.unwrap().emit(key, 1).length(), 0)
-    assert_eq(handle.snapshot().state, @runtime.Active)
+    assert_eq(handle.snapshot().state, @crystarium.State::Active)
     assert_true(
       try {
         ignore(nested.val.unwrap().emit(key, 1))
         false
       } catch {
-        @runtime.StaleContext => true
+        @crystarium.CrystariumError::StaleContext => true
         error => raise error
       },
     )
@@ -36,9 +36,9 @@ async test "nested effects retract subscriptions without stopping their plugin" 
 ///|
 async test "a failed nested action rolls back its completed registrations" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let values : Array[String] = []
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(
         ctx.with_effect(fn(child) -> Unit raise {
           ignore(child.effect(_ => values.push("undone")))
@@ -50,7 +50,8 @@ async test "a failed nested action rolls back its completed registrations" {
       }
     })
     assert_true(
-      runtime.root().install(plugin, ()).1.wait() is @runtime.Succeeded(_),
+      runtime.root().install(plugin, ()).1.wait()
+      is @crystarium.OperationResult::Succeeded(_),
     )
     assert_eq(values, ["undone"])
     ignore(runtime.close().wait())
@@ -61,18 +62,18 @@ async test "a failed nested action rolls back its completed registrations" {
 ///|
 async test "ordered middleware keeps its position across a plugin restart" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @event.WaterfallKey[Int32, Int32] = @event.WaterfallKey::new(
       "pipeline",
     )
-    let add : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let add : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(ctx.on_waterfall(key, (value, next) => next(value + 1)))
     })
-    let double : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let double : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(ctx.on_waterfall(key, (value, next) => next(value * 2)))
     })
-    let context : Ref[@runtime.Context?] = Ref(None)
-    let sender : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let context : Ref[@crystarium.Context?] = Ref(None)
+    let sender : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       context.val = Some(ctx)
     })
     let (handle, first) = runtime.root().install(add, ())
@@ -89,28 +90,29 @@ async test "ordered middleware keeps its position across a plugin restart" {
 ///|
 async test "disposing a nested publisher stops its dependents and preserves the owner" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("dynamic")
     let effect : Ref[@lifecycle.EffectHandle?] = Ref(None)
-    let operation : Ref[@runtime.Operation?] = Ref(None)
-    let parent : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let operation : Ref[@crystarium.Operation?] = Ref(None)
+    let parent : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       let (_, handle) = ctx.with_effect(child => {
         operation.val = Some(child.publish(key, 42).1)
       })
       effect.val = Some(handle)
     })
-    let consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new((_, _) => (), requires=[
-      { key: key.id(), required: true, },
-    ])
+    let consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
+      (_, _) => (),
+      requires=[{ key: key.id(), required: true, }],
+    )
     let (owner, installed) = runtime.root().install(parent, ())
     ignore(installed.wait())
     ignore(runtime.observe_operation(operation.val.unwrap()).wait())
     let (dependent, started) = runtime.root().install(consumer, ())
     ignore(started.wait())
-    assert_eq(dependent.snapshot().state, @runtime.Active)
+    assert_eq(dependent.snapshot().state, @crystarium.State::Active)
     effect.val.unwrap().dispose()
-    assert_eq(dependent.snapshot().state, @runtime.Waiting)
-    assert_eq(owner.snapshot().state, @runtime.Active)
+    assert_eq(dependent.snapshot().state, @crystarium.State::Waiting)
+    assert_eq(owner.snapshot().state, @crystarium.State::Active)
     ignore(runtime.close().wait())
   })
 }
@@ -118,15 +120,15 @@ async test "disposing a nested publisher stops its dependents and preserves the 
 ///|
 async test "nested subscriptions withdraw before cancelled tasks finish" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @event.EmitKey[Int32, Int32] = @event.EmitKey::new("tick")
-    let context : Ref[@runtime.Context?] = Ref(None)
+    let context : Ref[@crystarium.Context?] = Ref(None)
     let effect : Ref[@lifecycle.EffectHandle?] = Ref(None)
     let entered = @manual_driver.Gate::new()
     let cancelled = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
     let never = @manual_driver.Gate::new()
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       context.val = Some(ctx)
       let (_, handle) = ctx.with_effect(child => {
         ignore(child.on_emit(key, value => value))
@@ -162,7 +164,7 @@ async test "nested subscriptions withdraw before cancelled tasks finish" {
 ///|
 async test "service effects forwarded through another service remain owned by the original caller" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let register : @service.ServiceKey[() -> Unit raise] = @service.ServiceKey::new(
       "register",
     )
@@ -170,7 +172,7 @@ async test "service effects forwarded through another service remain owned by th
       "forwarding",
     )
     let active = Ref(0)
-    let provider : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide_with(register, call => {
           fn() raise {
@@ -185,7 +187,7 @@ async test "service effects forwarded through another service remain owned by th
       },
       provides=[register.id()],
     )
-    let middle : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let middle : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide_with(forwarding, call => {
           let dependency = call.service(register)
@@ -195,7 +197,7 @@ async test "service effects forwarded through another service remain owned by th
       provides=[forwarding.id()],
       requires=[{ key: register.id(), required: true, }],
     )
-    let caller : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let caller : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => ctx.service(forwarding).call(forward => forward()),
       requires=[{ key: forwarding.id(), required: true, }],
     )
@@ -207,7 +209,7 @@ async test "service effects forwarded through another service remain owned by th
     assert_eq(active.val, 1)
     ignore(handle.remove().wait())
     assert_eq(active.val, 0)
-    assert_eq(middle_handle.snapshot().state, @runtime.Active)
+    assert_eq(middle_handle.snapshot().state, @crystarium.State::Active)
     ignore(runtime.close().wait())
   })
 }
@@ -215,11 +217,11 @@ async test "service effects forwarded through another service remain owned by th
 ///|
 async test "failed service actions leave no empty cleanup registrations in their caller" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[() -> Unit raise] = @service.ServiceKey::new(
       "failing",
     )
-    let provider : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide_with(key, call => {
           fn() raise {
@@ -233,7 +235,7 @@ async test "failed service actions leave no empty cleanup registrations in their
       },
       provides=[key.id()],
     )
-    let caller : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let caller : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         for _ in 0..<100 {
           ctx.service(key).call(run => run()) catch {
@@ -255,11 +257,11 @@ async test "failed service actions leave no empty cleanup registrations in their
 ///|
 async test "a nested rollback failure preserves both causes and retries during owner shutdown" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let fail = Ref(true)
     let released = Ref(false)
     let caught = Ref(false)
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(
         ctx.with_effect(fn(child) -> Unit raise {
           ignore(
@@ -273,7 +275,7 @@ async test "a nested rollback failure preserves both causes and retries during o
           raise ServiceFactoryError
         }),
       ) catch {
-        @runtime.EffectFailed(
+        @crystarium.EffectFailed::EffectFailed(
           ServiceFactoryError,
           @lifecycle.CleanupFailed(
             _,
@@ -284,12 +286,14 @@ async test "a nested rollback failure preserves both causes and retries during o
       }
     })
     let (handle, installed) = runtime.root().install(plugin, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
     assert_true(caught.val)
     assert_false(handle.snapshot().pending_cleanup.is_empty())
     assert_false(released.val)
     fail.val = false
-    assert_true(handle.remove().wait() is @runtime.Succeeded(_))
+    assert_true(
+      handle.remove().wait() is @crystarium.OperationResult::Succeeded(_),
+    )
     assert_true(released.val)
     ignore(runtime.close().wait())
   })

@@ -1,11 +1,13 @@
 ///|
 pub struct ServiceContext {
-  priv context : Context
+  priv context : ActivationPort
   priv access : @service.CallAccess
 }
 
 ///|
-pub fn ServiceContext::ensure(self : ServiceContext) -> Unit raise CrystariumError {
+pub fn ServiceContext::ensure(
+  self : ServiceContext,
+) -> Unit raise CrystariumError {
   guard self.access.is_valid() else { raise StaleContext }
   if self.access.is_cleanup() {
     CleanupContext::{ context: self.context, }.ensure()
@@ -40,8 +42,8 @@ pub fn[T] ServiceContext::optional_service(
 }
 
 ///|
-pub fn[T] Context::provide_with(
-  self : Context,
+pub fn[T] ActivationPort::provide_with(
+  self : ActivationPort,
   key : @service.ServiceKey[T],
   factory : (ServiceContext) -> T raise,
 ) -> Unit raise {

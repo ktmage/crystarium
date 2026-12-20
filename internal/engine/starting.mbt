@@ -1,6 +1,6 @@
 ///|
-fn Runtime::begin_start(
-  self : Runtime,
+fn Engine::begin_start(
+  self : Engine,
   instance : Instance,
   resolution : @dependency.Resolution,
 ) -> Unit {
@@ -38,7 +38,7 @@ fn Runtime::begin_start(
   instance.missing = []
   self.dependencies.select(instance.id, resolution.selections)
   self.notify(instance)
-  let context : Context = {
+  let context : ActivationPort = {
     runtime: self,
     instance,
     activation,

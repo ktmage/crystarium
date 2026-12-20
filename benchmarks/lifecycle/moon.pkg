@@ -1,7 +1,5 @@
 import {
-  "ktmage/crystarium/core/runtime",
-  "ktmage/crystarium/core/service",
-  "ktmage/crystarium/core/event",
+  "ktmage/crystarium",
   "ktmage/crystarium/adapters/async_driver",
   "moonbitlang/core/bench",
   "moonbitlang/async",

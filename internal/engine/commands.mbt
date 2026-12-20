@@ -9,7 +9,8 @@ pub fn[C] Handle::update(
       "update requires the installed plugin definition; use replace",
     )
   }
-  self.request_replacement(plugin, config, expected_definition=plugin.identity)
+  let definition = plugin.bind(config)
+  self.request_replacement(definition, expected_definition=plugin.identity)
 }
 
 ///|
@@ -18,14 +19,35 @@ pub fn[C] Handle::replace(
   plugin : Plugin[C],
   config : C,
 ) -> Operation raise {
-  self.request_replacement(plugin, config)
+  let definition = plugin.bind(config)
+  self.request_replacement(definition)
 }
 
 ///|
-fn[C] Handle::request_replacement(
+pub fn Handle::update_bound(
   self : Handle,
-  plugin : Plugin[C],
-  config : C,
+  definition : BoundPlugin,
+) -> Operation raise {
+  guard self.instance.definition.identity == definition.identity else {
+    raise ContractViolation(
+      "update requires the installed plugin definition; use replace",
+    )
+  }
+  self.request_replacement(definition, expected_definition=definition.identity)
+}
+
+///|
+pub fn Handle::replace_bound(
+  self : Handle,
+  definition : BoundPlugin,
+) -> Operation raise {
+  self.request_replacement(definition)
+}
+
+///|
+fn Handle::request_replacement(
+  self : Handle,
+  definition : BoundPlugin,
   expected_definition? : @identity.KeyId,
 ) -> Operation raise {
   guard self.instance.desired else { raise Closed }
@@ -39,7 +61,6 @@ fn[C] Handle::request_replacement(
     ) {
     raise StopFailed
   }
-  let definition = plugin.bind(config)
   self.runtime.validate_definition(
     self.instance.scope,
     self.instance.id,
@@ -148,13 +169,13 @@ pub fn Scope::close(self : Scope) -> Operation {
 }
 
 ///|
-pub fn Runtime::close(self : Runtime) -> Operation {
+pub fn Engine::close(self : Engine) -> Operation {
   self.root().close()
 }
 
 ///|
-fn Runtime::supersede(
-  self : Runtime,
+fn Engine::supersede(
+  self : Engine,
   change : Change,
   targets : Array[@identity.InstanceId],
   cancel_queued~ : Bool = true,
@@ -237,7 +258,7 @@ fn Runtime::supersede(
 }
 
 ///|
-fn Runtime::preempt(self : Runtime, change : Change) -> Unit {
+fn Engine::preempt(self : Engine, change : Change) -> Unit {
   self.prepare_change(change)
   self.supersede(change, change.affected)
   for id in change.removals {

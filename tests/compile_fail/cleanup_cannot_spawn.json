@@ -1,6 +1,6 @@
 {
-  "package": "import { \"ktmage/crystarium/core/runtime\", }\n",
-  "valid_source": "pub fn cleanup(_context : @runtime.CleanupContext) -> Unit {\n  ()\n}\n",
+  "package": "import { \"ktmage/crystarium\", }\n",
+  "valid_source": "pub fn cleanup(_context : @crystarium.CleanupContext) -> Unit {\n  ()\n}\n",
   "errors": [
     {
       "code": 4015,

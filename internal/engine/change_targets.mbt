@@ -1,5 +1,5 @@
 ///|
-fn Runtime::planned_providers(self : Runtime) -> @dependency.ProviderIndex {
+fn Engine::planned_providers(self : Engine) -> @dependency.ProviderIndex {
   let projected = self.providers.copy()
   for pending in self.changes {
     if pending.phase is Queued || pending.phase is Done {
@@ -17,8 +17,8 @@ fn Runtime::planned_providers(self : Runtime) -> @dependency.ProviderIndex {
 }
 
 ///|
-fn Runtime::planned_definition(
-  self : Runtime,
+fn Engine::planned_definition(
+  self : Engine,
   instance : Instance,
   change : Change,
 ) -> BoundPlugin {
@@ -36,8 +36,8 @@ fn Runtime::planned_definition(
 }
 
 ///|
-fn Runtime::future_available(
-  self : Runtime,
+fn Engine::future_available(
+  self : Engine,
   change : Change,
   projected : @dependency.ProviderIndex,
 ) -> Map[@identity.InstanceId, Unit] {
@@ -71,7 +71,7 @@ fn Runtime::future_available(
 }
 
 ///|
-fn Runtime::prepare_change(self : Runtime, change : Change) -> Unit {
+fn Engine::prepare_change(self : Engine, change : Change) -> Unit {
   let projected = self.planned_providers()
   for id, definition in change.replacements {
     if self.instances.get(id) is Some(instance) && instance.desired {

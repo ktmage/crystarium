@@ -5,10 +5,10 @@ suberror RejectedConfig
 ///|
 async test "unchanged entries keep their activation while changed entries retain their instance identity" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
     let starts : Array[Json] = []
-    let plugin : @runtime.Plugin[Json] = @runtime.Plugin::new((_, config) => {
+    let plugin : @crystarium.Plugin[Json] = @crystarium.Plugin::new((_, config) => {
       starts.push(config)
     })
     let first = @loader.Entry::new("first", plugin, 1)
@@ -41,10 +41,10 @@ async test "unchanged entries keep their activation while changed entries retain
 ///|
 async test "disabled entries release effects and can be enabled again under the same entry id" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
     let active = Ref(0)
-    let plugin : @runtime.Plugin[Json] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Json] = @crystarium.Plugin::new((ctx, _) => {
       active.val += 1
       ignore(ctx.effect(_ => active.val -= 1))
     })
@@ -64,10 +64,10 @@ async test "disabled entries release effects and can be enabled again under the 
 ///|
 async test "invalid configurations are rejected before any running entry changes" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
     let starts : Array[Json] = []
-    let plugin : @runtime.Plugin[Json] = @runtime.Plugin::new(
+    let plugin : @crystarium.Plugin[Json] = @crystarium.Plugin::new(
       (_, config) => starts.push(config),
       validate=fn(config) raise {
         if config == Json::null() {
@@ -96,10 +96,13 @@ async test "invalid configurations are rejected before any running entry changes
 ///|
 async test "a failed replacement restores the previous configuration" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
     let active : Ref[Json] = Ref(null)
-    let plugin : @runtime.Plugin[Json] = @runtime.Plugin::new((ctx, config) => {
+    let plugin : @crystarium.Plugin[Json] = @crystarium.Plugin::new((
+      ctx,
+      config,
+    ) => {
       if config == Json::null() {
         raise RejectedConfig
       }
@@ -118,7 +121,10 @@ async test "a failed replacement restores the previous configuration" {
     assert_true(failed)
     assert_eq(active.val, 1)
     assert_eq(loader.snapshots()[0].instance.unwrap().instance, before)
-    assert_eq(loader.snapshots()[0].instance.unwrap().state, @runtime.Active)
+    assert_eq(
+      loader.snapshots()[0].instance.unwrap().state,
+      @crystarium.State::Active,
+    )
     loader.close()
     ignore(runtime.close().wait())
   })
@@ -127,11 +133,14 @@ async test "a failed replacement restores the previous configuration" {
 ///|
 async test "a failed rollback retains pending cleanup until the next reconciliation can recover" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
     let fail = Ref(true)
     let active : Ref[Json] = Ref(null)
-    let plugin : @runtime.Plugin[Json] = @runtime.Plugin::new((ctx, config) => {
+    let plugin : @crystarium.Plugin[Json] = @crystarium.Plugin::new((
+      ctx,
+      config,
+    ) => {
       active.val = config
       ignore(
         ctx.effect(_ => {
@@ -166,15 +175,17 @@ async test "a failed rollback retains pending cleanup until the next reconciliat
 ///|
 async test "declarative consumers start after a provider regardless of entry order" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
-    let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("value")
+    let key : @crystarium.ServiceKey[Int32] = @crystarium.ServiceKey::new(
+      "value",
+    )
     let values : Array[Int32] = []
-    let consumer : @runtime.Plugin[Json] = @runtime.Plugin::new(
+    let consumer : @crystarium.Plugin[Json] = @crystarium.Plugin::new(
       (ctx, _) => values.push(ctx.service(key).call(value => value)),
       requires=[{ key: key.id(), required: true, }],
     )
-    let provider : @runtime.Plugin[Json] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Json] = @crystarium.Plugin::new(
       (ctx, _) => ctx.provide(key, 42),
       provides=[key.id()],
     )
@@ -191,12 +202,12 @@ async test "declarative consumers start after a provider regardless of entry ord
 ///|
 async test "overlapping reconciliations commit serially without losing the later configuration" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
     let starts : Array[Json] = []
-    let plugin : @runtime.Plugin[Json] = @runtime.Plugin::new((_, config) => {
+    let plugin : @crystarium.Plugin[Json] = @crystarium.Plugin::new((_, config) => {
       if config == Json::number(1) {
         entered.open()
         finish.wait()

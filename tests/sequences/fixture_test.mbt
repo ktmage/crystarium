@@ -9,7 +9,7 @@ async fn run_order(
   replace : Bool,
 ) -> Unit {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let scope = runtime.root().child()
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("value")
     let entered = @manual_driver.Gate::new()
@@ -21,7 +21,7 @@ async fn run_order(
     let violations : Array[String] = []
     let cleanup_attempts = Ref(0)
     let make_provider = fn() {
-      @runtime.Plugin::new(
+      @crystarium.Plugin::new(
         (ctx, value) => {
           if provider_running.val {
             violations.push("the previous provider is still running")
@@ -42,7 +42,7 @@ async fn run_order(
     }
     let provider_definition = make_provider()
     let replacement = make_provider()
-    let consumer_definition : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let consumer_definition : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         let expected = ctx.service(key).call(value => value)
         consumer_running.val = true
@@ -74,20 +74,27 @@ async fn run_order(
       },
       requires=[{ key: key.id(), required: true, }],
     )
-    let independent_definition : @runtime.Plugin[Unit] = @runtime.Plugin::new((
-      _,
-      _,
-    ) => ())
+    let independent_definition : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((
+        _,
+        _,
+      ) => (),
+    )
     let (independent, independent_install) = runtime
       .root()
       .install(independent_definition, ())
-    assert_true(independent_install.wait() is @runtime.Succeeded(_))
+    assert_true(
+      independent_install.wait() is @crystarium.OperationResult::Succeeded(_),
+    )
     let independent_activation = independent.snapshot().activation
     let (provider, provider_install) = scope.install(provider_definition, 1)
-    assert_true(provider_install.wait() is @runtime.Succeeded(_))
+    assert_true(
+      provider_install.wait() is @crystarium.OperationResult::Succeeded(_),
+    )
     let (consumer, consumer_install) = scope.install(consumer_definition, ())
-    assert_true(consumer_install.wait() is @runtime.Succeeded(_))
-    let requests : Array[@runtime.Operation] = []
+    assert_true(
+      consumer_install.wait() is @crystarium.OperationResult::Succeeded(_),
+    )
+    let requests : Array[@crystarium.Operation] = []
     requests.push(
       if replace {
         provider.replace(replacement, 2)
@@ -104,10 +111,12 @@ async fn run_order(
         match step {
           UpdateProvider =>
             requests.push(provider.update(provider_definition, 3)) catch {
-              @runtime.Closed =>
+              @crystarium.CrystariumError::Closed =>
                 assert_true(removal_requested.val || closure_requested.val)
-              @runtime.StopFailed => assert_true(failures > 0 && released.val)
-              @runtime.ContractViolation(_) => assert_true(replace)
+              @crystarium.CrystariumError::StopFailed =>
+                assert_true(failures > 0 && released.val)
+              @crystarium.CrystariumError::ContractViolation(_) =>
+                assert_true(replace)
               error => raise error
             }
           RemoveProvider => {
@@ -131,18 +140,21 @@ async fn run_order(
           assert_true(consumer_running.val)
           assert_false(
             requests.any(request => {
-              request.result() is Some(@runtime.Succeeded(_))
+              request.result()
+              is Some(@crystarium.OperationResult::Succeeded(_))
             }),
           )
         }
-        assert_eq(independent.snapshot().state, @runtime.Active)
+        assert_eq(independent.snapshot().state, @crystarium.State::Active)
         assert_eq(independent.snapshot().activation, independent_activation)
       }
       for _ in 0..<(failures + 2) {
         let recovered = consumer.retry_stop().wait(timeout_ms=1000)
-        if recovered is @runtime.Failed(_, errors) {
+        if recovered is @crystarium.OperationResult::Failed(_, errors) {
           assert_true(!errors.is_empty())
-          assert_true(errors.all(error => error.phase == @runtime.Stop))
+          assert_true(
+            errors.all(error => error.phase == @crystarium.Phase::Stop),
+          )
         }
         if remaining_failures.val == 0 &&
           consumer.snapshot().pending_cleanup.is_empty() {
@@ -151,24 +163,25 @@ async fn run_order(
       }
       assert_eq(remaining_failures.val, 0)
       let closed = scope.close().wait(timeout_ms=1000)
-      assert_true(closed is @runtime.Succeeded(_))
+      assert_true(closed is @crystarium.OperationResult::Succeeded(_))
       for request in requests {
         let result = request.wait(timeout_ms=1000)
-        if result is @runtime.Failed(_, errors) {
+        if result is @crystarium.OperationResult::Failed(_, errors) {
           assert_true(!errors.is_empty())
           assert_true(
             errors.all(error => {
-              error.phase == @runtime.Stop || error.phase == @runtime.Request
+              error.phase == @crystarium.Phase::Stop ||
+              error.phase == @crystarium.Phase::Request
             }),
           )
         }
       }
-      assert_eq(provider.snapshot().state, @runtime.Removed)
-      assert_eq(consumer.snapshot().state, @runtime.Removed)
+      assert_eq(provider.snapshot().state, @crystarium.State::Removed)
+      assert_eq(consumer.snapshot().state, @crystarium.State::Removed)
       assert_eq(consumer.snapshot().pending_cleanup.length(), 0)
       assert_eq((provider_running.val, consumer_running.val), (false, false))
       assert_true(cleanup_attempts.val >= failures + 1)
-      assert_eq(independent.snapshot().state, @runtime.Active)
+      assert_eq(independent.snapshot().state, @crystarium.State::Active)
       assert_eq(independent.snapshot().activation, independent_activation)
       assert_eq(violations, [])
     } catch {
@@ -183,6 +196,9 @@ async fn run_order(
         )
       }
     }
-    assert_true(runtime.close().wait(timeout_ms=1000) is @runtime.Succeeded(_))
+    assert_true(
+      runtime.close().wait(timeout_ms=1000)
+      is @crystarium.OperationResult::Succeeded(_),
+    )
   })
 }

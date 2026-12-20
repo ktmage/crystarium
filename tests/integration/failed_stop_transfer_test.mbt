@@ -1,7 +1,7 @@
 ///|
 async fn stop_after_another_provider_fails(consumer_stop_fails : Bool) -> Unit {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let p_key : @service.ServiceKey[Int32] = @service.ServiceKey::new("p")
     let r_key : @service.ServiceKey[Int32] = @service.ServiceKey::new("r")
     let c_entered = @manual_driver.Gate::new()
@@ -10,14 +10,14 @@ async fn stop_after_another_provider_fails(consumer_stop_fails : Bool) -> Unit {
     let r_failed = @manual_driver.Gate::new()
     let stop_fails = Ref(consumer_stop_fails)
     let trace : Array[String] = []
-    let p_def : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let p_def : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, n) => {
         ctx.provide(p_key, n)
         ignore(ctx.effect(_ => trace.push("p")))
       },
       provides=[p_key.id()],
     )
-    let r_def : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let r_def : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide(r_key, 1)
         ignore(ctx.effect(_ => trace.push("r")))
@@ -30,7 +30,7 @@ async fn stop_after_another_provider_fails(consumer_stop_fails : Bool) -> Unit {
       },
       provides=[r_key.id()],
     )
-    let c_def : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let c_def : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ignore(
           ctx.effect(_ => {
@@ -48,7 +48,9 @@ async fn stop_after_another_provider_fails(consumer_stop_fails : Bool) -> Unit {
         { key: r_key.id(), required: true, },
       ],
     )
-    let independent : @runtime.Plugin[Unit] = @runtime.Plugin::new((_, _) => ())
+    let independent : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((_, _) => {
+      ()
+    })
     let (p, p_install) = runtime.root().install(p_def, 1)
     let (r, r_install) = runtime.root().install(r_def, ())
     let (c, c_install) = runtime.root().install(c_def, ())
@@ -59,7 +61,7 @@ async fn stop_after_another_provider_fails(consumer_stop_fails : Bool) -> Unit {
     ignore(u_install.wait(timeout_ms=1000))
     let observation = runtime.observe(change => {
       if change.snapshot.instance == r.id() &&
-        change.snapshot.failures.any(f => f.phase == @runtime.Run) {
+        change.snapshot.failures.any(f => f.phase == @crystarium.Phase::Run) {
         r_failed.open()
       }
     })
@@ -79,11 +81,11 @@ async fn stop_after_another_provider_fails(consumer_stop_fails : Bool) -> Unit {
     let retry_c = c.retry_stop()
     let retry_r = r.retry_stop()
     let recovered = Some(retry_r.wait(timeout_ms=250)) catch {
-      @runtime.WaitTimeout => None
+      @crystarium.CrystariumError::WaitTimeout => None
       error => raise error
     }
     let p_recovered = Some(p.retry_stop().wait(timeout_ms=250)) catch {
-      @runtime.WaitTimeout => None
+      @crystarium.CrystariumError::WaitTimeout => None
       error => raise error
     }
     let trace_before_close = trace.copy()
@@ -95,19 +97,21 @@ async fn stop_after_another_provider_fails(consumer_stop_fails : Bool) -> Unit {
     assert_true(was_transferred)
     assert_true(initially_ordered)
     assert_eq(retry_c.id(), retry_r.id())
-    assert_eq(u_state, @runtime.Active)
-    assert_true(closed is @runtime.Succeeded(_))
+    assert_eq(u_state, @crystarium.State::Active)
+    assert_true(closed is @crystarium.OperationResult::Succeeded(_))
     if consumer_stop_fails {
       assert_true(
-        original_failure is Some(@runtime.Failed(_, [f])) &&
-        f.phase == @runtime.Stop,
+        original_failure is Some(@crystarium.OperationResult::Failed(_, [f])) &&
+        f.phase == @crystarium.Phase::Stop,
       )
       assert_true(
-        p_update.result() is Some(@runtime.Failed(_, [f])) &&
-        f.phase == @runtime.Stop,
+        p_update.result() is Some(@crystarium.OperationResult::Failed(_, [f])) &&
+        f.phase == @crystarium.Phase::Stop,
       )
     } else {
-      assert_true(p_update.result() is Some(@runtime.Cancelled(_, _)))
+      assert_true(
+        p_update.result() is Some(@crystarium.OperationResult::Cancelled(_, _)),
+      )
     }
     assert_eq((recovered is Some(_), p_recovered is Some(_)), (true, true))
     assert_eq(trace_before_close[0], "c")
@@ -127,11 +131,11 @@ async test "failed cleanup can be retried after another provider fails" {
 ///|
 async test "a queued update applies after replacing with the same definition" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let entered = @manual_driver.Gate::new()
     let released = @manual_driver.Gate::new()
     let started : Array[Int32] = []
-    let def : @runtime.Plugin[Int32] = @runtime.Plugin::new((ctx, n) => {
+    let def : @crystarium.Plugin[Int32] = @crystarium.Plugin::new((ctx, n) => {
       started.push(n)
       if n == 1 {
         ignore(
@@ -154,9 +158,9 @@ async test "a queued update applies after replacing with the same definition" {
     let close = runtime.close().wait(timeout_ms=1000)
     assert_true(observed is Some(_))
     assert_true(before_release is None)
-    assert_true(replaced is @runtime.Succeeded(_))
-    assert_true(updated is @runtime.Succeeded(_))
-    assert_true(close is @runtime.Succeeded(_))
+    assert_true(replaced is @crystarium.OperationResult::Succeeded(_))
+    assert_true(updated is @crystarium.OperationResult::Succeeded(_))
+    assert_true(close is @crystarium.OperationResult::Succeeded(_))
     assert_eq(started, [1, 2, 3])
   })
 }

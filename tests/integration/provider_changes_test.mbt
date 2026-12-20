@@ -1,15 +1,15 @@
 ///|
 async test "shadow installation completes transitive consumer restart" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let child = runtime.root().shadow()
     let x : @service.ServiceKey[Int32] = @service.ServiceKey::new("x")
     let y : @service.ServiceKey[Int32] = @service.ServiceKey::new("y")
-    let p : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let p : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, value) => ctx.provide(x, value),
       provides=[x.id()],
     )
-    let c : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let c : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         let value = ctx.service(x).call(v => v)
         ctx.provide(y, value)
@@ -18,7 +18,7 @@ async test "shadow installation completes transitive consumer restart" {
       provides=[y.id()],
     )
     let values : Array[Int32] = []
-    let d : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let d : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => values.push(ctx.service(y).call(v => v)),
       requires=[{ key: y.id(), required: true, }],
     )
@@ -27,12 +27,12 @@ async test "shadow installation completes transitive consumer restart" {
     ignore(child.install(d, ()).1.wait())
     let update = child.install(p, 2).1
     let result = Some(update.wait(timeout_ms=10000)) catch {
-      @runtime.WaitTimeout => None
+      @crystarium.CrystariumError::WaitTimeout => None
       e => raise e
     }
     let observed = values.copy()
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_true(result is Some(@runtime.Succeeded(_)))
+    assert_true(result is Some(@crystarium.OperationResult::Succeeded(_)))
     assert_eq(observed, [1, 2])
   })
 }
@@ -40,18 +40,18 @@ async test "shadow installation completes transitive consumer restart" {
 ///|
 async test "replacement waits for consumers of a newly provided service" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new(
       "new service",
     )
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
-    let old : @runtime.Plugin[Unit] = @runtime.Plugin::new((_, _) => ())
-    let next : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let old : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((_, _) => ())
+    let next : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => ctx.provide(key, 1),
       provides=[key.id()],
     )
-    let c : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let c : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (_, _) => {
         entered.open()
         finish.wait()
@@ -70,7 +70,7 @@ async test "replacement waits for consumers of a newly provided service" {
     ignore(runtime.close().wait(timeout_ms=1000))
     assert_false(returned_early)
     assert_true(
-      result is @runtime.Succeeded(states) &&
+      result is @crystarium.OperationResult::Succeeded(states) &&
       states.any(s => s.instance == consumer.id()),
     )
   })
@@ -79,12 +79,12 @@ async test "replacement waits for consumers of a newly provided service" {
 ///|
 async test "starting child provider does not hide published parent" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let child = runtime.root().shadow()
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("service")
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
-    let p : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let p : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, value) => {
         if value == 2 {
           entered.open()
@@ -95,7 +95,7 @@ async test "starting child provider does not hide published parent" {
       provides=[key.id()],
     )
     let values : Array[Int32] = []
-    let c : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let c : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => values.push(ctx.service(key).call(v => v)),
       requires=[{ key: key.id(), required: true, }],
     )
@@ -104,7 +104,7 @@ async test "starting child provider does not hide published parent" {
     entered.wait()
     let (consumer, installing) = child.install(c, ())
     let result = Some(installing.wait(timeout_ms=10000)) catch {
-      @runtime.WaitTimeout => None
+      @crystarium.CrystariumError::WaitTimeout => None
       e => raise e
     }
     let observed = values.copy()
@@ -113,24 +113,24 @@ async test "starting child provider does not hide published parent" {
     finish.open()
     ignore(pending.wait(timeout_ms=1000))
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_true(result is Some(@runtime.Succeeded(_)))
-    assert_eq((state, missing, observed), (@runtime.Active, [], [1]))
+    assert_true(result is Some(@crystarium.OperationResult::Succeeded(_)))
+    assert_eq((state, missing, observed), (@crystarium.State::Active, [], [1]))
   })
 }
 
 ///|
 async test "adding a shadowed provider preserves existing consumer activation" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let child = runtime.root().shadow()
     let grandchild = child.shadow()
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("service")
-    let p : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let p : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, value) => ctx.provide(key, value),
       provides=[key.id()],
     )
     let values : Array[Int32] = []
-    let c : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let c : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => values.push(ctx.service(key).call(v => v)),
       requires=[{ key: key.id(), required: true, }],
     )
@@ -144,7 +144,7 @@ async test "adding a shadowed provider preserves existing consumer activation" {
     assert_eq(after, original)
     assert_eq(values, [1])
     assert_true(
-      result is @runtime.Succeeded(states) &&
+      result is @crystarium.OperationResult::Succeeded(states) &&
       !states.any(s => s.instance == consumer.id()),
     )
   })
@@ -153,13 +153,13 @@ async test "adding a shadowed provider preserves existing consumer activation" {
 ///|
 async test "replacement reservation protects running plugin from conflicting install" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new(
       "new service",
     )
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
-    let original : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let original : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(
         ctx.effect(_ => {
           entered.open()
@@ -167,7 +167,7 @@ async test "replacement reservation protects running plugin from conflicting ins
         }),
       )
     })
-    let p : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let p : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, value) => ctx.provide(key, value),
       provides=[key.id()],
     )
@@ -180,22 +180,22 @@ async test "replacement reservation protects running plugin from conflicting ins
     let replacement_result = replacing.wait(timeout_ms=1000)
     let state = handle.snapshot().state
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_eq(state, @runtime.Active)
+    assert_eq(state, @crystarium.State::Active)
     assert_true(conflicting is None)
-    assert_true(replacement_result is @runtime.Succeeded(_))
+    assert_true(replacement_result is @crystarium.OperationResult::Succeeded(_))
   })
 }
 
 ///|
 async test "historical consumer failure does not make new provider installation fail" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("service")
-    let c : @runtime.Plugin[Unit] = @runtime.Plugin::new(
-      (_, _) => raise @runtime.ExecutionCancelled,
+    let c : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
+      (_, _) => raise @crystarium.CrystariumError::ExecutionCancelled,
       requires=[{ key: key.id(), required: false, }],
     )
-    let p : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let p : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, value) => ctx.provide(key, value),
       provides=[key.id()],
     )
@@ -206,34 +206,40 @@ async test "historical consumer failure does not make new provider installation 
     let provider_state = provider.snapshot().state
     let consumer_state = consumer.snapshot().state
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_true(initial is @runtime.Failed(_, _))
-    assert_eq(provider_state, @runtime.Active)
-    assert_eq(consumer_state, @runtime.Failed)
-    assert_true(result is @runtime.Succeeded(_))
+    assert_true(initial is @crystarium.OperationResult::Failed(_, _))
+    assert_eq(provider_state, @crystarium.State::Active)
+    assert_eq(consumer_state, @crystarium.State::Failed)
+    assert_true(result is @crystarium.OperationResult::Succeeded(_))
   })
 }
 
 ///|
 async test "independent shutdown branches continue after another branch fails" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let failing = runtime.root().shadow()
     let independent = runtime.root().shadow()
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("service")
     let finish = @manual_driver.Gate::new()
     let fail = Ref(true)
     let cleaned = @manual_driver.Gate::new()
-    let f : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
-      ignore(ctx.effect(_ => if fail.val { raise @runtime.ExecutionCancelled }))
+    let f : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
+      ignore(
+        ctx.effect(_ => {
+          if fail.val {
+            raise @crystarium.CrystariumError::ExecutionCancelled
+          }
+        }),
+      )
     })
-    let p : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let p : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide(key, 1)
         ignore(ctx.effect(_ => cleaned.open()))
       },
       provides=[key.id()],
     )
-    let c : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let c : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => ignore(ctx.effect(_ => finish.wait())),
       requires=[{ key: key.id(), required: true, }],
     )
@@ -249,7 +255,7 @@ async test "independent shutdown branches continue after another branch fails" {
       is Some(_)
     fail.val = false
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_true(result is @runtime.Failed(_, _))
+    assert_true(result is @crystarium.OperationResult::Failed(_, _))
     assert_true(independent_finished)
   })
 }
@@ -257,12 +263,12 @@ async test "independent shutdown branches continue after another branch fails" {
 ///|
 async test "replacement dependencies reject a later registration that would create a cycle" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let x : @service.ServiceKey[Int32] = @service.ServiceKey::new("x")
     let y : @service.ServiceKey[Int32] = @service.ServiceKey::new("y")
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
-    let original : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let original : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide(x, 1)
         ignore(
@@ -274,12 +280,12 @@ async test "replacement dependencies reject a later registration that would crea
       },
       provides=[x.id()],
     )
-    let replacement : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let replacement : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => ctx.provide(x, 2),
       provides=[x.id()],
       requires=[{ key: y.id(), required: true, }],
     )
-    let later : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let later : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => ctx.provide(y, 3),
       provides=[y.id()],
       requires=[{ key: x.id(), required: true, }],
@@ -302,6 +308,6 @@ async test "replacement dependencies reject a later registration that would crea
     let result = replacing.wait()
     ignore(runtime.close().wait())
     assert_true(rejected)
-    assert_true(result is @runtime.Succeeded(_))
+    assert_true(result is @crystarium.OperationResult::Succeeded(_))
   })
 }

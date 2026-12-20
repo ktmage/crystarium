@@ -1,6 +1,6 @@
 ///|
-fn Runtime::begin_stop(
-  self : Runtime,
+fn Engine::begin_stop(
+  self : Engine,
   instance : Instance,
   activation : Activation,
 ) -> Unit {
@@ -28,8 +28,8 @@ fn Runtime::begin_stop(
 }
 
 ///|
-fn Runtime::request_stop(
-  self : Runtime,
+fn Engine::request_stop(
+  self : Engine,
   instance : Instance,
   activation : Activation,
 ) -> Unit {
@@ -44,7 +44,7 @@ fn Runtime::request_stop(
 }
 
 ///|
-fn Runtime::stop_change_targets(self : Runtime, change : Change) -> Unit {
+fn Engine::stop_change_targets(self : Engine, change : Change) -> Unit {
   for id in change.stop_targets {
     if self.instances.get(id) is Some(instance) {
       instance.change = Some(change)

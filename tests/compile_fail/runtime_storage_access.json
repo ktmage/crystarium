@@ -1,6 +1,6 @@
 {
-  "package": "import { \"ktmage/crystarium/core/runtime\", }\n",
-  "valid_source": "pub fn snapshot(handle : @runtime.Handle) -> @runtime.Snapshot {\n  handle.snapshot()\n}\n",
+  "package": "import { \"ktmage/crystarium\", }\n",
+  "valid_source": "pub fn snapshot(handle : @crystarium.Handle) -> @crystarium.Snapshot {\n  handle.snapshot()\n}\n",
   "errors": [
     {
       "code": 4091,

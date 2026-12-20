@@ -1,7 +1,7 @@
 ///|
 async test "module preparation failure leaves current activations intact" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let loader = @loader.Loader::new(runtime.root())
     let loads : Array[String] = []
     let starts : Array[String] = []
@@ -10,7 +10,7 @@ async test "module preparation failure leaves current activations intact" {
       if reference.revision == "broken" {
         raise RejectedConfig
       }
-      @runtime.Plugin::new((_, _) => starts.push(reference.revision))
+      @crystarium.Plugin::new((_, _) => starts.push(reference.revision))
     })
     let entry : @loader.ModuleEntry = {
       id: "entry",

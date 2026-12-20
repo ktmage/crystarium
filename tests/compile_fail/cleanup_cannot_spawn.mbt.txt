@@ -1,3 +1,3 @@
-pub fn cleanup(context : @runtime.CleanupContext) -> Unit raise {
+pub fn cleanup(context : @crystarium.CleanupContext) -> Unit raise {
   ignore(context.spawn(() => ()))
 }

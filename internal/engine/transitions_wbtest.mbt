@@ -1,8 +1,8 @@
 ///|
 async test "completion from an old activation cannot replace the current activation" {
   @async_driver.with_driver(driver => {
-    let runtime = Runtime::new(driver)
-    let contexts : Array[Context] = []
+    let runtime = Engine::new(driver)
+    let contexts : Array[ActivationPort] = []
     let plugin : Plugin[Unit] = Plugin::new((context, _) => {
       contexts.push(context)
     })

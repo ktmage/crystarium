@@ -5,21 +5,32 @@ pub struct Plugin[C] {
   priv requires : Array[@dependency.Requirement]
   priv intercepts : Array[(@identity.KeyId, Json)]
   priv validate : (C) -> Unit raise
-  priv start : async (Context, C) -> Unit
+  priv start : async (ActivationPort, C) -> Unit
 }
 
 ///|
-priv struct BoundPlugin {
+pub struct BoundPlugin {
   identity : @identity.KeyId
   provides : Array[@identity.KeyId]
   requires : Array[@dependency.Requirement]
   intercepts : Array[(@identity.KeyId, Json)]
-  start : async (Context) -> Unit
+  start : async (ActivationPort) -> Unit
+}
+
+///|
+pub fn BoundPlugin::new(
+  identity : @identity.KeyId,
+  provides : Array[@identity.KeyId],
+  requires : Array[@dependency.Requirement],
+  intercepts : Array[(@identity.KeyId, Json)],
+  start : async (ActivationPort) -> Unit,
+) -> BoundPlugin {
+  { identity, provides, requires, intercepts, start, }
 }
 
 ///|
 pub fn[C] Plugin::new(
-  start : async (Context, C) -> Unit,
+  start : async (ActivationPort, C) -> Unit,
   provides~ : Array[@identity.KeyId] = [],
   requires~ : Array[@dependency.Requirement] = [],
   intercepts~ : Array[(@identity.KeyId, Json)] = [],
@@ -64,8 +75,8 @@ fn[C] Plugin::bind(self : Plugin[C], config : C) -> BoundPlugin raise {
 }
 
 ///|
-fn Runtime::validate_definition(
-  self : Runtime,
+fn Engine::validate_definition(
+  self : Engine,
   scope : @identity.ScopeId,
   instance : @identity.InstanceId,
   definition : BoundPlugin,

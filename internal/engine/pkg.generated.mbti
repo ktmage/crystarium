@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/crystarium/core/runtime"
+package "ktmage/crystarium/internal/engine"
 
 import {
   "ktmage/crystarium/core/dependency",
@@ -15,12 +15,6 @@ import {
 
 // Errors
 #derive(@debug.Debug)
-pub(all) suberror EffectFailed {
-  EffectFailed(Error, Error)
-}
-pub fn EffectFailed::to_repr(Self) -> @debug.Repr
-
-#derive(@debug.Debug)
 pub(all) suberror CrystariumError {
   Closed
   StaleContext
@@ -34,37 +28,63 @@ pub(all) suberror CrystariumError {
 }
 pub fn CrystariumError::to_repr(Self) -> @debug.Repr
 
+#derive(@debug.Debug)
+pub(all) suberror EffectFailed {
+  EffectFailed(Error, Error)
+}
+pub fn EffectFailed::to_repr(Self) -> @debug.Repr
+
 // Types and methods
+pub struct ActivationPort {
+  // private fields
+}
+pub async fn[T] ActivationPort::acquire(Self, async () -> T, async (T) -> Unit) -> T
+pub fn[I, O] ActivationPort::bail(Self, @event.BailKey[I, O], I) -> @event.Decision[O] raise
+pub fn ActivationPort::child_scope(Self) -> Scope raise
+pub fn ActivationPort::effect(Self, async (CleanupContext) -> Unit) -> @lifecycle.EffectHandle raise
+pub fn[I, O] ActivationPort::emit(Self, @event.EmitKey[I, O], I) -> Array[@event.Outcome[O]] raise
+pub fn[C] ActivationPort::install(Self, Plugin[C], C) -> (Handle, Operation) raise
+pub fn[I, O] ActivationPort::on_bail(Self, @event.BailKey[I, O], (I) -> @event.Decision[O] raise, priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] ActivationPort::on_emit(Self, @event.EmitKey[I, O], (I) -> O raise, priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] ActivationPort::on_parallel(Self, @event.ParallelKey[I, O], async (I) -> O, priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] ActivationPort::on_serial(Self, @event.SerialKey[I, O], async (I) -> @event.Decision[O], priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] ActivationPort::on_waterfall(Self, @event.WaterfallKey[I, O], async (I, async (I) -> O) -> O, priority? : Int32) -> @event.Subscription raise
+pub fn[T] ActivationPort::optional_service(Self, @service.ServiceKey[T]) -> ServiceRef[T]? raise
+pub async fn[I, O] ActivationPort::parallel(Self, @event.ParallelKey[I, O], I) -> Array[@event.Outcome[O]]
+pub fn[T] ActivationPort::provide(Self, @service.ServiceKey[T], T) -> Unit raise
+pub fn[T] ActivationPort::provide_with(Self, @service.ServiceKey[T], (ServiceContext) -> T raise) -> Unit raise
+pub fn[T] ActivationPort::publish(Self, @service.ServiceKey[T], T) -> (Handle, Operation) raise
+pub async fn[I, O] ActivationPort::serial(Self, @event.SerialKey[I, O], I) -> @event.Decision[O]
+pub fn[T] ActivationPort::service(Self, @service.ServiceKey[T]) -> ServiceRef[T] raise
+pub fn ActivationPort::spawn(Self, async () -> Unit) -> @lifecycle.TaskHandle raise
+pub async fn[I, O] ActivationPort::waterfall(Self, @event.WaterfallKey[I, O], I, async (I) -> O) -> O
+pub async fn[T] ActivationPort::with_effect(Self, async (Self) -> T) -> (T, @lifecycle.EffectHandle)
+
+pub struct BoundPlugin {
+  identity : @identity.KeyId
+  provides : Array[@identity.KeyId]
+  requires : Array[@dependency.Requirement]
+  intercepts : Array[(@identity.KeyId, @json.Json)]
+  start : async (ActivationPort) -> Unit
+}
+pub fn BoundPlugin::new(@identity.KeyId, Array[@identity.KeyId], Array[@dependency.Requirement], Array[(@identity.KeyId, @json.Json)], async (ActivationPort) -> Unit) -> Self
+
 pub struct CleanupContext {
   // private fields
 }
 pub fn[T] CleanupContext::optional_service(Self, @service.ServiceKey[T]) -> ServiceRef[T]? raise
 pub fn[T] CleanupContext::service(Self, @service.ServiceKey[T]) -> ServiceRef[T] raise
 
-pub struct Context {
+pub struct Engine {
   // private fields
 }
-pub async fn[T] Context::acquire(Self, async () -> T, async (T) -> Unit) -> T
-pub fn[I, O] Context::bail(Self, @event.BailKey[I, O], I) -> @event.Decision[O] raise
-pub fn Context::child_scope(Self) -> Scope raise
-pub fn Context::effect(Self, async (CleanupContext) -> Unit) -> @lifecycle.EffectHandle raise
-pub fn[I, O] Context::emit(Self, @event.EmitKey[I, O], I) -> Array[@event.Outcome[O]] raise
-pub fn[C] Context::install(Self, Plugin[C], C) -> (Handle, Operation) raise
-pub fn[I, O] Context::on_bail(Self, @event.BailKey[I, O], (I) -> @event.Decision[O] raise, priority? : Int32) -> @event.Subscription raise
-pub fn[I, O] Context::on_emit(Self, @event.EmitKey[I, O], (I) -> O raise, priority? : Int32) -> @event.Subscription raise
-pub fn[I, O] Context::on_parallel(Self, @event.ParallelKey[I, O], async (I) -> O, priority? : Int32) -> @event.Subscription raise
-pub fn[I, O] Context::on_serial(Self, @event.SerialKey[I, O], async (I) -> @event.Decision[O], priority? : Int32) -> @event.Subscription raise
-pub fn[I, O] Context::on_waterfall(Self, @event.WaterfallKey[I, O], async (I, async (I) -> O) -> O, priority? : Int32) -> @event.Subscription raise
-pub fn[T] Context::optional_service(Self, @service.ServiceKey[T]) -> ServiceRef[T]? raise
-pub async fn[I, O] Context::parallel(Self, @event.ParallelKey[I, O], I) -> Array[@event.Outcome[O]]
-pub fn[T] Context::provide(Self, @service.ServiceKey[T], T) -> Unit raise
-pub fn[T] Context::provide_with(Self, @service.ServiceKey[T], (ServiceContext) -> T raise) -> Unit raise
-pub fn[T] Context::publish(Self, @service.ServiceKey[T], T) -> (Handle, Operation) raise
-pub async fn[I, O] Context::serial(Self, @event.SerialKey[I, O], I) -> @event.Decision[O]
-pub fn[T] Context::service(Self, @service.ServiceKey[T]) -> ServiceRef[T] raise
-pub fn Context::spawn(Self, async () -> Unit) -> @lifecycle.TaskHandle raise
-pub async fn[I, O] Context::waterfall(Self, @event.WaterfallKey[I, O], I, async (I) -> O) -> O
-pub async fn[T] Context::with_effect(Self, async (Self) -> T) -> (T, @lifecycle.EffectHandle)
+pub fn Engine::close(Self) -> Operation
+pub fn Engine::id(Self) -> @identity.RuntimeId
+pub fn Engine::new(@lifecycle.Driver) -> Self
+pub fn Engine::observation_errors(Self) -> Array[Error]
+pub fn Engine::observe(Self, (StateChange) -> Unit raise) -> Observation
+pub fn Engine::observe_operation(Self, Operation) -> Operation raise
+pub fn Engine::root(Self) -> Scope
 
 #derive(@debug.Debug)
 pub(all) struct EventFailure {
@@ -92,10 +112,12 @@ pub struct Handle {
 pub fn Handle::id(Self) -> @identity.InstanceId
 pub fn Handle::remove(Self) -> Operation
 pub fn[C] Handle::replace(Self, Plugin[C], C) -> Operation raise
+pub fn Handle::replace_bound(Self, BoundPlugin) -> Operation raise
 pub fn Handle::retry(Self) -> Operation raise
 pub fn Handle::retry_stop(Self) -> Operation
 pub fn Handle::snapshot(Self) -> Snapshot
 pub fn[C] Handle::update(Self, Plugin[C], C) -> Operation raise
+pub fn Handle::update_bound(Self, BoundPlugin) -> Operation raise
 
 pub struct Observation {
   // private fields
@@ -134,19 +156,8 @@ pub struct Plugin[C] {
   // private fields
 }
 pub fn[C] Plugin::id(Self[C]) -> @identity.KeyId
-pub fn[C] Plugin::new(async (Context, C) -> Unit, provides? : Array[@identity.KeyId], requires? : Array[@dependency.Requirement], intercepts? : Array[(@identity.KeyId, @json.Json)], validate? : (C) -> Unit raise) -> Self[C]
+pub fn[C] Plugin::new(async (ActivationPort, C) -> Unit, provides? : Array[@identity.KeyId], requires? : Array[@dependency.Requirement], intercepts? : Array[(@identity.KeyId, @json.Json)], validate? : (C) -> Unit raise) -> Self[C]
 pub fn[C] Plugin::validate(Self[C], C) -> Unit raise
-
-pub struct Runtime {
-  // private fields
-}
-pub fn Runtime::close(Self) -> Operation
-pub fn Runtime::id(Self) -> @identity.RuntimeId
-pub fn Runtime::new(@lifecycle.Driver) -> Self
-pub fn Runtime::observation_errors(Self) -> Array[Error]
-pub fn Runtime::observe(Self, (StateChange) -> Unit raise) -> Observation
-pub fn Runtime::observe_operation(Self, Operation) -> Operation raise
-pub fn Runtime::root(Self) -> Scope
 
 pub struct Scope {
   // private fields
@@ -155,6 +166,7 @@ pub fn Scope::child(Self) -> Self raise
 pub fn Scope::close(Self) -> Operation
 pub fn Scope::id(Self) -> @identity.ScopeId
 pub fn[C] Scope::install(Self, Plugin[C], C) -> (Handle, Operation) raise
+pub fn Scope::install_bound(Self, BoundPlugin) -> (Handle, Operation) raise
 pub fn[T] Scope::intercept(Self, @service.ServiceKey[T], @json.Json) -> Self raise
 pub fn[T] Scope::isolate(Self, @service.ServiceRealm[T]) -> Self raise
 pub fn Scope::isolate_events(Self) -> Self raise

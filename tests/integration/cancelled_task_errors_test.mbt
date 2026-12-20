@@ -7,12 +7,12 @@ async fn cancel_task_returning_error(
   error : Error,
 ) -> (@lifecycle.Completion[Unit]?, Bool, Bool) {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
     let task : Ref[@lifecycle.TaskHandle?] = Ref(None)
     let observed_cancel = Ref(false)
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       task.val = Some(
         ctx.spawn(() => {
           entered.open()
@@ -23,12 +23,12 @@ async fn cancel_task_returning_error(
       )
     })
     let (handle, installed) = runtime.root().install(plugin, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
     entered.wait()
     task.val.unwrap().cancel()
     let result = @async.with_timeout_opt(1000, () => task.val.unwrap().wait())
     finish.open()
-    let active = handle.snapshot().state == @runtime.Active
+    let active = handle.snapshot().state == @crystarium.State::Active
     ignore(runtime.close().wait())
     (result, observed_cancel.val, active)
   })
@@ -67,7 +67,7 @@ async test "an ordinary error after an individual cancellation is reported" {
 ///|
 async test "execution cancellation after an individual request leaves its plugin active" {
   let (result, observed_cancel, active) = cancel_task_returning_error(
-    @runtime.ExecutionCancelled,
+    @crystarium.CrystariumError::ExecutionCancelled,
   )
   assert_true(observed_cancel)
   assert_true(result is Some(@lifecycle.Cancelled))
@@ -77,13 +77,13 @@ async test "execution cancellation after an individual request leaves its plugin
 ///|
 async test "cancelling the caller preserves an acquisition callback error" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
     let received : Ref[Error?] = Ref(None)
     let callback_failed = Ref(false)
     let task : Ref[@lifecycle.TaskHandle?] = Ref(None)
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       task.val = Some(
         ctx.spawn(() => {
           ignore(
@@ -113,12 +113,12 @@ async test "cancelling the caller preserves an acquisition callback error" {
       )
     })
     let (handle, installed) = runtime.root().install(plugin, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
     entered.wait()
     task.val.unwrap().cancel()
     let result = @async.with_timeout_opt(1000, () => task.val.unwrap().wait())
     finish.open()
-    let active = handle.snapshot().state == @runtime.Active
+    let active = handle.snapshot().state == @crystarium.State::Active
     ignore(runtime.close().wait())
     assert_true(callback_failed.val)
     assert_eq(
@@ -137,28 +137,31 @@ async test "cancelling the caller preserves an acquisition callback error" {
 ///|
 async test "a cancellation error without an individual request remains a failure" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let task : Ref[@lifecycle.TaskHandle?] = Ref(None)
     let launch = @manual_driver.Gate::new()
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       task.val = Some(
         ctx.spawn(() => {
           launch.wait()
-          raise @runtime.ExecutionCancelled
+          raise @crystarium.CrystariumError::ExecutionCancelled
         }),
       )
     })
     let (handle, installed) = runtime.root().install(plugin, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
     launch.open()
     let result = task.val.unwrap().wait()
     let failures = handle.snapshot().failures
     ignore(runtime.close().wait())
-    assert_true(result is @lifecycle.Failed(@runtime.ExecutionCancelled))
+    assert_true(
+      result
+      is @lifecycle.Failed(@crystarium.CrystariumError::ExecutionCancelled),
+    )
     assert_true(
       failures.any(failure => {
-        failure.phase is @runtime.Run &&
-        failure.cause is @runtime.ExecutionCancelled
+        failure.phase is @crystarium.Phase::Run &&
+        failure.cause is @crystarium.CrystariumError::ExecutionCancelled
       }),
     )
   })
@@ -167,12 +170,12 @@ async test "a cancellation error without an individual request remains a failure
 ///|
 async test "cancelling a serial sender takes precedence over a receiver error" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @event.SerialKey[Unit, Unit] = @event.SerialKey::new("serial")
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
     let observed_cancel = Ref(false)
-    let receiver : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let receiver : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(
         ctx.on_serial(key, _ => {
           entered.open()
@@ -183,21 +186,24 @@ async test "cancelling a serial sender takes precedence over a receiver error" {
       )
     })
     assert_true(
-      runtime.root().install(receiver, ()).1.wait() is @runtime.Succeeded(_),
+      runtime.root().install(receiver, ()).1.wait()
+      is @crystarium.OperationResult::Succeeded(_),
     )
     let task : Ref[@lifecycle.TaskHandle?] = Ref(None)
     let error : Ref[Error?] = Ref(None)
-    let sender : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let sender : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       task.val = Some(
         ctx.spawn(() => {
           ignore(ctx.serial(key, ())) catch {
-            @runtime.ExecutionCancelled => {
-              error.val = Some(@runtime.ExecutionCancelled)
-              raise @runtime.ExecutionCancelled
+            @crystarium.CrystariumError::ExecutionCancelled => {
+              error.val = Some(@crystarium.CrystariumError::ExecutionCancelled)
+              raise @crystarium.CrystariumError::ExecutionCancelled
             }
-            @runtime.DispatchFailed(failure) => {
-              error.val = Some(@runtime.DispatchFailed(failure))
-              raise @runtime.DispatchFailed(failure)
+            @crystarium.CrystariumError::DispatchFailed(failure) => {
+              error.val = Some(
+                @crystarium.CrystariumError::DispatchFailed(failure),
+              )
+              raise @crystarium.CrystariumError::DispatchFailed(failure)
             }
             other => raise other
           }
@@ -205,23 +211,25 @@ async test "cancelling a serial sender takes precedence over a receiver error" {
       )
     })
     let (handle, installed) = runtime.root().install(sender, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
     entered.wait()
     task.val.unwrap().cancel()
     let result = @async.with_timeout_opt(1000, () => task.val.unwrap().wait())
     finish.open()
-    let active = handle.snapshot().state == @runtime.Active
+    let active = handle.snapshot().state == @crystarium.State::Active
     ignore(runtime.close().wait())
     assert_true(observed_cancel.val)
     assert_eq(
       (
-        error.val is Some(@runtime.DispatchFailed(_)),
+        error.val is Some(@crystarium.CrystariumError::DispatchFailed(_)),
         result is Some(@lifecycle.Failed(_)),
         active,
       ),
       (false, false, true),
     )
-    assert_true(error.val is Some(@runtime.ExecutionCancelled))
+    assert_true(
+      error.val is Some(@crystarium.CrystariumError::ExecutionCancelled),
+    )
     assert_true(result is Some(@lifecycle.Cancelled))
   })
 }

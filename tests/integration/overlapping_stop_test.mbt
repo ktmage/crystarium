@@ -1,14 +1,14 @@
 ///|
 async test "an owner stopped during startup never publishes while its child is ending" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @event.EmitKey[Unit, Int32] = @event.EmitKey::new("request")
     let child_entered_cleanup = @manual_driver.Gate::new()
     let child_can_finish = @manual_driver.Gate::new()
     let owner_can_finish = @manual_driver.Gate::new()
     let owner_returning = @manual_driver.Gate::new()
     let child_entered = @manual_driver.Gate::new()
-    let child : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let child : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(
         ctx.effect(_ => {
           child_entered_cleanup.open()
@@ -17,14 +17,14 @@ async test "an owner stopped during startup never publishes while its child is e
       )
       child_entered.open()
     })
-    let owner : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let owner : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(ctx.child_scope().install(child, ()))
       ignore(ctx.on_emit(key, _ => 42))
       @async.protect_from_cancel(() => owner_can_finish.wait())
       owner_returning.open()
     })
     let called = Ref(false)
-    let sender : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let sender : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       called.val = !ctx.emit(key, ()).is_empty()
     })
     let (handle, _) = runtime.root().install(owner, ())
@@ -46,24 +46,24 @@ async test "an owner stopped during startup never publishes while its child is e
 ///|
 async test "a closing scope does not cancel a sibling start in a shared provider operation" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("clock")
     let left = runtime.root().child()
     let right = runtime.root().child()
     let entered = @manual_driver.Gate::new()
     let release = @manual_driver.Gate::new()
-    let left_consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let left_consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (_, _) => (),
       requires=[{ key: key.id(), required: true, }],
     )
-    let right_consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let right_consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (_, _) => {
         entered.open()
         release.wait()
       },
       requires=[{ key: key.id(), required: true, }],
     )
-    let provider : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => ctx.provide(key, 1),
       provides=[key.id()],
     )
@@ -80,8 +80,10 @@ async test "a closing scope does not cancel a sibling start in a shared provider
     ignore(closing.wait())
     let same_activation = right_handle.snapshot().activation == activation
     ignore(runtime.close().wait())
-    assert_true(installing.result() is Some(@runtime.Cancelled(_, _)))
-    assert_eq(state_during_close, @runtime.Starting)
+    assert_true(
+      installing.result() is Some(@crystarium.OperationResult::Cancelled(_, _)),
+    )
+    assert_eq(state_during_close, @crystarium.State::Starting)
     assert_true(same_activation)
   })
 }
@@ -89,21 +91,21 @@ async test "a closing scope does not cancel a sibling start in a shared provider
 ///|
 async test "removing an owner prevents a new child scope during dependent cleanup" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("clock")
     let consumer_cleanup = @manual_driver.Gate::new()
     let consumer_can_finish = @manual_driver.Gate::new()
     let attempt = @manual_driver.Gate::new()
     let attempted = @manual_driver.Gate::new()
-    let late_scope : Ref[@runtime.Scope?] = Ref(None)
-    let provider : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let late_scope : Ref[@crystarium.Scope?] = Ref(None)
+    let provider : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide(key, 1)
         ignore(
           ctx.spawn(() => {
             @async.protect_from_cancel(() => attempt.wait())
             late_scope.val = Some(ctx.child_scope()) catch {
-              @runtime.StaleContext => None
+              @crystarium.CrystariumError::StaleContext => None
               error => raise error
             }
             attempted.open()
@@ -112,7 +114,7 @@ async test "removing an owner prevents a new child scope during dependent cleanu
       },
       provides=[key.id()],
     )
-    let consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ignore(
           ctx.effect(_ => {
@@ -133,14 +135,15 @@ async test "removing an owner prevents a new child scope during dependent cleanu
     attempted.wait()
     consumer_can_finish.open()
     ignore(removing.wait())
-    let child : @runtime.Plugin[Unit] = @runtime.Plugin::new((_, _) => ())
+    let child : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((_, _) => ())
     let scope_survived = match late_scope.val {
       Some(scope) =>
         try {
           let (_, installed) = scope.install(child, ())
-          runtime.observe_operation(installed).wait() is @runtime.Succeeded(_)
+          runtime.observe_operation(installed).wait()
+          is @crystarium.OperationResult::Succeeded(_)
         } catch {
-          @runtime.Closed => false
+          @crystarium.CrystariumError::Closed => false
           error => raise error
         }
       None => false
@@ -153,7 +156,7 @@ async test "removing an owner prevents a new child scope during dependent cleanu
 ///|
 async test "an owned task failure does not stop sibling activations in the same install operation" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("clock")
     let left = runtime.root().child()
     let right = runtime.root().child()
@@ -162,7 +165,7 @@ async test "an owned task failure does not stop sibling activations in the same 
     let fail_now = @manual_driver.Gate::new()
     let failed = @manual_driver.Gate::new()
     let provider_starts = Ref(0)
-    let left_consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let left_consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ignore(
           ctx.spawn(() => {
@@ -173,14 +176,14 @@ async test "an owned task failure does not stop sibling activations in the same 
       },
       requires=[{ key: key.id(), required: true, }],
     )
-    let right_consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let right_consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (_, _) => {
         entered.open()
         release.wait()
       },
       requires=[{ key: key.id(), required: true, }],
     )
-    let provider : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         provider_starts.val += 1
         ctx.provide(key, 1)
@@ -193,7 +196,7 @@ async test "an owned task failure does not stop sibling activations in the same 
     ignore(waiting_right.wait())
     let observation = runtime.observe(change => {
       if change.snapshot.instance == left_handle.id() &&
-        change.snapshot.state == @runtime.Failed &&
+        change.snapshot.state == @crystarium.State::Failed &&
         change.snapshot.activation is None {
         failed.open()
       }

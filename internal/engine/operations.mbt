@@ -123,10 +123,7 @@ priv struct Change {
 }
 
 ///|
-fn Runtime::change_snapshots(
-  self : Runtime,
-  change : Change,
-) -> Array[Snapshot] {
+fn Engine::change_snapshots(self : Engine, change : Change) -> Array[Snapshot] {
   let result = []
   for id in change.affected {
     if self.instances.get(id) is Some(instance) {
@@ -137,7 +134,7 @@ fn Runtime::change_snapshots(
 }
 
 ///|
-fn Runtime::finish_change(self : Runtime, change : Change) -> Unit {
+fn Engine::finish_change(self : Engine, change : Change) -> Unit {
   let snapshots = self.change_snapshots(change)
   if !change.attempt_failures.is_empty() {
     change.operation.finish(Failed(snapshots, change.attempt_failures.copy()))
@@ -159,7 +156,7 @@ fn Runtime::finish_change(self : Runtime, change : Change) -> Unit {
 }
 
 ///|
-fn Runtime::forget_finished_scopes(self : Runtime) -> Unit {
+fn Engine::forget_finished_scopes(self : Engine) -> Unit {
   for scope in self.scopes.descendants(self.scopes.root()) {
     if self.scopes.is_closing(scope) &&
       !self.instances

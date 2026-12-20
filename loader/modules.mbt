@@ -21,12 +21,12 @@ pub(all) struct ModuleEntry {
 
 ///|
 pub struct Resolver {
-  priv resolve : async (ModuleRef) -> @runtime.Plugin[Json]
+  priv resolve : async (ModuleRef) -> @crystarium.Plugin[Json]
 }
 
 ///|
 pub fn Resolver::new(
-  resolve : async (ModuleRef) -> @runtime.Plugin[Json],
+  resolve : async (ModuleRef) -> @crystarium.Plugin[Json],
 ) -> Resolver {
   { resolve, }
 }
@@ -40,7 +40,7 @@ pub async fn Loader::reload(
   self.mutex.acquire()
   defer self.mutex.release()
   guard !self.closed else { raise Closed }
-  let prepared : Map[(String, String), @runtime.Plugin[Json]] = Map([])
+  let prepared : Map[(String, String), @crystarium.Plugin[Json]] = Map([])
   let target : Array[Entry] = []
   for entry in entries {
     let key = (entry.module_ref.source, entry.module_ref.revision)

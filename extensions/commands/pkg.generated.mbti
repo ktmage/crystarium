@@ -2,7 +2,7 @@
 package "ktmage/crystarium/extensions/commands"
 
 import {
-  "ktmage/crystarium/core/runtime",
+  "ktmage/crystarium",
   "ktmage/crystarium/core/service",
   "moonbitlang/core/debug",
 }
@@ -23,7 +23,7 @@ pub struct CommandRegistry {
   // private fields
 }
 pub fn CommandRegistry::new() -> Self
-pub fn CommandRegistry::plugin(Self, @service.ServiceKey[Commands]) -> @runtime.Plugin[Unit]
+pub fn CommandRegistry::plugin(Self, @service.ServiceKey[Commands]) -> @crystarium.Plugin[Unit]
 
 pub struct Commands {
   // private fields

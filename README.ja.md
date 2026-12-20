@@ -66,7 +66,7 @@ mise exec -- moon run examples/clock --target wasm
 
 出力するプラグインを先に登録しても、時計サービスが登録されるまで起動を待ちます。時計を登録すると`12:00`を出力し、設定を変更すると起動し直して`13:00`を出力します。最後に、登録したプラグインをすべて終了します。
 
-必要なパッケージの指定は、サンプルの[moon.pkg](examples/clock/moon.pkg)を参照してください。プラグインの登録や終了を管理する`Runtime`は`core/runtime`、サービスを識別する`ServiceKey`は`core/service`から読み込みます。`adapters/async_driver`は、Crystariumが要求した非同期処理の開始と中断を、MoonBitのタスクグループで実行します。
+必要なパッケージの指定は、サンプルの[moon.pkg](examples/clock/moon.pkg)を参照してください。`Runtime`、`Plugin`、`ServiceKey`は、モジュール直下の公開APIパッケージ`ktmage/crystarium`から読み込みます。`adapters/async_driver`は、`Driver`契約をMoonBitのタスクグループで実装し、Crystariumが要求した非同期処理の開始と中断を行います。
 
 [リビジョン更新のサンプル](examples/reload/main.mbt)では、同じ構成の再適用で再起動せず、リビジョンを変えたときだけサービスと利用側を更新します。用意済みの定義からリビジョンを選ぶResolverで、JSとWasm共通の更新経路を示します。
 
@@ -113,7 +113,8 @@ mise exec -- python3 tools/check_ci.py --target wasm
 | --- | --- |
 | [loader](loader/) | 宣言した構成を差分適用し、リビジョン更新と失敗時の復元を進める |
 | [extensions/commands](extensions/commands/) | 可逆なコマンド登録をサービスとして提供する |
-| [core/runtime](core/runtime/) | プラグインの登録や変更を受け付け、起動・停止を進める |
+| [crystarium（モジュール直下）](./) | プラグイン作者とホスト向けの公開API。`Runtime`、`Plugin`、`Context`、`Scope`、`Handle`とサービス・イベントの契約を提供する |
+| [internal/engine](internal/engine/) | ランタイムの状態、変更のスケジューリング、起動・停止、復旧を担当する |
 | [core/dependency](core/dependency/) | サービスの提供元を探し、依存関係から停止する順序を決める |
 | [core/service](core/service/) | サービスの値を保持し、型に合った参照を返す |
 | [core/lifecycle](core/lifecycle/) | 非同期処理へ中断を求め、完了を待って終了処理を実行する |

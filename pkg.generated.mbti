@@ -1,0 +1,164 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium"
+
+import {
+  "ktmage/crystarium/core/dependency",
+  "ktmage/crystarium/core/event",
+  "ktmage/crystarium/core/identity",
+  "ktmage/crystarium/core/lifecycle",
+  "ktmage/crystarium/core/service",
+  "ktmage/crystarium/internal/engine",
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Context {
+  // private fields
+}
+pub async fn[T] Context::acquire(Self, async () -> T, async (T) -> Unit) -> T
+pub fn[I, O] Context::bail(Self, @event.BailKey[I, O], I) -> @event.Decision[O] raise
+pub fn Context::child_scope(Self) -> Scope raise
+pub fn Context::effect(Self, async (@engine.CleanupContext) -> Unit) -> @lifecycle.EffectHandle raise
+pub fn[I, O] Context::emit(Self, @event.EmitKey[I, O], I) -> Array[@event.Outcome[O]] raise
+pub fn[C] Context::install(Self, Plugin[C], C) -> (Handle, @engine.Operation) raise
+pub fn[I, O] Context::on_bail(Self, @event.BailKey[I, O], (I) -> @event.Decision[O] raise, priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] Context::on_emit(Self, @event.EmitKey[I, O], (I) -> O raise, priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] Context::on_parallel(Self, @event.ParallelKey[I, O], async (I) -> O, priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] Context::on_serial(Self, @event.SerialKey[I, O], async (I) -> @event.Decision[O], priority? : Int32) -> @event.Subscription raise
+pub fn[I, O] Context::on_waterfall(Self, @event.WaterfallKey[I, O], async (I, async (I) -> O) -> O, priority? : Int32) -> @event.Subscription raise
+pub fn[T] Context::optional_service(Self, @service.ServiceKey[T]) -> @engine.ServiceRef[T]? raise
+pub async fn[I, O] Context::parallel(Self, @event.ParallelKey[I, O], I) -> Array[@event.Outcome[O]]
+pub fn[T] Context::provide(Self, @service.ServiceKey[T], T) -> Unit raise
+pub fn[T] Context::provide_with(Self, @service.ServiceKey[T], (@engine.ServiceContext) -> T raise) -> Unit raise
+pub fn[T] Context::publish(Self, @service.ServiceKey[T], T) -> (Handle, @engine.Operation) raise
+pub async fn[I, O] Context::serial(Self, @event.SerialKey[I, O], I) -> @event.Decision[O]
+pub fn[T] Context::service(Self, @service.ServiceKey[T]) -> @engine.ServiceRef[T] raise
+pub fn Context::spawn(Self, async () -> Unit) -> @lifecycle.TaskHandle raise
+pub async fn[I, O] Context::waterfall(Self, @event.WaterfallKey[I, O], I, async (I) -> O) -> O
+pub async fn[T] Context::with_effect(Self, async (Self) -> T) -> (T, @lifecycle.EffectHandle)
+
+pub struct Handle {
+  // private fields
+}
+pub fn Handle::id(Self) -> @identity.InstanceId
+pub fn Handle::remove(Self) -> @engine.Operation
+pub fn[C] Handle::replace(Self, Plugin[C], C) -> @engine.Operation raise
+pub fn Handle::retry(Self) -> @engine.Operation raise
+pub fn Handle::retry_stop(Self) -> @engine.Operation
+pub fn Handle::snapshot(Self) -> @engine.Snapshot
+pub fn[C] Handle::update(Self, Plugin[C], C) -> @engine.Operation raise
+
+pub struct Plugin[C] {
+  // private fields
+}
+pub fn[C] Plugin::id(Self[C]) -> @identity.KeyId
+pub fn[C] Plugin::new(async (Context, C) -> Unit, provides? : Array[@identity.KeyId], requires? : Array[@dependency.Requirement], intercepts? : Array[(@identity.KeyId, @json.Json)], validate? : (C) -> Unit raise) -> Self[C]
+pub fn[C] Plugin::validate(Self[C], C) -> Unit raise
+
+pub struct Runtime {
+  // private fields
+}
+pub fn Runtime::close(Self) -> @engine.Operation
+pub fn Runtime::id(Self) -> @identity.RuntimeId
+pub fn Runtime::new(@lifecycle.Driver) -> Self
+pub fn Runtime::observation_errors(Self) -> Array[Error]
+pub fn Runtime::observe(Self, (@engine.StateChange) -> Unit raise) -> @engine.Observation
+pub fn Runtime::observe_operation(Self, @engine.Operation) -> @engine.Operation raise
+pub fn Runtime::root(Self) -> Scope
+
+pub struct Scope {
+  // private fields
+}
+pub fn Scope::child(Self) -> Self raise
+pub fn Scope::close(Self) -> @engine.Operation
+pub fn Scope::id(Self) -> @identity.ScopeId
+pub fn[C] Scope::install(Self, Plugin[C], C) -> (Handle, @engine.Operation) raise
+pub fn[T] Scope::intercept(Self, @service.ServiceKey[T], @json.Json) -> Self raise
+pub fn[T] Scope::isolate(Self, @service.ServiceRealm[T]) -> Self raise
+pub fn Scope::isolate_events(Self) -> Self raise
+pub fn Scope::shadow(Self) -> Self raise
+
+// Type aliases
+pub using @identity {type ActivationId}
+
+pub using @event {type BailKey}
+
+pub using @lifecycle {type CancelHandle}
+
+pub using @engine {type CleanupContext}
+
+pub using @lifecycle {type Completion}
+
+pub using @engine {type CrystariumError}
+
+pub using @event {type Decision}
+
+pub using @lifecycle {type Driver}
+
+pub using @engine {type EffectFailed}
+
+pub using @lifecycle {type EffectHandle}
+
+pub using @event {type EmitKey}
+
+pub using @engine {type EventFailure}
+
+pub using @engine {type Failure}
+
+pub using @identity {type InstanceId}
+
+pub using @identity {type KeyId}
+
+pub using @engine {type Observation}
+
+pub using @engine {type Operation}
+
+pub using @identity {type OperationId}
+
+pub using @engine {type OperationResult}
+
+pub using @event {type Outcome}
+
+pub using @event {type ParallelKey}
+
+pub using @engine {type Phase}
+
+pub using @identity {type RealmId}
+
+pub using @identity {type RegistrationId}
+
+pub using @dependency {type Requirement}
+
+pub using @identity {type RuntimeId}
+
+pub using @identity {type ScopeId}
+
+pub using @dependency {type Selection}
+
+pub using @event {type SerialKey}
+
+pub using @engine {type ServiceContext}
+
+pub using @service {type ServiceKey}
+
+pub using @service {type ServiceRealm}
+
+pub using @engine {type ServiceRef}
+
+pub using @engine {type Snapshot}
+
+pub using @engine {type State}
+
+pub using @engine {type StateChange}
+
+pub using @event {type Subscription}
+
+pub using @lifecycle {type TaskHandle}
+
+pub using @event {type WaterfallKey}
+
+// Traits

@@ -1,5 +1,5 @@
 import {
-  "ktmage/crystarium/core/runtime",
+  "ktmage/crystarium",
   "ktmage/crystarium/core/dependency",
   "ktmage/crystarium/core/lifecycle",
   "ktmage/crystarium/core/identity",

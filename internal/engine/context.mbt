@@ -1,6 +1,6 @@
 ///|
-pub fn[T] Context::provide(
-  self : Context,
+pub fn[T] ActivationPort::provide(
+  self : ActivationPort,
   key : @service.ServiceKey[T],
   value : T,
 ) -> Unit raise {
@@ -18,8 +18,8 @@ pub fn[T] Context::provide(
 }
 
 ///|
-pub fn Context::effect(
-  self : Context,
+pub fn ActivationPort::effect(
+  self : ActivationPort,
   dispose : async (CleanupContext) -> Unit,
 ) -> @lifecycle.EffectHandle raise {
   self.ensure()
@@ -27,8 +27,8 @@ pub fn Context::effect(
 }
 
 ///|
-pub fn Context::spawn(
-  self : Context,
+pub fn ActivationPort::spawn(
+  self : ActivationPort,
   body : async () -> Unit,
 ) -> @lifecycle.TaskHandle raise {
   self.ensure()
@@ -60,8 +60,8 @@ pub fn Context::spawn(
 }
 
 ///|
-pub async fn[T] Context::acquire(
-  self : Context,
+pub async fn[T] ActivationPort::acquire(
+  self : ActivationPort,
   acquire : async () -> T,
   release : async (T) -> Unit,
 ) -> T {
@@ -70,7 +70,7 @@ pub async fn[T] Context::acquire(
 }
 
 ///|
-pub fn Context::child_scope(self : Context) -> Scope raise {
+pub fn ActivationPort::child_scope(self : ActivationPort) -> Scope raise {
   self.ensure()
   let id = self.runtime.scopes.add(self.instance.scope, owner={
     instance: self.instance.id,
@@ -93,8 +93,8 @@ pub fn Context::child_scope(self : Context) -> Scope raise {
 }
 
 ///|
-pub fn[I, O] Context::on_emit(
-  self : Context,
+pub fn[I, O] ActivationPort::on_emit(
+  self : ActivationPort,
   key : @event.EmitKey[I, O],
   callback : (I) -> O raise,
   priority~ : Int32 = 0,
@@ -117,8 +117,8 @@ pub fn[I, O] Context::on_emit(
 }
 
 ///|
-pub fn[I, O] Context::on_bail(
-  self : Context,
+pub fn[I, O] ActivationPort::on_bail(
+  self : ActivationPort,
   key : @event.BailKey[I, O],
   callback : (I) -> @event.Decision[O] raise,
   priority~ : Int32 = 0,
@@ -141,8 +141,8 @@ pub fn[I, O] Context::on_bail(
 }
 
 ///|
-pub fn[I, O] Context::on_parallel(
-  self : Context,
+pub fn[I, O] ActivationPort::on_parallel(
+  self : ActivationPort,
   key : @event.ParallelKey[I, O],
   callback : async (I) -> O,
   priority~ : Int32 = 0,
@@ -165,8 +165,8 @@ pub fn[I, O] Context::on_parallel(
 }
 
 ///|
-pub fn[I, O] Context::on_serial(
-  self : Context,
+pub fn[I, O] ActivationPort::on_serial(
+  self : ActivationPort,
   key : @event.SerialKey[I, O],
   callback : async (I) -> @event.Decision[O],
   priority~ : Int32 = 0,
@@ -189,8 +189,8 @@ pub fn[I, O] Context::on_serial(
 }
 
 ///|
-pub fn[I, O] Context::on_waterfall(
-  self : Context,
+pub fn[I, O] ActivationPort::on_waterfall(
+  self : ActivationPort,
   key : @event.WaterfallKey[I, O],
   callback : async (I, async (I) -> O) -> O,
   priority~ : Int32 = 0,
@@ -214,8 +214,8 @@ pub fn[I, O] Context::on_waterfall(
 }
 
 ///|
-pub fn[I, O] Context::emit(
-  self : Context,
+pub fn[I, O] ActivationPort::emit(
+  self : ActivationPort,
   key : @event.EmitKey[I, O],
   input : I,
 ) -> Array[@event.Outcome[O]] raise {
@@ -224,8 +224,8 @@ pub fn[I, O] Context::emit(
 }
 
 ///|
-pub fn[I, O] Context::bail(
-  self : Context,
+pub fn[I, O] ActivationPort::bail(
+  self : ActivationPort,
   key : @event.BailKey[I, O],
   input : I,
 ) -> @event.Decision[O] raise {
@@ -234,8 +234,8 @@ pub fn[I, O] Context::bail(
 }
 
 ///|
-pub async fn[I, O] Context::parallel(
-  self : Context,
+pub async fn[I, O] ActivationPort::parallel(
+  self : ActivationPort,
   key : @event.ParallelKey[I, O],
   input : I,
 ) -> Array[@event.Outcome[O]] {
@@ -245,8 +245,8 @@ pub async fn[I, O] Context::parallel(
 }
 
 ///|
-pub async fn[I, O] Context::serial(
-  self : Context,
+pub async fn[I, O] ActivationPort::serial(
+  self : ActivationPort,
   key : @event.SerialKey[I, O],
   input : I,
 ) -> @event.Decision[O] {
@@ -256,8 +256,8 @@ pub async fn[I, O] Context::serial(
 }
 
 ///|
-pub async fn[I, O] Context::waterfall(
-  self : Context,
+pub async fn[I, O] ActivationPort::waterfall(
+  self : ActivationPort,
   key : @event.WaterfallKey[I, O],
   input : I,
   terminal : async (I) -> O,
@@ -272,8 +272,8 @@ pub async fn[I, O] Context::waterfall(
 }
 
 ///|
-fn Context::event_failure(
-  self : Context,
+fn ActivationPort::event_failure(
+  self : ActivationPort,
   key : @identity.KeyId,
   cause : Error,
   preserve_cancel~ : Bool = true,
@@ -294,14 +294,14 @@ fn Context::event_failure(
 }
 
 ///|
-fn Context::ensure_provision(
-  self : Context,
+fn ActivationPort::ensure_provision(
+  self : ActivationPort,
   key : @identity.KeyId,
 ) -> Unit raise {
   self.ensure()
   guard !self.nested else {
     raise ContractViolation(
-      "use Context.publish for services owned by a nested effect",
+      "use ActivationPort.publish for services owned by a nested effect",
     )
   }
   guard self.instance.state == Starting else {

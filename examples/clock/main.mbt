@@ -1,22 +1,24 @@
 ///|
-async fn wait_for_change(operation : @runtime.Operation) -> Unit {
+async fn wait_for_change(operation : @crystarium.Operation) -> Unit {
   match operation.wait() {
-    @runtime.Succeeded(_) => ()
-    @runtime.Failed(_, _) => abort("change failed")
-    @runtime.Cancelled(_, _) => abort("change cancelled")
+    @crystarium.OperationResult::Succeeded(_) => ()
+    @crystarium.OperationResult::Failed(_, _) => abort("change failed")
+    @crystarium.OperationResult::Cancelled(_, _) => abort("change cancelled")
   }
 }
 
 ///|
 async fn main {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
-    let clock : @service.ServiceKey[String] = @service.ServiceKey::new("clock")
-    let display : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let runtime = @crystarium.Runtime::new(driver)
+    let clock : @crystarium.ServiceKey[String] = @crystarium.ServiceKey::new(
+      "clock",
+    )
+    let display : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => println(ctx.service(clock).call(time => time)),
       requires=[{ key: clock.id(), required: true, }],
     )
-    let fixed_clock : @runtime.Plugin[String] = @runtime.Plugin::new(
+    let fixed_clock : @crystarium.Plugin[String] = @crystarium.Plugin::new(
       (ctx, time) => ctx.provide(clock, time),
       provides=[clock.id()],
     )

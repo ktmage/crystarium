@@ -1,17 +1,20 @@
 ///|
 async test "independent event dispatchers keep their registrations separate" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let scope = runtime.root()
     let foreign = @event.EventDispatcher::new()
     let owner = @identity.ActivationId::fresh()
     let key : @event.EmitKey[Int32, Int32] = @event.EmitKey::new("probe")
-    let context : Ref[@runtime.Context?] = Ref(None)
-    let receiver : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let context : Ref[@crystarium.Context?] = Ref(None)
+    let receiver : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       context.val = Some(ctx)
       ignore(ctx.on_emit(key, value => value + 1))
     })
-    assert_true(scope.install(receiver, ()).1.wait() is @runtime.Succeeded(_))
+    assert_true(
+      scope.install(receiver, ()).1.wait()
+      is @crystarium.OperationResult::Succeeded(_),
+    )
     let raw = key.emit(foreign, scope.id(), 5)
     let handle = foreign.on_emit(key, scope.id(), owner, value => value + 2)
     foreign.publish(owner)
@@ -28,12 +31,12 @@ async test "independent event dispatchers keep their registrations separate" {
 ///|
 async test "independent service bindings do not replace a runtime value" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let scope = runtime.root()
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("probe")
     let entered = @manual_driver.Gate::new()
     let finish = @manual_driver.Gate::new()
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         entered.open()
         finish.wait()
@@ -59,7 +62,7 @@ async test "independent service bindings do not replace a runtime value" {
     let result = install.wait()
     foreign.release(activation)
     ignore(runtime.close().wait())
-    assert_true(result is @runtime.Succeeded(_))
+    assert_true(result is @crystarium.OperationResult::Succeeded(_))
   })
 }
 
@@ -67,13 +70,13 @@ async test "independent service bindings do not replace a runtime value" {
 async test "waterfall protocol failures identify the receiver" {
   @async_driver.with_driver(driver => {
     @async.with_task_group(escaped => {
-      let runtime = @runtime.Runtime::new(driver)
+      let runtime = @crystarium.Runtime::new(driver)
       let key : @event.WaterfallKey[Int32, Int32] = @event.WaterfallKey::new(
         "probe",
       )
       let entered = @manual_driver.Gate::new()
       let never = @manual_driver.Gate::new()
-      let receiver : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+      let receiver : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
         ignore(
           ctx.on_waterfall(key, (input, next) => {
             escaped.spawn_bg(() => ignore(next(input)) catch { _ => () })
@@ -83,10 +86,11 @@ async test "waterfall protocol failures identify the receiver" {
         )
       })
       assert_true(
-        runtime.root().install(receiver, ()).1.wait() is @runtime.Succeeded(_),
+        runtime.root().install(receiver, ()).1.wait()
+        is @crystarium.OperationResult::Succeeded(_),
       )
       let result : Ref[Error?] = Ref(None)
-      let sender : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+      let sender : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
         ignore(
           ctx.waterfall(key, 1, _ => {
             entered.open()
@@ -98,11 +102,12 @@ async test "waterfall protocol failures identify the receiver" {
         }
       })
       assert_true(
-        runtime.root().install(sender, ()).1.wait() is @runtime.Succeeded(_),
+        runtime.root().install(sender, ()).1.wait()
+        is @crystarium.OperationResult::Succeeded(_),
       )
       ignore(runtime.close().wait())
       assert_true(
-        result.val is Some(@runtime.DispatchFailed(failure)) &&
+        result.val is Some(@crystarium.CrystariumError::DispatchFailed(failure)) &&
         failure.cause is @event.NextNotAwaited,
       )
     })
@@ -112,15 +117,16 @@ async test "waterfall protocol failures identify the receiver" {
 ///|
 async test "a task cancelled before its first execution does not run on the standard driver" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let called = Ref(false)
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       let task = ctx.spawn(() => called.val = true)
       task.cancel()
       ignore(task.wait())
     })
     assert_true(
-      runtime.root().install(plugin, ()).1.wait() is @runtime.Succeeded(_),
+      runtime.root().install(plugin, ()).1.wait()
+      is @crystarium.OperationResult::Succeeded(_),
     )
     ignore(runtime.close().wait())
     assert_false(called.val)
@@ -141,24 +147,26 @@ async test "a receiver stopped before its first execution is skipped" {
       }
       base.start(body, completed)
     })
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let receiver_called = Ref(false)
     let key : @event.ParallelKey[Unit, Unit] = @event.ParallelKey::new("probe")
-    let receiver : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let receiver : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(ctx.on_parallel(key, _ => receiver_called.val = true))
     })
     let (handle, installed) = runtime.root().install(receiver, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
-    let removing : Ref[@runtime.Operation?] = Ref(None)
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
+    let removing : Ref[@crystarium.Operation?] = Ref(None)
     stop_receiver.val = Some(() => removing.val = Some(handle.remove()))
     let outcomes : Ref[Array[@event.Outcome[Unit]]] = Ref([])
-    let sender : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let sender : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       outcomes.val = ctx.parallel(key, ())
     })
     until_stop.val = 3
     let (_, sent) = runtime.root().install(sender, ())
-    assert_true(sent.wait() is @runtime.Succeeded(_))
-    assert_true(removing.val.unwrap().wait() is @runtime.Succeeded(_))
+    assert_true(sent.wait() is @crystarium.OperationResult::Succeeded(_))
+    assert_true(
+      removing.val.unwrap().wait() is @crystarium.OperationResult::Succeeded(_),
+    )
     ignore(runtime.close().wait())
     assert_false(receiver_called.val)
     assert_true(outcomes.val is [@event.Skipped])
@@ -168,14 +176,14 @@ async test "a receiver stopped before its first execution is skipped" {
 ///|
 async test "consumer and provider shutdown wait for a cancelled service call" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("probe")
     let entered = @manual_driver.Gate::new()
     let cancelled = @manual_driver.Gate::new()
     let never = @manual_driver.Gate::new()
     let release = @manual_driver.Gate::new()
     let order : Array[Int32] = []
-    let provider : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide(key, 7)
         ignore(ctx.effect(_ => order.push(4)))
@@ -183,8 +191,8 @@ async test "consumer and provider shutdown wait for a cancelled service call" {
       provides=[key.id()],
     )
     let (provider, installed) = runtime.root().install(provider, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
-    let consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
+    let consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ignore(
           ctx.spawn(() => {
@@ -209,7 +217,7 @@ async test "consumer and provider shutdown wait for a cancelled service call" {
       requires=[{ key: key.id(), required: true, }],
     )
     let (_, installed) = runtime.root().install(consumer, ())
-    assert_true(installed.wait() is @runtime.Succeeded(_))
+    assert_true(installed.wait() is @crystarium.OperationResult::Succeeded(_))
     entered.wait()
     let removing = provider.remove()
     let was_cancelled = @async.with_timeout_opt(100, () => cancelled.wait())
@@ -218,7 +226,7 @@ async test "consumer and provider shutdown wait for a cancelled service call" {
     release.open()
     assert_true(was_cancelled)
     assert_true(before_release is None)
-    assert_true(removing.wait() is @runtime.Succeeded(_))
+    assert_true(removing.wait() is @crystarium.OperationResult::Succeeded(_))
     assert_eq(order, [1, 2, 3, 4])
     ignore(runtime.close().wait())
   })
@@ -238,23 +246,25 @@ async test "a listener removed before its first execution is skipped" {
       }
       base.start(body, completed)
     })
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let receiver_called = Ref(false)
     let key : @event.ParallelKey[Unit, Unit] = @event.ParallelKey::new("probe")
-    let receiver : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let receiver : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       let sub = ctx.on_parallel(key, _ => receiver_called.val = true)
       unsubscribe.val = Some(() => sub.remove())
     })
     assert_true(
-      runtime.root().install(receiver, ()).1.wait() is @runtime.Succeeded(_),
+      runtime.root().install(receiver, ()).1.wait()
+      is @crystarium.OperationResult::Succeeded(_),
     )
     let outcomes : Ref[Array[@event.Outcome[Unit]]] = Ref([])
-    let sender : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let sender : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       outcomes.val = ctx.parallel(key, ())
     })
     until_unsubscribe.val = 3
     assert_true(
-      runtime.root().install(sender, ()).1.wait() is @runtime.Succeeded(_),
+      runtime.root().install(sender, ()).1.wait()
+      is @crystarium.OperationResult::Succeeded(_),
     )
     ignore(runtime.close().wait())
     assert_false(receiver_called.val)

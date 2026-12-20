@@ -1,7 +1,7 @@
 ///|
 async test "removed instances and completed changes are not retained by the runtime" {
   @async_driver.with_driver(driver => {
-    let runtime = Runtime::new(driver)
+    let runtime = Engine::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("clock")
     let plugin : Plugin[Int32] = Plugin::new(
       (ctx, value) => ctx.provide(key, value),
@@ -24,7 +24,7 @@ async test "removed instances and completed changes are not retained by the runt
 ///|
 test "removing observers releases registrations without waiting for a state notification" {
   let driver = @lifecycle.Driver::new(fn(_, _) { abort("no task is expected") })
-  let runtime = Runtime::new(driver)
+  let runtime = Engine::new(driver)
   for _ in 0..<1000 {
     runtime.observe(_ => ()).remove()
   }

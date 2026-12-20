@@ -1,7 +1,7 @@
 ///|
 async test "cleanup retry reaches a dependent whose independent installation overlapped provider failure" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("provider")
     let fail_task = @manual_driver.Gate::new()
     let consumer_entered = @manual_driver.Gate::new()
@@ -9,7 +9,7 @@ async test "cleanup retry reaches a dependent whose independent installation ove
     let cleanup_failed = @manual_driver.Gate::new()
     let fail_cleanup = Ref(true)
     let cleanup_calls = Ref(0)
-    let provider : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ctx.provide(key, 1)
         ignore(
@@ -21,7 +21,7 @@ async test "cleanup retry reaches a dependent whose independent installation ove
       },
       provides=[key.id()],
     )
-    let consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ignore(
           ctx.effect(_ => {
@@ -41,7 +41,7 @@ async test "cleanup retry reaches a dependent whose independent installation ove
     let (c, consumer_install) = runtime.root().install(consumer, ())
     let observation = runtime.observe(change => {
       if change.snapshot.instance == c.id() &&
-        change.snapshot.failures.any(f => f.phase == @runtime.Stop) {
+        change.snapshot.failures.any(f => f.phase == @crystarium.Phase::Stop) {
         cleanup_failed.open()
       }
     })
@@ -57,17 +57,17 @@ async test "cleanup retry reaches a dependent whose independent installation ove
     let calls = cleanup_calls.val
     observation.remove()
     let parent_retry = Some(p.retry_stop().wait(timeout_ms=200)) catch {
-      @runtime.WaitTimeout => None
+      @crystarium.CrystariumError::WaitTimeout => None
       error => raise error
     }
     ignore(runtime.close().wait(timeout_ms=1000))
     assert_true(observed is Some(_))
-    assert_true(retried is @runtime.Succeeded(_))
+    assert_true(retried is @crystarium.OperationResult::Succeeded(_))
     assert_eq(
       (
         pending,
         calls,
-        first is Some(@runtime.Succeeded(_)),
+        first is Some(@crystarium.OperationResult::Succeeded(_)),
         parent_retry is None,
       ),
       (0, 2, false, false),
@@ -78,9 +78,9 @@ async test "cleanup retry reaches a dependent whose independent installation ove
 ///|
 async test "cleanup retry failure reports only errors from the current attempt" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let fail_cleanup = Ref(true)
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new((ctx, _) => {
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new((ctx, _) => {
       ignore(ctx.effect(_ => if fail_cleanup.val { raise StopError }))
       raise StartError
     })
@@ -90,25 +90,27 @@ async test "cleanup retry failure reports only errors from the current attempt" 
     let result = retry.wait(timeout_ms=1000)
     fail_cleanup.val = false
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_true(result is @runtime.Failed(_, _))
-    guard result is @runtime.Failed(snapshots, errors) else {
+    assert_true(result is @crystarium.OperationResult::Failed(_, _))
+    guard result is @crystarium.OperationResult::Failed(snapshots, errors) else {
       fail("expected cleanup failure")
     }
-    assert_true(snapshots[0].failures.any(f => f.phase == @runtime.Start))
-    assert_eq(errors.map(f => f.phase), [@runtime.Stop])
+    assert_true(
+      snapshots[0].failures.any(f => f.phase == @crystarium.Phase::Start),
+    )
+    assert_eq(errors.map(f => f.phase), [@crystarium.Phase::Stop])
   })
 }
 
 ///|
 async test "closing the dependent with a failed cleanup lets the retained provider exchange progress" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let child = runtime.root().shadow()
     let key : @service.ServiceKey[Int32] = @service.ServiceKey::new("provider")
     let fail_cleanup = Ref(true)
     let starts : Array[Int32] = []
     let restarted = @manual_driver.Gate::new()
-    let provider : @runtime.Plugin[Int32] = @runtime.Plugin::new(
+    let provider : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
       (ctx, value) => {
         starts.push(value)
         ctx.provide(key, value)
@@ -118,7 +120,7 @@ async test "closing the dependent with a failed cleanup lets the retained provid
       },
       provides=[key.id()],
     )
-    let consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let consumer : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         ignore(ctx.effect(_ => if fail_cleanup.val { raise StopError }))
       },
@@ -136,11 +138,11 @@ async test "closing the dependent with a failed cleanup lets the retained provid
     let observed = starts.copy()
     ignore(p.retry_stop().wait(timeout_ms=1000))
     ignore(runtime.close().wait(timeout_ms=1000))
-    assert_true(failed is @runtime.Failed(_, _))
-    assert_true(closing is @runtime.Succeeded(_))
+    assert_true(failed is @crystarium.OperationResult::Failed(_, _))
+    assert_true(closing is @crystarium.OperationResult::Succeeded(_))
     assert_eq(
       (continued is Some(_), state_after_close, observed),
-      (true, @runtime.Active, [1, 2]),
+      (true, @crystarium.State::Active, [1, 2]),
     )
   })
 }
@@ -148,11 +150,14 @@ async test "closing the dependent with a failed cleanup lets the retained provid
 ///|
 async test "updates are rejected while a failed exchange is being retried" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
+    let runtime = @crystarium.Runtime::new(driver)
     let fail = Ref(true)
     let retry_entered = @manual_driver.Gate::new()
     let release_retry = @manual_driver.Gate::new()
-    let plugin : @runtime.Plugin[Int32] = @runtime.Plugin::new((ctx, value) => {
+    let plugin : @crystarium.Plugin[Int32] = @crystarium.Plugin::new((
+      ctx,
+      value,
+    ) => {
       if value == 1 {
         ignore(
           ctx.effect(_ => {
@@ -175,7 +180,7 @@ async test "updates are rejected while a failed exchange is being retried" {
       ignore(handle.update(plugin, 3))
       false
     } catch {
-      @runtime.StopFailed => true
+      @crystarium.CrystariumError::StopFailed => true
       error => {
         release_retry.open()
         raise error

@@ -1,5 +1,5 @@
 ///|
-pub struct Runtime {
+pub struct Engine {
   priv id : @identity.RuntimeId
   priv driver : @lifecycle.Driver
   priv queue : ControlQueue
@@ -17,20 +17,20 @@ pub struct Runtime {
 
 ///|
 pub struct Scope {
-  priv runtime : Runtime
+  priv runtime : Engine
   priv id : @identity.ScopeId
   priv managed : Bool
 }
 
 ///|
 pub struct Handle {
-  priv runtime : Runtime
+  priv runtime : Engine
   priv instance : Instance
   priv managed : Bool
 }
 
 ///|
-pub fn Runtime::new(driver : @lifecycle.Driver) -> Runtime {
+pub fn Engine::new(driver : @lifecycle.Driver) -> Engine {
   let id = @identity.RuntimeId::fresh()
   {
     id,
@@ -50,12 +50,12 @@ pub fn Runtime::new(driver : @lifecycle.Driver) -> Runtime {
 }
 
 ///|
-pub fn Runtime::id(self : Runtime) -> @identity.RuntimeId {
+pub fn Engine::id(self : Engine) -> @identity.RuntimeId {
   self.id
 }
 
 ///|
-pub fn Runtime::root(self : Runtime) -> Scope {
+pub fn Engine::root(self : Engine) -> Scope {
   { runtime: self, id: self.scopes.root(), managed: false, }
 }
 
@@ -72,7 +72,7 @@ pub fn Handle::id(self : Handle) -> @identity.InstanceId {
 ///|
 pub fn Scope::child(self : Scope) -> Scope raise {
   guard !self.managed else {
-    raise ContractViolation("use Context.child_scope for owned scopes")
+    raise ContractViolation("use ActivationPort.child_scope for owned scopes")
   }
   {
     runtime: self.runtime,
@@ -82,8 +82,8 @@ pub fn Scope::child(self : Scope) -> Scope raise {
 }
 
 ///|
-pub fn Runtime::observe_operation(
-  self : Runtime,
+pub fn Engine::observe_operation(
+  self : Engine,
   operation : Operation,
 ) -> Operation raise {
   guard operation.cell.runtime == self.id else {
@@ -99,6 +99,14 @@ pub fn[C] Scope::install(
   config : C,
 ) -> (Handle, Operation) raise {
   let definition = plugin.bind(config)
+  self.install_bound(definition)
+}
+
+///|
+pub fn Scope::install_bound(
+  self : Scope,
+  definition : BoundPlugin,
+) -> (Handle, Operation) raise {
   let id = @identity.InstanceId::fresh()
   self.runtime.validate_definition(self.id, id, definition)
   let operation = Operation::new(self.runtime.id, self.managed)
@@ -135,8 +143,8 @@ pub fn[C] Scope::install(
 }
 
 ///|
-fn Runtime::new_change(
-  self : Runtime,
+fn Engine::new_change(
+  self : Engine,
   roots : Array[@identity.InstanceId],
   operation : Operation,
 ) -> Change {
@@ -157,8 +165,8 @@ fn Runtime::new_change(
 }
 
 ///|
-fn Runtime::stop_order(
-  self : Runtime,
+fn Engine::stop_order(
+  self : Engine,
   roots : Array[@identity.InstanceId],
 ) -> Array[@identity.InstanceId] {
   let edges = self.dependencies.selected_edges()

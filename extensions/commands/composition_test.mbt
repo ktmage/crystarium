@@ -2,14 +2,14 @@
 async test "service registrations belong to callers and independent installation orders agree" {
   for reverse in [false, true] {
     @async_driver.with_driver(driver => {
-      let runtime = @runtime.Runtime::new(driver)
-      let key : @service.ServiceKey[@commands.Commands] = @service.ServiceKey::new(
+      let runtime = @crystarium.Runtime::new(driver)
+      let key : @crystarium.ServiceKey[@commands.Commands] = @crystarium.ServiceKey::new(
         "commands",
       )
       let registry = @commands.CommandRegistry::new()
       let provider = registry.plugin(key)
       ignore(runtime.root().install(provider, ()).1.wait())
-      let writer : @runtime.Plugin[String] = @runtime.Plugin::new(
+      let writer : @crystarium.Plugin[String] = @crystarium.Plugin::new(
         (ctx, name) => {
           ignore(
             ctx
@@ -19,14 +19,14 @@ async test "service registrations belong to callers and independent installation
         },
         requires=[{ key: key.id(), required: true, }],
       )
-      let reader : Ref[@runtime.Context?] = Ref(None)
-      let inspector : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+      let reader : Ref[@crystarium.Context?] = Ref(None)
+      let inspector : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
         (ctx, _) => reader.val = Some(ctx),
         requires=[{ key: key.id(), required: true, }],
       )
       ignore(runtime.root().install(inspector, ()).1.wait())
       let names = if reverse { ["b", "a"] } else { ["a", "b"] }
-      let handles : Map[String, @runtime.Handle] = Map([])
+      let handles : Map[String, @crystarium.Handle] = Map([])
       for name in names {
         let (handle, installed) = runtime.root().child().install(writer, name)
         ignore(installed.wait())
@@ -47,15 +47,15 @@ async test "service registrations belong to callers and independent installation
 ///|
 async test "intercepted service effects are undone when their nested caller is disposed" {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
-    let key : @service.ServiceKey[@commands.Commands] = @service.ServiceKey::new(
+    let runtime = @crystarium.Runtime::new(driver)
+    let key : @crystarium.ServiceKey[@commands.Commands] = @crystarium.ServiceKey::new(
       "commands",
     )
     let registry = @commands.CommandRegistry::new()
     ignore(runtime.root().install(registry.plugin(key), ()).1.wait())
-    let saved : Ref[@runtime.Context?] = Ref(None)
+    let saved : Ref[@crystarium.Context?] = Ref(None)
     let effect : Ref[@lifecycle.EffectHandle?] = Ref(None)
-    let plugin : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let plugin : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
       (ctx, _) => {
         saved.val = Some(ctx)
         let (_, handle) = ctx.with_effect(child => {
@@ -81,7 +81,40 @@ async test "intercepted service effects are undone when their nested caller is d
       saved.val.unwrap().service(key).call(commands => commands.names()),
       [],
     )
-    assert_eq(handle.snapshot().state, @runtime.Active)
+    assert_eq(handle.snapshot().state, @crystarium.State::Active)
+    ignore(runtime.close().wait())
+  })
+}
+
+///|
+async test "stale command cleanup does not remove a re-registered command" {
+  @async_driver.with_driver(driver => {
+    let runtime = @crystarium.Runtime::new(driver)
+    let key : @crystarium.ServiceKey[@commands.Commands] = @crystarium.ServiceKey::new(
+      "commands",
+    )
+    let registry = @commands.CommandRegistry::new()
+    ignore(runtime.root().install(registry.plugin(key), ()).1.wait())
+    let saved : Ref[@crystarium.Context?] = Ref(None)
+    let reader = @crystarium.Plugin::new((ctx, _) => saved.val = Some(ctx), requires=[
+      { key: key.id(), required: true, },
+    ])
+    ignore(runtime.root().install(reader, ()).1.wait())
+    let context = saved.val.unwrap()
+    let first = context
+      .service(key)
+      .call(commands => commands.register("same", input => input + "1"))
+    first()
+    let second = context
+      .service(key)
+      .call(commands => commands.register("same", input => input + "2"))
+    first()
+    assert_eq(context.service(key).call(commands => commands.names()), ["same"])
+    assert_eq(
+      context.service(key).call(commands => commands.execute("same", "x")),
+      "x2",
+    )
+    second()
     ignore(runtime.close().wait())
   })
 }

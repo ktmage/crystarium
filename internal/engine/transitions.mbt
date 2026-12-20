@@ -1,6 +1,6 @@
 ///|
-fn Runtime::finish_start(
-  self : Runtime,
+fn Engine::finish_start(
+  self : Engine,
   instance : Instance,
   activation : Activation,
   result : @lifecycle.Completion[Unit],
@@ -39,8 +39,8 @@ fn Runtime::finish_start(
 }
 
 ///|
-fn Runtime::finish_stop(
-  self : Runtime,
+fn Engine::finish_stop(
+  self : Engine,
   instance : Instance,
   activation : Activation,
   result : @lifecycle.Completion[Unit],

@@ -24,8 +24,8 @@ pub fn Observation::remove(self : Observation) -> Unit {
 }
 
 ///|
-pub fn Runtime::observe(
-  self : Runtime,
+pub fn Engine::observe(
+  self : Engine,
   callback : (StateChange) -> Unit raise,
 ) -> Observation {
   let observer = { callback: Some(callback), }
@@ -39,7 +39,7 @@ pub fn Runtime::observe(
 }
 
 ///|
-pub fn Runtime::observation_errors(self : Runtime) -> Array[Error] {
+pub fn Engine::observation_errors(self : Engine) -> Array[Error] {
   self.observer_errors.copy()
 }
 
@@ -49,7 +49,7 @@ pub fn Handle::snapshot(self : Handle) -> Snapshot {
 }
 
 ///|
-fn Runtime::snapshot(self : Runtime, instance : Instance) -> Snapshot {
+fn Engine::snapshot(self : Engine, instance : Instance) -> Snapshot {
   let activation = instance.activation
   {
     runtime: self.id,
@@ -79,7 +79,7 @@ fn Runtime::snapshot(self : Runtime, instance : Instance) -> Snapshot {
 }
 
 ///|
-fn Runtime::notify(self : Runtime, instance : Instance) -> Unit {
+fn Engine::notify(self : Engine, instance : Instance) -> Unit {
   self.sequence += 1L
   let notification = {
     sequence: self.sequence,

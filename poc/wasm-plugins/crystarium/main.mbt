@@ -21,11 +21,11 @@ extern "js" fn finish() -> Unit =
 ///|
 async fn main {
   @async_driver.with_driver(driver => {
-    let runtime = @runtime.Runtime::new(driver)
-    let key : @service.ServiceKey[(String) -> String] = @service.ServiceKey::new(
+    let runtime = @crystarium_api.Runtime::new(driver)
+    let key : @crystarium_api.ServiceKey[(String) -> String] = @crystarium_api.ServiceKey::new(
       "read-text",
     )
-    let reader : @runtime.Plugin[String] = @runtime.Plugin::new(
+    let reader : @crystarium_api.Plugin[String] = @crystarium_api.Plugin::new(
       (ctx, language) => {
         start_plugin(language)
         ignore(ctx.effect(_ => stop_plugin(language)))
@@ -33,7 +33,7 @@ async fn main {
       },
       provides=[key.id()],
     )
-    let consumer : @runtime.Plugin[Unit] = @runtime.Plugin::new(
+    let consumer : @crystarium_api.Plugin[Unit] = @crystarium_api.Plugin::new(
       (ctx, _) => {
         ctx.service(key).call(read => observe_text(read("/workspace/note.txt")))
       },
@@ -51,8 +51,8 @@ async fn main {
 }
 
 ///|
-fn require_success(result : @runtime.OperationResult) -> Unit {
-  guard result is @runtime.Succeeded(_) else {
+fn require_success(result : @crystarium_api.OperationResult) -> Unit {
+  guard result is @crystarium_api.OperationResult::Succeeded(_) else {
     abort("plugin lifecycle failed")
   }
 }

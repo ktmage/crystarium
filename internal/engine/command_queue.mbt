@@ -39,7 +39,7 @@ fn ControlQueue::submit(self : ControlQueue, command : () -> Unit) -> Unit {
 }
 
 ///|
-fn Runtime::commit(self : Runtime, command : () -> Unit) -> Unit {
+fn Engine::commit(self : Engine, command : () -> Unit) -> Unit {
   self.queue.submit(fn() {
     command()
     self.refresh()
@@ -47,6 +47,6 @@ fn Runtime::commit(self : Runtime, command : () -> Unit) -> Unit {
 }
 
 ///|
-fn Runtime::later(self : Runtime, effect : () -> Unit) -> Unit {
+fn Engine::later(self : Engine, effect : () -> Unit) -> Unit {
   self.queue.effects.push(effect)
 }

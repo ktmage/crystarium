@@ -1,18 +1,19 @@
 ///|
 priv struct Command {
-  id : @identity.RegistrationId
+  token : Int64
   run : (String) -> String raise
 }
 
 ///|
 pub struct CommandRegistry {
   priv entries : Map[String, Command]
+  priv mut next_token : Int64
 }
 
 ///|
 pub struct Commands {
   priv registry : CommandRegistry
-  priv context : @runtime.ServiceContext
+  priv context : @crystarium.ServiceContext
 }
 
 ///|
@@ -28,15 +29,15 @@ pub extend CommandError with Debug::{to_repr}
 
 ///|
 pub fn CommandRegistry::new() -> CommandRegistry {
-  { entries: Map([]), }
+  { entries: Map([]), next_token: 0L, }
 }
 
 ///|
 pub fn CommandRegistry::plugin(
   self : CommandRegistry,
-  key : @service.ServiceKey[Commands],
-) -> @runtime.Plugin[Unit] {
-  @runtime.Plugin::new(
+  key : @crystarium.ServiceKey[Commands],
+) -> @crystarium.Plugin[Unit] {
+  @crystarium.Plugin::new(
     (ctx, _) => ctx.provide_with(key, context => { registry: self, context, }),
     provides=[key.id()],
   )
@@ -63,12 +64,14 @@ pub fn Commands::register(
     guard !self.registry.entries.contains(name) else {
       raise DuplicateCommand(name)
     }
-    let id = @identity.RegistrationId::fresh()
-    self.registry.entries[name] = { id, run, }
+    let token = self.registry.next_token
+    self.registry.next_token += 1L
+    self.registry.entries[name] = { token, run, }
     (
       (),
       () => {
-        if self.registry.entries.get(name) is Some(current) && current.id == id {
+        if self.registry.entries.get(name) is Some(current) &&
+          current.token == token {
           self.registry.entries.remove(name)
         }
       },
