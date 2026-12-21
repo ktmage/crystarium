@@ -7,6 +7,7 @@
 </p>
 <p align="center">
   <a href="https://github.com/ktmage/crystarium/actions/workflows/ci.yml"><img src="https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="mise.toml"><img src="https://img.shields.io/badge/MoonBit-1.0.0--rc2-6956E8.svg" alt="Tested with MoonBit 1.0.0-rc2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Status-Experimental-orange.svg" alt="Status: Experimental">
 </p>
@@ -14,7 +15,8 @@
   <a href="https://ktmage.github.io/crystarium/docs/en/getting-started.html"><strong>Get started</strong></a> ·
   <a href="https://ktmage.github.io/crystarium/docs/en/">Documentation</a> ·
   <a href="https://ktmage.github.io/crystarium/docs/en/external-spec.html">API reference</a> ·
-  <a href="https://ktmage.github.io/crystarium/?lang=en">Website</a>
+  <a href="https://ktmage.github.io/crystarium/?lang=en">Website</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 <p align="center">English | <a href="README.ja.md">日本語</a></p>
 
@@ -57,16 +59,16 @@ See the [documentation build instructions](docs/README.md) to update the pages.
 
 ## Supported targets
 
-Crystarium supports compilation to JavaScript and WebAssembly. JavaScript tests run on Node.js, and WebAssembly tests run on MoonBit's `moonrun`.
+CI uses **MoonBit 1.0.0-rc2** (`moonc` build `ca74ebe6d`) to test JavaScript (`js`) on Node.js 26.13.0 and WebAssembly (`wasm`) on MoonBit's `moonrun`. A [minimum supported MoonBit version](https://ktmage.github.io/crystarium/docs/en/compatibility.html) has not been set.
 
 ## Development setup
 
 [mise.toml](mise.toml) specifies the versions and installation methods for MoonBit, Node.js, actionlint, turtles, and Z3. This configuration and CI target macOS on Apple Silicon.
 
-With [mise](https://mise.jdx.dev/getting-started.html) installed, clone the repository and prepare the development environment:
+Install [mise](https://mise.jdx.dev/getting-started.html) and clone the repository. Review `mise.toml` before running `mise trust`:
 
 ```sh
-git clone git@github.com:ktmage/crystarium.git
+git clone https://github.com/ktmage/crystarium.git
 cd crystarium
 mise trust
 mise install
@@ -155,6 +157,10 @@ The test runner compares the number of planned tests with the number completed. 
 Each package's `pkg.generated.mbti` lists its public types and functions.
 
 The host application implements networking, file operations, and configuration storage. Crystarium itself does not send configuration or diagnostic data to external services.
+
+## Contributing
+
+You can [open an issue](https://github.com/ktmage/crystarium/issues/new/choose) or send a pull request in English or Japanese. The [contributing guide](CONTRIBUTING.md) explains how to reproduce a bug, run focused tests, and update the docs. For security issues, follow the [private reporting instructions](SECURITY.md) instead.
 
 ## License
 

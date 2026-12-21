@@ -1,0 +1,23 @@
+name: Documentation / ドキュメントの修正
+description: Report an unclear step, broken link, or translation issue. / 分かりにくい説明、リンク切れ、翻訳の誤りを報告します。
+labels: [documentation]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page and section / ページと該当箇所
+      description: Paste a link or give the file, heading, and language. / URLまたはファイル名、見出し、言語を教えてください。
+      placeholder: https://ktmage.github.io/crystarium/docs/en/getting-started.html#registration-and-updates
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What was unclear or incorrect? / 分かりにくかった点・誤っている点
+      description: If you ran an example, what happened? / サンプルを実行した場合は結果も教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording or fix / 修正案

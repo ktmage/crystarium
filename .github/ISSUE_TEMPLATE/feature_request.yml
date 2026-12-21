@@ -1,0 +1,21 @@
+name: Feature request / 機能提案
+description: Describe a use case or propose an API change. / 実現したいことやAPIの変更を提案します。
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case / 実現したいこと
+      description: What is difficult for the host or plugin to do today? / 現在のホストやプラグインでは何が難しいですか？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior / 提案する動作
+      description: A short example of the API you want to use is welcome. / 使いたいAPIの短い例も歓迎します。
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives / ほかに試した方法
+      description: What are the limits of your current workaround? / 今の回避策にはどんな制約がありますか？

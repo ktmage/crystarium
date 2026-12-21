@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability privately / 脆弱性を非公開で報告する
+    url: https://github.com/ktmage/crystarium/security/advisories/new
+    about: Do not include security details in public issues. / 脆弱性の詳細は公開のIssueに書かないでください。
+  - name: Documentation / ドキュメント
+    url: https://ktmage.github.io/crystarium/docs/en/
+    about: Browse examples and the API reference. / サンプルとAPIの使い方を確認できます。各ページで日本語に切り替えられます。

@@ -1,0 +1,46 @@
+name: Bug report / 不具合報告
+description: Show us how to reproduce unexpected behavior. / 予期しない動作と再現手順を報告します。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. [Report vulnerabilities privately](https://github.com/ktmage/crystarium/security/advisories/new).
+
+        このIssueは公開されます。脆弱性は[非公開フォーム](https://github.com/ktmage/crystarium/security/advisories/new)から報告してください。
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target / ターゲット
+      options:
+        - JavaScript (js)
+        - WebAssembly (wasm)
+        - Both / 両方
+        - Other or unknown / その他・不明
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 実行環境
+      description: Include the Crystarium commit, OS, and `moon version --all` output. / コミット、OS、`moon version --all`の出力を記載してください。
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to reproduce / 再現手順
+      description: A small example or a sequence of plugin operations is enough. / 短いコード例やプラグインの操作順を書いてください。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior / 期待した動作
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / 実際の動作
+      description: Remove secrets and personal information from logs. / ログから秘密情報や個人情報を取り除いてください。
+    validations:
+      required: true

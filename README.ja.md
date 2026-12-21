@@ -7,6 +7,7 @@
 </p>
 <p align="center">
   <a href="https://github.com/ktmage/crystarium/actions/workflows/ci.yml"><img src="https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="mise.toml"><img src="https://img.shields.io/badge/MoonBit-1.0.0--rc2-6956E8.svg" alt="検証環境: MoonBit 1.0.0-rc2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="ライセンス: MIT"></a>
   <img src="https://img.shields.io/badge/Status-Experimental-orange.svg" alt="開発状況: 実験段階">
 </p>
@@ -14,7 +15,8 @@
   <a href="https://ktmage.github.io/crystarium/docs/getting-started.html"><strong>はじめる</strong></a> ·
   <a href="https://ktmage.github.io/crystarium/docs/">ドキュメント</a> ·
   <a href="https://ktmage.github.io/crystarium/docs/external-spec.html">API リファレンス</a> ·
-  <a href="https://ktmage.github.io/crystarium/?lang=ja">公式サイト</a>
+  <a href="https://ktmage.github.io/crystarium/?lang=ja">公式サイト</a> ·
+  <a href="CONTRIBUTING.ja.md">開発に参加する</a>
 </p>
 <p align="center"><a href="README.md">English</a> | 日本語</p>
 
@@ -57,16 +59,16 @@
 
 ## 対応環境
 
-JavaScriptとWebAssemblyへのコンパイルに対応しています。テストは、JavaScriptではNode.js、WebAssemblyではMoonBit付属の`moonrun`で実行します。
+CIの検証環境は **MoonBit 1.0.0-rc2**（`moonc`のビルド`ca74ebe6d`）です。JavaScript（`js`）はNode.js 26.13.0、WebAssembly（`wasm`）はMoonBit付属の`moonrun`でテストします。MoonBitの[最低対応バージョン](https://ktmage.github.io/crystarium/docs/compatibility.html)は未定です。
 
 ## 開発環境の準備
 
 [mise.toml](mise.toml)でMoonBit、Node.js、actionlint、turtles、Z3のバージョンとインストール方法を定めています。この設定とCIは、Apple Siliconを搭載したmacOSを対象にしています。
 
-[mise](https://mise.jdx.dev/getting-started.html)をインストールした環境で、リポジトリを取得して開発環境を準備します。
+[mise](https://mise.jdx.dev/getting-started.html)をインストールし、リポジトリを取得します。`mise trust`を実行する前に、`mise.toml`の内容を確認してください。
 
 ```sh
-git clone git@github.com:ktmage/crystarium.git
+git clone https://github.com/ktmage/crystarium.git
 cd crystarium
 mise trust
 mise install
@@ -157,6 +159,10 @@ mise run ci wasm
 各パッケージの`pkg.generated.mbti`に、公開する型と関数の一覧があります。
 
 通信やファイル操作、設定の保存は、Crystariumを組み込むアプリケーションが実装します。Crystarium自体が設定や診断情報を外部へ送信することはありません。
+
+## 開発に参加する
+
+[Issue](https://github.com/ktmage/crystarium/issues/new/choose)とプルリクエストは日本語・英語のどちらでも歓迎します。不具合の再現手順の書き方、テストの絞り込み、ドキュメントの更新方法は[参加ガイド](CONTRIBUTING.ja.md)を参照してください。脆弱性については、公開せずに[セキュリティ上の問題の報告方法](SECURITY.md#日本語)に従ってください。
 
 ## ライセンス
 
