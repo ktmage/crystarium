@@ -10,6 +10,8 @@
   let currentLanguage = initialLanguage();
 
   function initialLanguage() {
+    const requested = new URLSearchParams(window.location.search).get("lang");
+    if (supported.includes(requested)) return requested;
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (supported.indexOf(saved) !== -1) return saved;
@@ -61,6 +63,7 @@
     });
 
     document.querySelectorAll("[data-href-en], [data-href-ja]").forEach(function (element) {
+      if (!element.dataset.hrefJa) element.dataset.hrefJa = element.getAttribute("href");
       const href = element.getAttribute("data-href-" + language);
       if (href) element.setAttribute("href", href);
     });
@@ -97,6 +100,11 @@
         window.localStorage.setItem(STORAGE_KEY, next);
       } catch (error) {
         /* localStorage may be unavailable */
+      }
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("lang")) {
+        url.searchParams.set("lang", next);
+        window.history.replaceState(window.history.state, "", url);
       }
       applyLanguage(next);
     });

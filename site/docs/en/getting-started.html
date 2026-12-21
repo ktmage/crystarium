@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run the clock example — Crystarium Docs</title>
+  <meta name="description" content="Register the plugin that displays the time first, then add the plugin that provides it. The host changes the clock configuration once. Check that the display changes too.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/getting-started.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/getting-started.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/getting-started.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../getting-started.html" lang="ja" hreflang="ja" data-fragments="[[&quot;run-the-clock-example&quot;,&quot;時計プラグインを動かす&quot;],[&quot;set-up-your-environment&quot;,&quot;実行環境を準備する&quot;],[&quot;package-imports&quot;,&quot;パッケージの指定&quot;],[&quot;registration-and-updates&quot;,&quot;登録と更新のコード&quot;],[&quot;understand-the-output&quot;,&quot;出力の読み方&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link is-active" href="getting-started.html" aria-current="page">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="run-the-clock-example">Run the clock example</h1>
+<p>Register the plugin that displays the time first, then add the plugin that provides it. The host changes the clock configuration once. Check that the display changes too.</p>
+<h2 id="set-up-your-environment">Set up your environment</h2>
+<p>To run the example from the repository, use macOS on Apple silicon with Git and mise installed. Review the mise configuration before approving it with <code>mise trust</code>, then install MoonBit and Node.js.</p>
+<pre><code class="language-sh">git clone https://github.com/ktmage/crystarium.git
+cd crystarium
+mise trust
+mise install
+mise exec -- moon update
+mise exec -- moon run examples/clock --target js
+</code></pre>
+<p>To try WebAssembly, replace the last command with <code>mise exec -- moon run examples/clock --target wasm</code>. Both versions print these two lines:</p>
+<pre><code class="language-text">12:00
+13:00
+</code></pre>
+<h2 id="package-imports">Package imports</h2>
+<p>In <code>examples/clock/moon.pkg</code>, import the public API and the <a href="driver.html#async-driver">async driver</a>. The example uses the module in the repository, so you don&#39;t need to publish a separate package.</p>
+<pre><code class="language-text">import {
+  &quot;ktmage/crystarium&quot;,
+  &quot;ktmage/crystarium/adapters/async_driver&quot;,
+}
+
+pkgtype(kind: &quot;executable&quot;)
+</code></pre>
+<h2 id="registration-and-updates">Registration and updates</h2>
+<p>Here is the complete <code>examples/clock/main.mbt</code> file. <code>clock</code> is a key shared by the provider and the consumer, not the time itself. To keep the example short, <code>wait_for_change</code> aborts the program if a change fails or is canceled.</p>
+<pre><code class="language-moonbit">///|
+async fn wait_for_change(operation : @crystarium.Operation) -&gt; Unit {
+  match operation.wait() {
+    @crystarium.OperationResult::Succeeded(_) =&gt; ()
+    @crystarium.OperationResult::Failed(_, _) =&gt; abort(&quot;change failed&quot;)
+    @crystarium.OperationResult::Cancelled(_, _) =&gt; abort(&quot;change cancelled&quot;)
+  }
+}
+
+///|
+async fn main {
+  @async_driver.with_driver(driver =&gt; {
+    let runtime = @crystarium.Runtime::new(driver)
+    let clock : @crystarium.ServiceKey[String] = @crystarium.ServiceKey::new(
+      &quot;clock&quot;,
+    )
+    let display : @crystarium.Plugin[Unit] = @crystarium.Plugin::new(
+      (ctx, _) =&gt; println(ctx.service(clock).call(time =&gt; time)),
+      requires=[{ key: clock.id(), required: true, }],
+    )
+    let fixed_clock : @crystarium.Plugin[String] = @crystarium.Plugin::new(
+      (ctx, time) =&gt; ctx.provide(clock, time),
+      provides=[clock.id()],
+    )
+    let (_, waiting) = runtime.root().install(display, ())
+    wait_for_change(waiting)
+    let (handle, installed) = runtime.root().install(fixed_clock, &quot;12:00&quot;)
+    wait_for_change(installed)
+    wait_for_change(handle.update(fixed_clock, &quot;13:00&quot;))
+    wait_for_change(runtime.close())
+  })
+}
+</code></pre>
+<h2 id="understand-the-output">Understand the output</h2>
+<ol>
+<li>The host registers only <code>display</code> at first. The required clock service is missing, so the plugin enters <code>Waiting</code> and prints nothing yet. The first call to <code>wait_for_change</code> returns at this point. Registration is complete, but startup is not.</li>
+<li><code>fixed_clock</code> provides the time with <code>ctx.provide(clock, time)</code>. Once the clock starts successfully, the display plugin reads the value and prints <code>12:00</code>.</li>
+<li>The host <a href="handle.html#change-the-configuration-with-update">changes the configuration with update</a> to set a new time. The display plugin also stops, then restarts with the new value and prints <code>13:00</code>. You don&#39;t need to register it again.</li>
+<li>The host waits for the <a href="operation.html#operation">Operation</a> returned by <code>runtime.close()</code> to complete before exiting the driver.</li>
+</ol>
+<p>If you see no output, keep the handle from the first registration by writing <code>let (display_handle, waiting) = …</code> and inspect <code>display_handle.snapshot().missing</code>. Keys created separately don&#39;t match, even if they have the same display name. See <a href="services.html#typed-keys">Keys and types</a>.</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#run-the-clock-example" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="index.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">Using Crystarium</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="glossary.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Glossary</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#set-up-your-environment">Set up your environment</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#package-imports">Package imports</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#registration-and-updates">Registration and updates</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#understand-the-output">Understand the output</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

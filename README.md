@@ -1,10 +1,22 @@
-# Crystarium
-
-English | [日本語](README.ja.md) | [Documentation](https://ktmage.github.io/crystarium/docs/) | [Official site](https://ktmage.github.io/crystarium/)
-
-[![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
-
-Crystarium is a MoonBit plugin framework based on Cordis's [Context Paradigm](https://arxiv.org/pdf/2608.25512v1). You can add, replace, and stop plugins while your application is running.
+<h1 align="center">
+  <img src="site/assets/readme-banner.svg" width="100%" alt="Crystarium">
+</h1>
+<p align="center">
+  <strong>A plugin framework for MoonBit</strong><br>
+  Add, replace, and stop plugins without restarting your application.
+</p>
+<p align="center">
+  <a href="https://github.com/ktmage/crystarium/actions/workflows/ci.yml"><img src="https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Status-Experimental-orange.svg" alt="Status: Experimental">
+</p>
+<p align="center">
+  <a href="https://ktmage.github.io/crystarium/docs/en/getting-started.html"><strong>Get started</strong></a> ·
+  <a href="https://ktmage.github.io/crystarium/docs/en/">Documentation</a> ·
+  <a href="https://ktmage.github.io/crystarium/docs/en/external-spec.html">API reference</a> ·
+  <a href="https://ktmage.github.io/crystarium/?lang=en">Website</a>
+</p>
+<p align="center">English | <a href="README.ja.md">日本語</a></p>
 
 > [!WARNING]
 > Crystarium is experimental. Features and documentation may be incomplete. API stability, security, and continued maintenance are not guaranteed.
@@ -13,7 +25,7 @@ Plugins register operations and their cleanup with a context. For example, if tw
 
 A service is a function or value that a plugin exposes to other plugins. Crystarium waits until the required services are available before starting a plugin. When a service provider's configuration or implementation changes, Crystarium also restarts the plugins that depend on it.
 
-You can embed Crystarium in command-line tools, desktop applications, and other hosts. It is not API-compatible with Cordis.
+You can embed Crystarium in command-line tools, desktop applications, and other hosts. Crystarium is based on Cordis's [Context Paradigm](https://arxiv.org/pdf/2608.25512v1) but is not API-compatible with Cordis.
 
 ## Features
 
@@ -34,12 +46,12 @@ Service authors are responsible for ensuring that cleanup reverses an operation'
 
 ## Documentation
 
-The [documentation site](https://ktmage.github.io/crystarium/docs/) presents the [external specification](docs/external-spec.md) one section per page. The documentation is currently in Japanese.
+Browse the [documentation](https://ktmage.github.io/crystarium/docs/en/) or read the [full specification](docs/external-spec.en.md) on GitHub. Each page links to its Japanese version.
 
-- [Run the clock example](https://ktmage.github.io/crystarium/docs/getting-started.html)
-- [API reference](https://ktmage.github.io/crystarium/docs/external-spec.html)
-- [Startup and shutdown](https://ktmage.github.io/crystarium/docs/lifecycle.html)
-- [Errors and recovery](https://ktmage.github.io/crystarium/docs/errors.html)
+- [Run the clock example](https://ktmage.github.io/crystarium/docs/en/getting-started.html)
+- [API reference](https://ktmage.github.io/crystarium/docs/en/external-spec.html)
+- [Startup and shutdown](https://ktmage.github.io/crystarium/docs/en/lifecycle.html)
+- [Errors and recovery](https://ktmage.github.io/crystarium/docs/en/errors.html)
 
 See the [documentation build instructions](docs/README.md) to update the pages.
 

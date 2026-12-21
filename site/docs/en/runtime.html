@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Runtime and Scope — Crystarium Docs</title>
+  <meta name="description" content="A Runtime manages the plugins in one application. A Scope groups registrations within that runtime so you can close them together. Providers and events in other runtimes are not visible.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/runtime.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/runtime.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/runtime.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../runtime.html" lang="ja" hreflang="ja" data-fragments="[[&quot;runtime-and-scope&quot;,&quot;runtime-と-scope&quot;],[&quot;create-and-close-a-runtime&quot;,&quot;runtime-の作成と終了&quot;],[&quot;register-a-plugin-in-a-scope&quot;,&quot;scope-への登録&quot;],[&quot;scope-contract&quot;,&quot;scope-contract&quot;],[&quot;scopes&quot;,&quot;スコープ&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link is-active" href="runtime.html" aria-current="page">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="runtime-and-scope">Runtime and Scope</h1>
+<p>A <code>Runtime</code> manages the plugins in one application. A <code>Scope</code> groups registrations within that runtime so you can close them together. Providers and events in other runtimes are not visible.</p>
+<h2 id="create-and-close-a-runtime">Create and close a runtime</h2>
+<pre><code class="language-mbti">pub fn Runtime::new(Driver) -&gt; Self
+pub fn Runtime::id(Self) -&gt; RuntimeId
+pub fn Runtime::root(Self) -&gt; Scope
+pub fn Runtime::close(Self) -&gt; Operation
+</code></pre>
+<p>In the host, pass a <a href="driver.html#async-driver">driver</a> to <code>Runtime::new(driver)</code>. Use <code>runtime.id()</code> to identify the runtime. Each call to <code>runtime.root()</code> returns the same root scope, not a new one.</p>
+<p><code>runtime.close()</code> requests that all scopes close, including the root. When <code>close()</code> returns, shutdown isn&#39;t necessarily complete. In the host, check the <a href="operation.html#read-an-operationresult">result</a> of <code>runtime.close().wait()</code>. If closing fails, call <code>close()</code> again to retry the remaining work. You can&#39;t reopen a closed runtime.</p>
+<p>Use <a href="snapshot.html#when-you-receive-state-notifications">Runtime.observe</a> to monitor state changes while the application runs and <a href="operation.html#let-the-host-wait-for-a-plugin-request">Runtime.observe_operation</a> to wait for a request made by a plugin to complete.</p>
+<h2 id="register-a-plugin-in-a-scope">Register a plugin in a scope</h2>
+<pre><code class="language-mbti">pub fn Scope::id(Self) -&gt; ScopeId
+pub fn[C] Scope::install(Self, Plugin[C], C) -&gt; (Handle, Operation) raise
+pub fn Scope::close(Self) -&gt; Operation
+</code></pre>
+<p><code>scope.install(plugin, config)</code> registers a <a href="plugin.html#plugin">Plugin</a> and its configuration in an open scope. A configuration type mismatch is a compile-time error. If <a href="handle.html#when-crystarium-accepts-a-change">validation at request time</a> raises an exception, Crystarium adds no registration. If it accepts the request, it returns a <a href="handle.html#handle">Handle</a> for managing that one registration and an <a href="operation.html#operation">Operation</a> for tracking the initial request.</p>
+<p>This excerpt adapts the host in the <a href="getting-started.html#registration-and-updates">clock example</a> so each screen can manage the lifetime of its display plugin independently. <code>screen.close()</code> closes that screen and its child scopes without removing the clock registered in the root scope.</p>
+<pre><code class="language-moonbit">let screen = runtime.root().child()
+let (display_handle, first) = screen.install(display, ())
+wait_for_change(first)
+let current = display_handle.snapshot()
+assert_true(current.scope == screen.id())
+wait_for_change(screen.close())
+</code></pre>
+<p><a id="scope-contract"></a></p>
+<h2 id="scopes">Scopes</h2>
+<pre><code class="language-mbti">pub fn Scope::child(Self) -&gt; Self raise
+pub fn[T] Scope::isolate(Self, ServiceRealm[T]) -&gt; Self raise
+pub fn Scope::shadow(Self) -&gt; Self raise
+pub fn Scope::isolate_events(Self) -&gt; Self raise
+pub fn[T] Scope::intercept(Self, ServiceKey[T], Json) -&gt; Self raise
+</code></pre>
+<p>Parent-child relationships between <code>Scope</code> objects determine which registrations close together. A child created with <code>child()</code> inherits its parent&#39;s service realms and event channel, so plugins in sibling scopes can use each other&#39;s services. Closing one scope stops its providers, which also affects consumers in other scopes that depend on them.</p>
+<p>To isolate service lookup, create a realm with <code>key.realm()</code> and pass it to <code>scope.isolate(realm)</code>. Isolation applies only to the specified key. If the realm has no provider, the service is unavailable. Lookup does not fall back to the parent. Pass the same realm to two sibling scopes to let them share the service while keeping their lifetimes separate.</p>
+<table>
+<thead>
+<tr>
+<th>How to create the scope</th>
+<th>Clock lookup</th>
+<th>Other service keys</th>
+<th>Event channel</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>root.child()</code></td>
+<td>Shared with the root</td>
+<td>Shared with the root</td>
+<td>Shared with the root</td>
+</tr>
+<tr>
+<td><code>root.isolate(clock.realm())</code></td>
+<td>New realm. Consumers that require the clock wait if it has no provider.</td>
+<td>Shared with the root</td>
+<td>Shared with the root</td>
+</tr>
+<tr>
+<td><code>root.isolate(shared_realm)</code></td>
+<td>Shared with scopes that specify the same <code>shared_realm</code></td>
+<td>Shared with the root</td>
+<td>Shared with the root</td>
+</tr>
+<tr>
+<td><code>root.isolate_events()</code></td>
+<td>Shared with the root</td>
+<td>Shared with the root</td>
+<td>New, independent channel</td>
+</tr>
+<tr>
+<td><code>root.shadow()</code></td>
+<td>Prefer the child&#39;s provider</td>
+<td>Prefer the child&#39;s provider</td>
+<td>Shared with the root</td>
+</tr>
+<tr>
+<td><code>root.intercept(clock, metadata)</code></td>
+<td>Pass <a href="services.html#service-metadata">metadata</a> to the same provider</td>
+<td>Shared with the root</td>
+<td>Shared with the root</td>
+</tr>
+</tbody></table>
+<p>To enable fallback to the parent, explicitly call <code>scope.shadow()</code>. If no provider currently offers the service in that scope, Crystarium uses the inherited lookup rules. It never searches beyond an outer <code>isolate</code> boundary. This differs from strict isolation.</p>
+<p>Each operation returns a new child scope and leaves the original scope unchanged. Creating a child raises <code>ClosedScope</code> if the parent is closing or <code>UnknownScope</code> if the parent is no longer registered. Calling <code>child()</code> on a scope owned by a plugin raises <code>ContractViolation</code>. In a plugin, use <a href="context.html#child-registrations-and-ownership">ctx.child_scope()</a> instead.</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#runtime-and-scope" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="external-spec.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">API reference</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="plugin.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Plugin</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#create-and-close-a-runtime">Create and close a runtime</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#register-a-plugin-in-a-scope">Register a plugin in a scope</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#scopes">Scopes</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Command service — Crystarium Docs</title>
+  <meta name="description" content="The ktmage/crystarium/extensions/commands extension lets you register functions by name. Each function takes a string and returns a string. The extension does not start a command-line interface or parse command-line arguments. It also illustrates how a service can undo a registration when the caller stops.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/commands.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/commands.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/commands.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../commands.html" lang="ja" hreflang="ja" data-fragments="[[&quot;command-service&quot;,&quot;コマンドサービス&quot;],[&quot;provide-a-registry&quot;,&quot;レジストリの提供&quot;],[&quot;register-and-run-commands&quot;,&quot;コマンドの登録と呼び出し&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link is-active" href="commands.html" aria-current="page">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="command-service">Command service</h1>
+<p>The <code>ktmage/crystarium/extensions/commands</code> extension lets you register functions by name. Each function takes a string and returns a string. The extension does not start a command-line interface or parse command-line arguments. It also illustrates how a service can <a href="services.html#reversible-service-operations">undo a registration when the caller stops</a>.</p>
+<h2 id="provide-a-registry">Provide a registry</h2>
+<pre><code class="language-mbti">pub fn CommandRegistry::new() -&gt; Self
+pub fn CommandRegistry::plugin(Self, ServiceKey[Commands]) -&gt; Plugin[Unit]
+</code></pre>
+<p>The host manages registered names separately for each registry. The following snippet provides the service in the root scope of <code>runtime</code>. The consumer must declare the same <code>key.id()</code> with <code>required: true</code>.</p>
+<pre><code class="language-moonbit">let key : @crystarium.ServiceKey[@commands.Commands] = @crystarium.ServiceKey::new(&quot;commands&quot;)
+let registry = @commands.CommandRegistry::new()
+let (_, installed) = runtime.root().install(registry.plugin(key), ())
+wait_for_change(installed)
+</code></pre>
+<h2 id="register-and-run-commands">Register and run commands</h2>
+<pre><code class="language-mbti">pub fn Commands::register(Self, String, (String) -&gt; String raise) -&gt; (async () -&gt; Unit) raise
+pub fn Commands::execute(Self, String, String) -&gt; String raise
+pub fn Commands::names(Self) -&gt; Array[String] raise
+</code></pre>
+<p><code>register(name, run)</code> returns an async function that undoes only that registration. Run the following code in the consumer&#39;s startup function to print <code>hello</code> and immediately remove the registration. If you do not explicitly undo the registration, Crystarium undoes it when the plugin that registered the command stops.</p>
+<pre><code class="language-moonbit">ctx.service(key).call(commands =&gt; {
+  let remove = commands.register(&quot;echo&quot;, input =&gt; input)
+  println(commands.execute(&quot;echo&quot;, &quot;hello&quot;))
+  remove()
+})
+</code></pre>
+<p><code>execute(name, input)</code> returns the result of the synchronous function <code>run(input)</code> or propagates its exception. Both <code>register</code> and <code>execute</code> prepend a prefix to the name if the <a href="services.html#service-metadata">service metadata</a> includes a <code>prefix</code> string. <code>names()</code> returns all names in the registry, including their prefixes, in ascending order. A <code>prefix</code> does not provide access control.</p>
+<p>The <code>CommandError</code> variants are <code>DuplicateCommand(name)</code> for a name already in use, <code>UnknownCommand(name)</code> for an unregistered name, and <code>InvalidPrefix</code> for a prefix that is not a string. Check the name and service metadata instead of trying to recover by removing another registration. If you undo a registration and someone registers a new command under the same name, the old undo function cannot remove the new registration.</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#command-service" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="loader.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">Loader and configuration changes</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="driver.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Async driver</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#provide-a-registry">Provide a registry</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#register-and-run-commands">Register and run commands</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

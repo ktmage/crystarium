@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handle — Crystarium Docs</title>
+  <meta name="description" content="A Handle refers to one registration. In the host, keep the handle you get when you register a plugin in a scope. Use it to change the configuration, replace the definition, recover from failures, or remove the registration. Check the current state with handle.snapshot().">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/handle.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/handle.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/handle.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../handle.html" lang="ja" hreflang="ja" data-fragments="[[&quot;handle&quot;,&quot;handle&quot;],[&quot;identify-and-remove-a-registration&quot;,&quot;登録の識別と解除&quot;],[&quot;change-the-configuration-with-update&quot;,&quot;設定を変える-update&quot;],[&quot;switch-definitions-with-replace&quot;,&quot;定義を交換する-replace&quot;],[&quot;retry-startup-or-resume-a-stop&quot;,&quot;起動の再試行と停止の再開&quot;],[&quot;operation-contract&quot;,&quot;operation-contract&quot;],[&quot;when-crystarium-accepts-a-change&quot;,&quot;変更を受け付ける条件&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link is-active" href="handle.html" aria-current="page">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="handle">Handle</h1>
+<p>A <code>Handle</code> refers to one registration. In the host, keep the handle you get when you register a plugin in a scope. Use it to change the configuration, replace the definition, recover from failures, or remove the registration. Check the current state with <a href="snapshot.html#inspect-the-current-state">handle.snapshot()</a>.</p>
+<h2 id="identify-and-remove-a-registration">Identify and remove a registration</h2>
+<pre><code class="language-mbti">pub fn Handle::id(Self) -&gt; InstanceId
+pub fn Handle::remove(Self) -&gt; Operation
+</code></pre>
+<p><code>handle.id()</code> returns an <code>InstanceId</code> that stays the same across restarts and replacements. <code>handle.remove()</code> stops dependent plugins first. Removal completes only after the target plugin finishes cleanup. Its state then becomes <code>Removed</code>. Calling <code>remove()</code> again does not repeat any undo actions. To use the plugin again, create a new registration.</p>
+<p><code>remove()</code> and the other methods in this section that request changes return an <a href="operation.html#operation">Operation</a>. The examples check the result with the same <code>wait_for_change</code> function the host uses in the <a href="getting-started.html#registration-and-updates">clock example</a>.</p>
+<h2 id="change-the-configuration-with-update">Change the configuration with update</h2>
+<pre><code class="language-mbti">pub fn[C] Handle::update(Self, Plugin[C], C) -&gt; Operation raise
+</code></pre>
+<p><code>handle.update(plugin, config)</code> replaces the configuration but keeps the current definition. For example, <code>wait_for_change(handle.update(fixed_clock, &quot;13:00&quot;))</code> waits for the old clock and display activations to finish cleanup, starts the clock with the new value, then starts the display plugin.</p>
+<p>Even if you recreate a definition from the same code, it&#39;s a different definition. Passing it to <code>update</code> raises <code>ContractViolation</code>. To skip the restart when the configuration hasn&#39;t changed, pass your declaration to <a href="loader.html#apply-a-declared-configuration">Loader</a> instead of requesting an <code>update</code> directly.</p>
+<h2 id="switch-definitions-with-replace">Switch definitions with replace</h2>
+<pre><code class="language-mbti">pub fn[C] Handle::replace(Self, Plugin[C], C) -&gt; Operation raise
+</code></pre>
+<p>Pass a new definition and a matching configuration to <code>handle.replace(plugin, config)</code>. The new definition can use a different configuration type. For example, here&#39;s how to replace the clock with one that takes the hour as an integer:</p>
+<pre><code class="language-moonbit">let hourly : @crystarium.Plugin[Int32] = @crystarium.Plugin::new(
+  (ctx, hour) =&gt; ctx.provide(clock, &quot;\{hour}:00&quot;),
+  provides=[clock.id()],
+)
+wait_for_change(handle.replace(hourly, 14))
+</code></pre>
+<p>The display plugin prints <code>14:00</code>. To change the configuration after the replacement, use <code>handle.update(hourly, 15)</code>. If the replacement fails to start, Crystarium does not automatically restore the old definition. Check <a href="errors.html#identify-when-a-failure-occurred">when the failure occurred</a> and the current state before deciding what to do next.</p>
+<h2 id="retry-startup-or-resume-a-stop">Retry startup or resume a stop</h2>
+<pre><code class="language-mbti">pub fn Handle::retry(Self) -&gt; Operation raise
+pub fn Handle::retry_stop(Self) -&gt; Operation
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>What to do and what to expect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The plugin failed during startup or while running, and the previous activation has ended</td>
+<td>Call <code>handle.retry()</code> to clear the error and try to start the plugin. If required services are missing, the state becomes <code>Waiting</code>.</td>
+</tr>
+<tr>
+<td>Cleanup failed and work remains</td>
+<td>Call <code>handle.retry_stop()</code> to resume at the failed step. Calling <code>retry()</code> raises <code>StopFailed</code>.</td>
+</tr>
+<tr>
+<td>The plugin is only waiting for required services</td>
+<td>Register a provider. No need to call <code>retry()</code>.</td>
+</tr>
+</tbody></table>
+<p>If an activation hasn&#39;t ended, <code>retry()</code> raises <code>StopFailed</code> without waiting. Once you&#39;ve requested removal, it raises <code>Closed</code>. <code>retry_stop()</code> is not a simple restart. Check <a href="errors.html#state-after-retrying-cleanup">what resumes for each kind of change</a>.</p>
+<p><a id="operation-contract"></a></p>
+<h2 id="when-crystarium-accepts-a-change">When Crystarium accepts a change</h2>
+<p>Crystarium validates the configuration and the target scope before accepting a change. It returns an error without applying the change if any of the following conditions hold:</p>
+<ul>
+<li>The configuration is invalid.</li>
+<li>The target scope is closed.</li>
+<li>The change would create duplicate providers for the same service.</li>
+</ul>
+<p>Crystarium checks the target scope and looks for duplicate providers both at request time and just before applying a queued request. For a configuration change with <code>update</code>, it also checks that the supplied definition still matches the current one. If an earlier <code>replace</code> switched to a different definition, Crystarium skips the update and reports <code>Failure.phase=Request</code> with <code>ContractViolation</code> as the cause. The operation result is <code>Failed</code>. If another request claims the same key after Crystarium accepts yours, your operation returns <code>Failed</code> and reports the cause with <code>Failure.phase=Request</code>. At this point, Crystarium has not stopped the previous activation.</p>
+<p>Crystarium also rejects configurations with circular service dependencies. For example, suppose plugin A needs a service from B to start, and B needs a service from A to start. Each waits for the other, so neither can start. A dependency cycle occurs when following dependencies leads back to the original plugin. A cycle can also involve three or more plugins.</p>
+<p>Crystarium checks these dependencies even when you register a provider for a previously missing service. If the new registration would create a service dependency cycle, Crystarium rejects the request and keeps the existing configuration.</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#handle" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="plugin.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">Plugin</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="operation.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Operation</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#identify-and-remove-a-registration">Identify and remove a registration</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#change-the-configuration-with-update">Change the configuration with update</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#switch-definitions-with-replace">Switch definitions with replace</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#retry-startup-or-resume-a-stop">Retry startup or resume a stop</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#when-crystarium-accepts-a-change">When Crystarium accepts a change</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

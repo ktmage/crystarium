@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Errors and recovery — Crystarium Docs</title>
+  <meta name="description" content="First, check whether the call raised an exception or an accepted change failed. Waiting means the instance is waiting for dependencies. WaitTimeout means the wait timed out. Neither alone means that the change failed.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/errors.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/errors.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/errors.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../errors.html" lang="ja" hreflang="ja" data-fragments="[[&quot;errors-and-recovery&quot;,&quot;エラーと回復&quot;],[&quot;error-contract&quot;,&quot;error-contract&quot;],[&quot;identify-when-a-failure-occurred&quot;,&quot;失敗した時点を見分ける&quot;],[&quot;causes-and-next-steps&quot;,&quot;原因と次の操作&quot;],[&quot;pending-cleanup&quot;,&quot;終了処理が残るとき&quot;],[&quot;state-after-retrying-cleanup&quot;,&quot;終了処理を再実行した後の状態&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link is-active" href="errors.html" aria-current="page">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="errors-and-recovery">Errors and recovery</h1>
+<p><a id="error-contract"></a></p>
+<p>First, check whether the call raised an exception or an accepted change failed. <code>Waiting</code> means the instance is waiting for dependencies. <code>WaitTimeout</code> means the wait timed out. Neither alone means that the change failed.</p>
+<h2 id="identify-when-a-failure-occurred">Identify when a failure occurred</h2>
+<p>If Crystarium cannot accept a request, the call raises an exception. If the request fails after acceptance, the operation returns <code>OperationResult::Failed</code>. Each <code>Failure</code> identifies the target, the activation, the phase in which the error occurred, and the cause. You can also inspect this record when you query the state. The exact wording of error messages is not part of the contract.</p>
+<p>Use <code>Failure.instance : InstanceId</code> and <code>activation : ActivationId?</code> to identify the affected instance and activation, then check <code>phase : Phase</code> and <code>cause : Error</code>. <code>Request</code> refers to the conditions for applying a change, <code>Start</code> to startup, <code>Run</code> to a running activation, and <code>Stop</code> to stopping. <code>Phase</code> also includes <code>Observe</code>, but to retrieve exceptions raised by the observer itself, use <a href="snapshot.html#when-you-receive-state-notifications">observation_errors</a>.</p>
+<p>For events, <code>EventFailure</code> contains the <code>runtime</code>, <code>scope</code>, <code>instance</code>, <code>activation</code>, and <code>key</code> IDs, along with <code>cause : Error</code>. Unlike the <code>Failure</code> record for a change request, this record tells you which plugin failed to handle which event.</p>
+<p>Even when the cause is the same, the point at which Crystarium rejects the change determines how it reports the error and whether the original activation keeps running.</p>
+<table>
+<thead>
+<tr>
+<th>When validation occurs</th>
+<th>How Crystarium reports the error</th>
+<th>Original activation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Before accepting the request</td>
+<td>The call raises an exception.</td>
+<td>Keeps running.</td>
+</tr>
+<tr>
+<td>Before starting to apply an accepted request</td>
+<td><code>Failed</code> with <code>Failure.phase</code> set to <code>Request</code>.</td>
+<td>Keeps running.</td>
+</tr>
+<tr>
+<td>When applying the replacement definition after the original activation stops</td>
+<td><code>Failed</code> with <code>Failure.phase</code> set to <code>Request</code>.</td>
+<td>Already stopped. Crystarium does not restore it automatically.</td>
+</tr>
+</tbody></table>
+<h2 id="causes-and-next-steps">Causes and next steps</h2>
+<p>Use <code>@crystarium.CrystariumError</code> to distinguish <code>Closed</code>, <code>StaleContext</code>, <code>InvalidConfig(Error)</code>, <code>ContractViolation(String)</code>, <code>StopFailed</code>, <code>ReentrantOperation</code>, <code>WaitTimeout</code>, <code>ExecutionCancelled</code>, and <code>DispatchFailed(EventFailure)</code>. For example, <a href="operation.html#set-a-timeout">catch WaitTimeout</a> when only the wait has ended.</p>
+<p>The table also covers other errors involving dependencies, events, and resource acquisition, as well as states that can look like failures. The respective packages handle <a href="loader.html#when-a-configuration-change-fails">loader failures when applying changes</a> and <a href="commands.html#register-and-run-commands">command errors</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Condition or error</th>
+<th>Result or state</th>
+<th>How to recover and what remains</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Invalid settings: <code>InvalidConfig</code></td>
+<td>Crystarium rejects the request.</td>
+<td>Fix the settings. The previous configuration keeps running.</td>
+</tr>
+<tr>
+<td>Duplicate provider: <code>ProviderConflict</code></td>
+<td>The call raises an exception or the request fails, depending on <a href="#identify-when-a-failure-occurred">when validation occurs</a>.</td>
+<td>Fix the <a href="runtime.html#scope-contract">service realm</a> or configuration. Do not take over a key held by another registration.</td>
+</tr>
+<tr>
+<td>Circular service dependencies: <code>DependencyCycle</code></td>
+<td>Crystarium rejects the request and identifies the plugins in the cycle.</td>
+<td>Review the services each plugin requires. If Crystarium rejects the request before it starts stopping plugins, existing activations keep running.</td>
+</tr>
+<tr>
+<td>Missing required services</td>
+<td>The state is <code>Waiting</code>, and the result includes the missing keys.</td>
+<td>Register a provider. Crystarium automatically reevaluates the dependencies.</td>
+</tr>
+<tr>
+<td>Violation of a declaration: <code>ContractViolation</code></td>
+<td>The result identifies the failed operation. A violation during startup counts as a startup failure.</td>
+<td>Correct the definition or the call. Files, connections, and other resources opened during startup are closed.</td>
+</tr>
+<tr>
+<td>Startup error</td>
+<td>The state is <code>Failed</code>, and <code>Failure.phase</code> is <code>Start</code>.</td>
+<td>Once cleanup finishes, call <code>retry</code>, <code>update</code>, or <code>replace</code>.</td>
+</tr>
+<tr>
+<td>Error in a task started with <code>ctx.spawn</code></td>
+<td>Crystarium stops the activation and sets the state to <code>Failed</code>. <code>Failure.phase</code> is <code>Run</code>.</td>
+<td>Dependent plugins also stop. Unrelated plugins keep running.</td>
+</tr>
+<tr>
+<td>Event error: <code>DispatchFailed(EventFailure)</code></td>
+<td>The failure result depends on the dispatch mode.</td>
+<td>Side effects that have already occurred remain in place. An event failure alone does not trigger an automatic retry.</td>
+</tr>
+<tr>
+<td>Cancellation while an event handler is running: <code>DispatchCancelled</code></td>
+<td>The cancellation result depends on the dispatch mode.</td>
+<td>Side effects that have already occurred remain in place. The caller decides whether to resend the event.</td>
+</tr>
+<tr>
+<td>Cleanup error</td>
+<td>The state is <code>Failed</code>, and <code>Failure.phase</code> is <code>Stop</code>. Compare <code>CleanupFailed(registration ID, cause)</code> with <code>pending_cleanup</code>.</td>
+<td>Cleanup in the same context stops at the first failure. Files, connections, and other resources not yet closed remain open.</td>
+</tr>
+<tr>
+<td>Change canceled by a stop request: <code>Cancelled</code></td>
+<td>The result of the canceled request includes the ID of the request that caused the cancellation.</td>
+<td>Wait for the operation that requested the stop to complete. The canceled request&#39;s result does not change.</td>
+</tr>
+<tr>
+<td>Cancellation during acquisition: <code>AcquisitionCancelled</code></td>
+<td><code>ctx.acquire</code> ends without returning a value.</td>
+<td>The registered cleanup function closes the resource even if acquisition succeeds later.</td>
+</tr>
+<tr>
+<td>Sender of an async event stops: <code>ExecutionCancelled</code></td>
+<td>The call raises an exception after all work for that dispatch has ended.</td>
+<td>The application decides whether to resend the event.</td>
+</tr>
+<tr>
+<td>Timeout while waiting for completion: <code>WaitTimeout</code></td>
+<td>The operation remains in progress.</td>
+<td>Check the same operation again. A timeout does not mean that a stop or rollback has completed.</td>
+</tr>
+<tr>
+<td>Reference to an activation that has ended: <code>StaleContext</code></td>
+<td>Crystarium rejects new operations.</td>
+<td>Obtain a new reference in the current activation. Do not reuse an old reference in the next activation.</td>
+</tr>
+<tr>
+<td>Already closed: <code>Closed</code></td>
+<td>Crystarium rejects registrations, updates, and event dispatches.</td>
+<td>Create a new runtime or scope.</td>
+</tr>
+<tr>
+<td>Invalid reentry: <code>ReentrantOperation</code></td>
+<td>Crystarium rejects attempts to wait for an operation on the same runtime from a plugin function that Crystarium calls.</td>
+<td>Pass the change request to the host and have it act after the current function returns.</td>
+</tr>
+<tr>
+<td>Incomplete stop: <code>StopFailed</code></td>
+<td>An activation still needs to stop, or a change needs to resume.</td>
+<td>Choose between <a href="handle.html#retry-startup-or-resume-a-stop">retry and retry_stop</a>.</td>
+</tr>
+<tr>
+<td>Both a nested operation and its undo fail: <code>EffectFailed</code></td>
+<td>Crystarium retains both the original exception and the exception raised during undo.</td>
+<td>Crystarium retries any pending undo actions when the parent stops.</td>
+</tr>
+<tr>
+<td>Metadata merge failure: <code>InvalidMetadata</code></td>
+<td>The default merge rule received a value other than an object.</td>
+<td>Correct the <a href="services.html#service-metadata">service metadata</a> or define a custom <code>merge</code>.</td>
+</tr>
+</tbody></table>
+<h2 id="pending-cleanup">Pending cleanup</h2>
+<p>Crystarium does not replace an activation until it can confirm that the activation has stopped. It also keeps the providers of services needed for cleanup. If a cleanup function raises an exception, Crystarium cannot tell how much work the function completed, so it treats that cleanup as incomplete.</p>
+<p>When you write a plugin, make sure you can safely rerun each cleanup function if it fails partway through. Crystarium runs functions registered in the same context one at a time, in reverse registration order.</p>
+<p>A retry resumes with the function that failed and skips functions that already completed. Crystarium leaves files, connections, and other resources acquired earlier open because the retry might need them. It does not automatically undo writes or network requests made by the application.</p>
+<h2 id="state-after-retrying-cleanup">State after retrying cleanup</h2>
+<p>The result of <code>retry_stop()</code> depends on the state of the change associated with the handle.</p>
+<table>
+<thead>
+<tr>
+<th>When you call it</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A stop failure has interrupted the change</td>
+<td>A new operation that resumes pending cleanup and the entire change.</td>
+</tr>
+<tr>
+<td>The change is in progress</td>
+<td>The same operation. Crystarium does not start another retry.</td>
+</tr>
+<tr>
+<td>No change is associated with the handle</td>
+<td>An already completed operation with a <code>Succeeded</code> result that includes the current snapshot. Nothing starts or stops.</td>
+</tr>
+</tbody></table>
+<p>If the stop failed, Crystarium keeps the original failure result. The retry result includes the ID of the operation it resumed and the affected instances. If the retry starts a new activation, it waits for the outcome of that startup.</p>
+<p>Suppose you replace provider P and cleanup fails for plugin C, which must stop first. Calling <code>retry_stop()</code> on either P&#39;s handle or C&#39;s handle resumes the same replacement. The new operation performs the following steps before returning its result:</p>
+<ol>
+<li>Retry C&#39;s pending cleanup.</li>
+<li>Stop P and start it with the new definition.</li>
+<li>Restart C or, if required services are missing, leave it waiting to start.</li>
+</ol>
+<p>The operation does not report success after stopping only C while P&#39;s replacement is still pending.</p>
+<p>If you call <code>retry_stop()</code> from another handle while a retry of the same change is in progress, you get the same operation. While any part of the failed change remains unfinished, Crystarium rejects new updates or replacements for the affected instances with <code>StopFailed</code>. If you request removal or closure, Crystarium stops the target without restarting it. If removing only the failed instance allows the original change to proceed, Crystarium creates a new operation for the remaining instances and continues. You can get its ID from state notifications and snapshots. The original failure result does not change.</p>
+<p>Use the following table based on the purpose of the change you are resuming, not the individual reasons why other plugins stopped with it.</p>
+<table>
+<thead>
+<tr>
+<th>Original reason for the stop</th>
+<th>What happens after cleanup finishes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Error during startup or in a task started through Crystarium</td>
+<td>The instance returns to <code>Failed</code> with cleanup complete, and the current operation succeeds. To start the instance again, make a separate request such as <code>retry</code>.</td>
+</tr>
+<tr>
+<td>Dependency change</td>
+<td>Crystarium reevaluates the current dependencies and either starts the plugin or puts it in <code>Waiting</code>.</td>
+</tr>
+<tr>
+<td><code>update</code> or <code>replace</code></td>
+<td>Crystarium tries to start the plugin with the new settings or definition from the accepted request.</td>
+</tr>
+<tr>
+<td><code>remove</code> or closure of the scope or runtime</td>
+<td>Crystarium completes removal.</td>
+</tr>
+</tbody></table>
+<p>If both startup of the replacement and the subsequent cleanup fail, use the row for “Error during startup or in a task started through Crystarium.” In this case, <code>retry_stop()</code> retries only cleanup. Once cleanup completes, the operation succeeds and leaves the instance in <code>Failed</code>. Even if a replacement request triggered startup, you must make a separate request such as <code>retry()</code> to start the instance again. If a stop failure interrupts a close operation, call the same <code>close()</code> again to try to finish the remaining work.</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#errors-and-recovery" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="lifecycle.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">Startup and shutdown</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="compatibility.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Environments and compatibility</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#identify-when-a-failure-occurred">Identify when a failure occurred</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#causes-and-next-steps">Causes and next steps</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#pending-cleanup">Pending cleanup</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#state-after-retrying-cleanup">State after retrying cleanup</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

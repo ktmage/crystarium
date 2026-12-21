@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events — Crystarium Docs</title>
+  <meta name="description" content="Share a typed key and use Context to call handlers in plugins on the same event channel. Choose emit or parallel if you need every handler's result, bail or serial to stop early, or waterfall to run code before and after downstream handlers.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/events.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/events.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/events.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../events.html" lang="ja" hreflang="ja" data-fragments="[[&quot;events&quot;,&quot;イベント&quot;],[&quot;event-dispatch-modes&quot;,&quot;イベントの呼び出し方式&quot;],[&quot;event-keys-and-handlers&quot;,&quot;イベントキーと受信関数&quot;],[&quot;subscribe-and-unsubscribe&quot;,&quot;購読と解除&quot;],[&quot;send-events&quot;,&quot;イベントを送る&quot;],[&quot;how-waterfall-returns-values&quot;,&quot;waterfall-の戻り先&quot;],[&quot;event-contract&quot;,&quot;event-contract&quot;],[&quot;event-dispatch-rules&quot;,&quot;イベントの呼び出し規則&quot;],[&quot;cancel-dispatch-and-event-handlers&quot;,&quot;送信と受信の中断&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link is-active" href="events.html" aria-current="page">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="events">Events</h1>
+<p>Share a typed key and use <code>Context</code> to call handlers in plugins on the same event channel. Choose <code>emit</code> or <code>parallel</code> if you need every handler&#39;s result, <code>bail</code> or <code>serial</code> to stop early, or <code>waterfall</code> to run code before and after downstream handlers.</p>
+<h2 id="event-dispatch-modes">Event dispatch modes</h2>
+<p>Events use the following modes to call registered handlers.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Execution and return value</th>
+<th>On failure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>emit</code></td>
+<td>Calls synchronous handlers in registration order. You can&#39;t register asynchronous handlers</td>
+<td>Runs the remaining handlers and returns an array of <code>Outcome</code> values that includes failures</td>
+</tr>
+<tr>
+<td><code>parallel</code></td>
+<td>Runs handlers concurrently and waits for all of them to finish. Results appear in registration order</td>
+<td>Collects each call&#39;s success or failure</td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td>Awaits asynchronous handlers in registration order. Continues on <code>Continue</code> and stops on <code>Stop(value)</code></td>
+<td>Stops at the first failure without calling later handlers</td>
+</tr>
+<tr>
+<td><code>bail</code></td>
+<td>Uses the same early stopping rules as <code>serial</code> with synchronous handlers</td>
+<td>Stops at the first failure</td>
+</tr>
+<tr>
+<td><code>waterfall</code></td>
+<td>Middleware wraps downstream calls through <code>next</code> and returns a value</td>
+<td>Propagates the failure to the caller without rolling back downstream effects that have already occurred</td>
+</tr>
+</tbody></table>
+<h2 id="event-keys-and-handlers">Event keys and handlers</h2>
+<p>For each event key, specify the input type <code>I</code> and result type <code>O</code>. Use a different key for each dispatch mode. Import the following types from the public API package <code>ktmage/crystarium</code>. The <code>name</code> argument is a display name string for diagnostics.</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Constructor</th>
+<th>Handler</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EmitKey[I, O]</code></td>
+<td><code>EmitKey::new(name)</code></td>
+<td>Synchronous <code>(I) -&gt; O raise</code></td>
+</tr>
+<tr>
+<td><code>BailKey[I, O]</code></td>
+<td><code>BailKey::new(name)</code></td>
+<td>Synchronous <code>(I) -&gt; Decision[O] raise</code></td>
+</tr>
+<tr>
+<td><code>ParallelKey[I, O]</code></td>
+<td><code>ParallelKey::new(name)</code></td>
+<td>Asynchronous <code>async (I) -&gt; O</code></td>
+</tr>
+<tr>
+<td><code>SerialKey[I, O]</code></td>
+<td><code>SerialKey::new(name)</code></td>
+<td>Asynchronous <code>async (I) -&gt; Decision[O]</code></td>
+</tr>
+<tr>
+<td><code>WaterfallKey[I, O]</code></td>
+<td><code>WaterfallKey::new(name)</code></td>
+<td>Asynchronous <code>async (I, async (I) -&gt; O) -&gt; O</code></td>
+</tr>
+</tbody></table>
+<p>A <code>Decision</code> is either <code>Continue</code> or <code>Stop(value)</code>. A handler registered with a <code>WaterfallKey</code> receives <code>next</code> as its second argument to invoke the next step. See <a href="#event-dispatch-modes">Event dispatch modes</a> for call order and results.</p>
+<p>Create each key with <code>new(name : String)</code>. Its <code>id()</code> method returns a <code>KeyId</code>, and <code>name()</code> returns a <code>String</code> for diagnostics. Pass the same key value to both sender and receiver. An event won&#39;t reach handlers registered with a different key, even if the names match.</p>
+<details>
+<summary>Create keys and get their IDs and display names</summary>
+
+<pre><code class="language-mbti">pub fn[I, O] EmitKey::new(String) -&gt; Self[I, O]
+pub fn[I, O] EmitKey::id(Self[I, O]) -&gt; KeyId
+pub fn[I, O] EmitKey::name(Self[I, O]) -&gt; String
+pub fn[I, O] BailKey::new(String) -&gt; Self[I, O]
+pub fn[I, O] BailKey::id(Self[I, O]) -&gt; KeyId
+pub fn[I, O] BailKey::name(Self[I, O]) -&gt; String
+pub fn[I, O] ParallelKey::new(String) -&gt; Self[I, O]
+pub fn[I, O] ParallelKey::id(Self[I, O]) -&gt; KeyId
+pub fn[I, O] ParallelKey::name(Self[I, O]) -&gt; String
+pub fn[I, O] SerialKey::new(String) -&gt; Self[I, O]
+pub fn[I, O] SerialKey::id(Self[I, O]) -&gt; KeyId
+pub fn[I, O] SerialKey::name(Self[I, O]) -&gt; String
+pub fn[I, O] WaterfallKey::new(String) -&gt; Self[I, O]
+pub fn[I, O] WaterfallKey::id(Self[I, O]) -&gt; KeyId
+pub fn[I, O] WaterfallKey::name(Self[I, O]) -&gt; String
+</code></pre>
+</details>
+
+<h2 id="subscribe-and-unsubscribe">Subscribe and unsubscribe</h2>
+<pre><code class="language-mbti">pub fn[I, O] Context::on_emit(Self, EmitKey[I, O], (I) -&gt; O raise, priority? : Int32) -&gt; Subscription raise
+pub fn[I, O] Context::on_parallel(Self, ParallelKey[I, O], async (I) -&gt; O, priority? : Int32) -&gt; Subscription raise
+pub fn[I, O] Context::on_bail(Self, BailKey[I, O], (I) -&gt; Decision[O] raise, priority? : Int32) -&gt; Subscription raise
+pub fn[I, O] Context::on_serial(Self, SerialKey[I, O], async (I) -&gt; Decision[O], priority? : Int32) -&gt; Subscription raise
+pub fn[I, O] Context::on_waterfall(Self, WaterfallKey[I, O], async (I, async (I) -&gt; O) -&gt; O, priority? : Int32) -&gt; Subscription raise
+</code></pre>
+<pre><code class="language-mbti">pub fn Subscription::new(() -&gt; Unit) -&gt; Self
+pub fn Subscription::remove(Self) -&gt; Unit
+</code></pre>
+<p><code>ctx.on_emit(key, callback, priority=0)</code> and the other <code>on_*</code> methods take a matching key and handler and return a <code>Subscription</code>. Handlers with lower numeric priorities run first. Crystarium determines the <a href="#event-contract">order within the same priority</a> at registration time. <code>subscription.remove()</code> removes just this subscription. Any subscriptions you don&#39;t remove end when their owner stops.</p>
+<p><code>Subscription::new(remove)</code> wraps a custom removal function. It doesn&#39;t register an event subscription by itself. Use <code>on_*</code> to subscribe to Crystarium events.</p>
+<p>Share the following <code>tick</code> key between plugins. Once the receiving plugin finishes startup, a sender on the same event channel can call <code>ctx.emit(tick, &quot;12:00&quot;)</code> to make the receiver print the time. If this is the only handler, the result is <code>[Success(())]</code>.</p>
+<pre><code class="language-moonbit">let tick : @crystarium.EmitKey[String, Unit] = @crystarium.EmitKey::new(&quot;tick&quot;)
+// In the receiving plugin&#39;s startup function
+let subscription = ctx.on_emit(tick, time =&gt; println(time), priority=0)
+</code></pre>
+<h2 id="send-events">Send events</h2>
+<pre><code class="language-mbti">pub fn[I, O] Context::emit(Self, EmitKey[I, O], I) -&gt; Array[Outcome[O]] raise
+pub async fn[I, O] Context::parallel(Self, ParallelKey[I, O], I) -&gt; Array[Outcome[O]]
+pub fn[I, O] Context::bail(Self, BailKey[I, O], I) -&gt; Decision[O] raise
+pub async fn[I, O] Context::serial(Self, SerialKey[I, O], I) -&gt; Decision[O]
+pub async fn[I, O] Context::waterfall(Self, WaterfallKey[I, O], I, async (I) -&gt; O) -&gt; O
+</code></pre>
+<p>In the sending plugin, call the method for the key&#39;s dispatch mode on the plugin&#39;s own context. Pass an <code>input</code> value of the type specified by the key. The event goes to handlers registered in scopes that share the sender&#39;s event channel. You can&#39;t pass a key with a different dispatch mode or type.</p>
+<p>You can send events while the plugin is <code>Starting</code> or <code>Active</code>. Even during startup, only published handlers receive events. The sender&#39;s unpublished handlers aren&#39;t called. Once Crystarium accepts a request to close the scope, it rejects sends with <code>Closed</code>. Even if the scope is still open, it raises <code>StaleContext</code> if stopping the activation has invalidated the regular context. <code>CleanupContext</code> has no methods for sending events.</p>
+<h2 id="how-waterfall-returns-values">How waterfall returns values</h2>
+<p>In <code>ctx.waterfall(key, input, terminal)</code>, <code>terminal</code> is the last function in that dispatch. Pass it on every call. The key doesn&#39;t store it. Each registered handler receives the input and <code>next</code>. To continue, call <code>next(input)</code> with an input that matches the key&#39;s type. If dispatch reaches the end of the chain, Crystarium calls <code>terminal(input)</code>. If a handler returns without calling <code>next</code>, the terminal function doesn&#39;t run. Both the handlers and the terminal function can be asynchronous and must return a value of the type specified by the key.</p>
+<p>A handler that calls <code>next</code> can transform the downstream value before returning it. Here&#39;s what each caller receives.</p>
+<table>
+<thead>
+<tr>
+<th>Call awaiting a result</th>
+<th>Value it receives</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>next(input)</code> inside a registered handler</td>
+<td>The value returned by the next handler, or by the terminal function for the last <code>next</code> call</td>
+</tr>
+<tr>
+<td><code>ctx.waterfall(...)</code> with registered handlers</td>
+<td>The value returned by the first handler. If it transforms a downstream or terminal value, you get the transformed value</td>
+</tr>
+<tr>
+<td><code>ctx.waterfall(...)</code> with no registered handlers</td>
+<td>The value returned by the terminal function</td>
+</tr>
+</tbody></table>
+<p>If a handler stops the chain early, its return value goes back to the <code>next</code> call that invoked it. If the first handler stops the chain, its return value becomes the result of the dispatch.</p>
+<p>For asynchronous dispatch, the caller awaits the result. Crystarium tracks each handler it calls and the terminal function as part of that dispatch. It includes them when requesting cancellation and waiting for completion. The following rules describe results and cancellation for each mode.</p>
+<p><a id="event-contract"></a></p>
+<h2 id="event-dispatch-rules">Event dispatch rules</h2>
+<p>An event key&#39;s input type, return type, and dispatch mode are fixed when you define it. Registration order here means ascending <code>priority</code>, then instance creation order, then handler registration order within the same activation. For <code>on_*</code> methods, <code>priority</code> defaults to 0. Restarting or replacing the same instance preserves its position. Removing an instance and registering it again gives it a new position. For order-sensitive operations such as <code>waterfall</code>, reordering handlers arbitrarily may change the result.</p>
+<p>See <a href="#event-dispatch-modes">Event dispatch modes</a> for the basic behavior and return value of each mode.</p>
+<p><code>serial</code> and <code>bail</code> use <code>Continue</code> and <code>Stop(value)</code> to decide whether to continue, not the truth value of the result. If there are no handlers, <code>emit</code> and <code>parallel</code> succeed with an empty result, and <code>serial</code> and <code>bail</code> return <code>Continue</code>. <code>waterfall</code> calls the required terminal function directly.</p>
+<p>Every dispatch method, including <code>ctx.parallel</code>, <code>ctx.serial</code>, and <code>ctx.waterfall</code>, takes a snapshot of the handler list when you call it, before the first asynchronous wait. Handlers added during dispatch take effect on the next dispatch. Crystarium skips handlers removed before their turn. When a plugin stops, Crystarium requests cancellation of any asynchronous callbacks it registered that are still running and waits for them to finish.</p>
+<p>The reports from <code>emit</code> and <code>parallel</code> keep one entry per handler in registration order as of the start of dispatch. Each entry is <code>Success(value)</code>, <code>Failed(error)</code>, <code>Cancelled</code>, or <code>Skipped</code>. A handler removed before it starts keeps its place in the array. Crystarium records <code>Cancelled</code> for a handler interrupted when its plugin stops. It still collects results for the remaining handlers.</p>
+<h2 id="cancel-dispatch-and-event-handlers">Cancel dispatch and event handlers</h2>
+<p>In <code>serial</code> and <code>waterfall</code>, if a running handler is canceled, dispatch ends with <code>DispatchCancelled</code> and no later handlers start. In the asynchronous modes <code>parallel</code>, <code>serial</code>, and <code>waterfall</code>, canceling the sender also requests cancellation of work still running as part of that dispatch. Crystarium waits for that work to finish before raising <code>ExecutionCancelled</code> at the sender&#39;s call site.</p>
+<p>When event dispatch is canceled, cancellation of the sender takes precedence. An error a handler reports after cancellation doesn&#39;t turn the sender&#39;s task into a failure. This differs from <code>ctx.acquire</code>, which propagates the acquisition function&#39;s exception unchanged.</p>
+<p>An asynchronous handler can propagate <code>DispatchCancelled</code> from a nested dispatch unchanged. If the handler raises this exception itself, Crystarium also treats it as a cancellation signal. For a synchronous handler, Crystarium preserves the source and cause of any exception in <code>DispatchFailed</code>, regardless of the exception type.</p>
+<p>In <code>waterfall</code>, stopping a plugin triggers a cancellation request for any running handler that plugin registered. Crystarium immediately propagates the request to the entire dispatch, without waiting for the handler to finish. The cancellation request covers the following work in that dispatch:</p>
+<ul>
+<li>Downstream handlers that are still running.</li>
+<li>The terminal function if it&#39;s still running.</li>
+<li>Upstream handlers waiting for <code>next</code> to finish.</li>
+</ul>
+<p>Crystarium waits for all of them to finish before raising <code>DispatchCancelled</code>. This cancellation doesn&#39;t affect other tasks in the same plugin or other dispatches.</p>
+<p>In <code>waterfall</code>, call <code>next</code> at most once inside the callback that receives it. If you call it, wait for it to finish. Return without calling it to stop the chain early. Calling it twice raises <code>NextAlreadyCalled</code>, and calling it after the handler returns raises <code>NextAfterReturn</code>. If the handler returns without waiting for <code>next</code> to finish, Crystarium requests cancellation of downstream work, waits for that work to finish, and then raises <code>NextNotAwaited</code>. Crystarium also reports these exceptions as the cause of <code>DispatchFailed</code> along with information identifying the receiver.</p>
+<p>These are Crystarium&#39;s typed APIs. They differ from <a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/cordis-primer.md#dispatch-modes">Cordis dispatch modes</a> in several ways, including how they distinguish synchronous from asynchronous handlers and how they aggregate failures.</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#events" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="services.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">Services and dependencies</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="loader.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Loader and configuration changes</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#event-dispatch-modes">Event dispatch modes</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#event-keys-and-handlers">Event keys and handlers</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#subscribe-and-unsubscribe">Subscribe and unsubscribe</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#send-events">Send events</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#how-waterfall-returns-values">How waterfall returns values</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#event-dispatch-rules">Event dispatch rules</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#cancel-dispatch-and-event-handlers">Cancel dispatch and event handlers</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

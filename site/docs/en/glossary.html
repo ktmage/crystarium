@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary — Crystarium Docs</title>
+  <meta name="description" content="These terms distinguish what you register, what starts, and what you get back when you request a change. Even with just one registration, each configuration change starts a new activation.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/glossary.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/glossary.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/glossary.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../glossary.html" lang="ja" hreflang="ja" data-fragments="[[&quot;glossary&quot;,&quot;用語&quot;],[&quot;plugins-and-how-they-communicate&quot;,&quot;機能とプラグイン間のやり取り&quot;],[&quot;events-and-keys&quot;,&quot;イベントとキーの使い方&quot;],[&quot;registration-and-startup&quot;,&quot;登録と起動&quot;],[&quot;operations-and-results&quot;,&quot;操作と結果&quot;],[&quot;instance-states&quot;,&quot;状態の名前&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link is-active" href="glossary.html" aria-current="page">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="glossary">Glossary</h1>
+<p>These terms distinguish what you register, what starts, and what you get back when you request a change. Even with just one registration, each configuration change starts a new activation.</p>
+<h2 id="plugins-and-how-they-communicate">Plugins and how they communicate</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Plugin</td>
+<td>An implementation of a feature you add to an application. You register it with Crystarium and can start and stop it independently.</td>
+<td>A clock plugin that reads the time</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>A function or value that a plugin exposes to other plugins</td>
+<td>A function that gets the current time from a clock</td>
+</tr>
+<tr>
+<td>Event</td>
+<td>A notification or request for work sent between plugins. Crystarium calls the handler and passes it the data sent with the event.</td>
+<td>The clock sends the current time (“12:00”) and the display receives it.</td>
+</tr>
+<tr>
+<td>Key</td>
+<td>A value that identifies a service or event. Service keys and event keys are distinct, and each key also specifies the data type.</td>
+<td>The sender and receiver share clock&#95;tick for time notifications.</td>
+</tr>
+<tr>
+<td>Dependency</td>
+<td>The provider of a service a plugin uses</td>
+<td>The clock plugin is a dependency of the plugin that displays the time.</td>
+</tr>
+</tbody></table>
+<p><a id="events-and-keys"></a></p>
+<details>
+<summary>How to use events and keys</summary>
+
+<p>The display code registers a handler to receive the time, using <code>clock_tick</code> as the event key. When the clock code sends “12:00” with the same <code>clock_tick</code> key, Crystarium passes “12:00” to the registered handler.</p>
+<p>When you send “12:01” next, use the same key. The key <code>clock_tick</code> identifies the event, while “12:00” and “12:01” are the data sent with each notification.</p>
+</details>
+
+<h2 id="registration-and-startup">Registration and startup</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Example</th>
+<th>Identifier</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Host</td>
+<td>The application that integrates Crystarium and requests plugin registrations and configuration changes</td>
+<td>An application that combines a clock and a display</td>
+<td></td>
+</tr>
+<tr>
+<td>Plugin definition</td>
+<td>Specifies the service keys a plugin consumes and provides, how to validate its configuration, and which function to call at startup</td>
+<td>A definition that validates the time zone setting and sets up the clock at startup</td>
+<td></td>
+</tr>
+<tr>
+<td>Instance</td>
+<td>The object created each time you register a plugin definition. It has its own configuration and state and retains the same registration across restarts.</td>
+<td>Registering a clock creates one instance. Changing its configuration and restarting it keeps the same instance.</td>
+<td></td>
+</tr>
+<tr>
+<td>Activation</td>
+<td>One run of an instance, from startup until cleanup is complete</td>
+<td>Stopping and restarting the same clock instance creates a new activation.</td>
+<td></td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>An object that manages instances, checks whether required services are available, and starts and stops instances accordingly</td>
+<td>One runtime manages startup and shutdown for both the clock and the display.</td>
+<td><code>Runtime</code></td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>A group of instances in a runtime whose lifetimes you manage together. Closing a parent also closes its children. You can select service providers and event channels separately.</td>
+<td>Closing a screen also stops the plugins that belong to it.</td>
+<td><code>Scope</code></td>
+</tr>
+<tr>
+<td>Service realm</td>
+<td>The set of scopes that share a provider for a given service key. Scopes that specify the same realm share the provider regardless of the parent-child relationships that govern their lifetimes.</td>
+<td></td>
+<td><code>ServiceRealm</code></td>
+</tr>
+</tbody></table>
+<p>By assigning different service realms to the clock key, you can use separate clocks for Tokyo and London. Creating scopes to manage lifetimes together does not, by itself, separate service providers. The <a href="runtime.html#scope-contract">service lookup rules</a> determine which providers are visible.</p>
+<p>A plugin can start once all its required services are available. Its scope determines which provider supplies each service.</p>
+<h2 id="operations-and-results">Operations and results</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Example</th>
+<th>Identifier</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Context</td>
+<td>An object you use during an activation to access services and events and register undo actions with the owner. Pass each nested operation the context that owns it.</td>
+<td>The display code uses a context to get the clock service.</td>
+<td><code>Context</code></td>
+</tr>
+<tr>
+<td>Service call context</td>
+<td>An object for a single service call. Use it to access the provider&#39;s dependencies, read service metadata, and register undo actions with the caller. It becomes invalid when the call returns.</td>
+<td>A logging service called during cleanup uses it to get the clock service.</td>
+<td><code>ServiceContext</code></td>
+</tr>
+<tr>
+<td>Handle</td>
+<td>A return value that lets you manage a registration</td>
+<td>Use a handle to change the configuration of a registered clock or unsubscribe from notifications.</td>
+<td><code>Handle</code></td>
+</tr>
+<tr>
+<td>Operation</td>
+<td>A return value that lets you check the progress and final result of one registration, change, or removal request</td>
+<td>Use an operation to wait for a change to the clock configuration to complete.</td>
+<td><code>Operation</code></td>
+</tr>
+<tr>
+<td>Reversible side effect</td>
+<td>A change made by registering something or acquiring a resource, paired with an action that undoes the change. Crystarium undoes the change when the owner finishes. You can also request that it undo just that change.</td>
+<td></td>
+<td><code>EffectHandle</code></td>
+</tr>
+</tbody></table>
+<h2 id="instance-states">Instance states</h2>
+<p>These states track an instance as it starts and stops.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Identifier</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Waiting to start</td>
+<td>Registration is complete, but the instance is waiting for required services before it can start.</td>
+<td><code>Waiting</code></td>
+</tr>
+<tr>
+<td>Starting</td>
+<td>Startup is in progress. The instance has not yet published its services.</td>
+<td><code>Starting</code></td>
+</tr>
+<tr>
+<td>Running</td>
+<td>Startup is complete. The instance can now provide services and receive events.</td>
+<td><code>Active</code></td>
+</tr>
+<tr>
+<td>Stopping</td>
+<td>The instance no longer accepts new calls and is waiting for work in progress and cleanup to finish.</td>
+<td><code>Stopping</code></td>
+</tr>
+<tr>
+<td>Failed</td>
+<td>An error occurred during startup, while the instance was running, or while it was stopping. Crystarium also reports which step failed and whether cleanup is complete.</td>
+<td><code>Failed</code></td>
+</tr>
+<tr>
+<td>Removed</td>
+<td>Removal and cleanup are complete. Registering the plugin again returns a different handle.</td>
+<td><code>Removed</code></td>
+</tr>
+</tbody></table>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#glossary" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="getting-started.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">Run the clock example</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="guide.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">From registration to shutdown</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#plugins-and-how-they-communicate">Plugins and how they communicate</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#registration-and-startup">Registration and startup</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#operations-and-results">Operations and results</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#instance-states">Instance states</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

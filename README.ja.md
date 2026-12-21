@@ -1,10 +1,22 @@
-# Crystarium
-
-[English](README.md) | 日本語 | [ドキュメント](https://ktmage.github.io/crystarium/docs/) | [公式サイト](https://ktmage.github.io/crystarium/)
-
-[![CI](https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ktmage/crystarium/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Status: Experimental](https://img.shields.io/badge/Status-Experimental-orange.svg)
-
-Crystariumは、Cordisの[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)に基づくMoonBit向けのプラグイン基盤です。アプリケーションを動かしたまま、プラグインを追加・交換・停止できます。
+<h1 align="center">
+  <img src="site/assets/readme-banner.svg" width="100%" alt="Crystarium">
+</h1>
+<p align="center">
+  <strong>MoonBit 向けのプラグイン基盤</strong><br>
+  アプリケーションを動かしたまま、プラグインを追加・交換・停止できます。
+</p>
+<p align="center">
+  <a href="https://github.com/ktmage/crystarium/actions/workflows/ci.yml"><img src="https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="ライセンス: MIT"></a>
+  <img src="https://img.shields.io/badge/Status-Experimental-orange.svg" alt="開発状況: 実験段階">
+</p>
+<p align="center">
+  <a href="https://ktmage.github.io/crystarium/docs/getting-started.html"><strong>はじめる</strong></a> ·
+  <a href="https://ktmage.github.io/crystarium/docs/">ドキュメント</a> ·
+  <a href="https://ktmage.github.io/crystarium/docs/external-spec.html">API リファレンス</a> ·
+  <a href="https://ktmage.github.io/crystarium/?lang=ja">公式サイト</a>
+</p>
+<p align="center"><a href="README.md">English</a> | 日本語</p>
 
 > [!WARNING]
 > Crystariumは実験段階のライブラリです。機能やドキュメントの整備が追いつかない場合があります。APIの安定性、セキュリティ上の安全性、継続的な保守は保証していません。
@@ -13,7 +25,7 @@ Crystariumは、Cordisの[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)�
 
 プラグインがほかのプラグインへ公開する関数や値を、サービスとして扱います。Crystariumは必要なサービスが揃うまで起動を待ち、提供元の設定や実装が変わると、そのサービスを使うプラグインも起動し直します。
 
-コマンドラインツールやデスクトップアプリケーションなどに組み込めます。CordisとのAPI互換性はありません。
+コマンドラインツールやデスクトップアプリケーションなどに組み込めます。CrystariumはCordisの[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)に基づいていますが、CordisとのAPI互換性はありません。
 
 ## 主な機能
 
@@ -34,7 +46,7 @@ Crystariumは、Cordisの[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)�
 
 ## ドキュメント
 
-[ドキュメントサイト](https://ktmage.github.io/crystarium/docs/)では、[外部仕様書](docs/external-spec.md)を節ごとに読めます。
+[ドキュメントサイト](https://ktmage.github.io/crystarium/docs/)では、[外部仕様書](docs/external-spec.md)を節ごとに読めます。各ページから同じ内容の英語版に切り替えられます。
 
 - [時計プラグインを動かす](https://ktmage.github.io/crystarium/docs/getting-started.html)
 - [API リファレンス](https://ktmage.github.io/crystarium/docs/external-spec.html)

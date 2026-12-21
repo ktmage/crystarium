@@ -1,6 +1,22 @@
 (function () {
   "use strict";
 
+  const language = document.querySelector(".docs-language");
+  if (language) {
+    const fragments = new Map(JSON.parse(language.dataset.fragments));
+    function updateLanguageLink() {
+      let id = location.hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        // Keep the page-level link for a malformed fragment.
+      }
+      language.hash = fragments.get(id) || "";
+    }
+    updateLanguageLink();
+    window.addEventListener("hashchange", updateLanguageLink);
+  }
+
   const menu = document.querySelector(".docs-menu");
   if (menu) {
     const small = window.matchMedia("(max-width: 820px)");

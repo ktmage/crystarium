@@ -118,9 +118,9 @@ window.CRYSTARIUM_I18N = {
 
     "resources.title": "Documentation",
     "resources.lead":
-      "Explore the host and plugin APIs by task. The documentation is currently in Japanese.",
+      "Explore the host and plugin APIs by task.",
 
-    "resources.guide.title": "From installation to shutdown",
+    "resources.guide.title": "From registration to shutdown",
     "resources.guide.desc": "Follow the clock example to see what the host and plugins do at each step.",
     "resources.api.title": "API reference",
     "resources.api.desc": "Look up parameters, return values, and preconditions by type or operation.",

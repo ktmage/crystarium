@@ -9,6 +9,7 @@ const { test } = require("node:test");
 
 const ROOT = join(__dirname, "..");
 const SPEC = "docs/external-spec.md";
+const EN = "docs/external-spec.en.md";
 const LOCAL = ".docs/crystarium/local/外部仕様書_Crystarium.md";
 
 function checkout(t) {
@@ -25,7 +26,7 @@ function checkout(t) {
   for (const source of [
     "tools/build_docs.js", "tools/vendor/marked.cjs", "site/index.html",
     "site/assets/style.css", "site/assets/docs.css", "site/assets/docs.js",
-    SPEC, "docs/manifest.json", "examples/clock/moon.pkg",
+    SPEC, EN, "docs/manifest.json", "examples/clock/moon.pkg",
     "examples/clock/main.mbt", "examples/reload/main.mbt", "pkg.generated.mbti",
     "internal/engine/pkg.generated.mbti", "loader/pkg.generated.mbti",
     "extensions/commands/pkg.generated.mbti", "adapters/async_driver/pkg.generated.mbti",
@@ -56,24 +57,66 @@ test("only the spec is rendered and all pages are reproducible", t => {
   build();
   build(["--check"]);
   const { pages } = JSON.parse(read("docs/manifest.json"));
-  assert.deepEqual(fs.readdirSync(file("site/docs")).sort(), pages.map(p => `${p.slug}.html`).sort());
+  const files = pages.map(p => `${p.slug}.html`);
+  assert.deepEqual(fs.readdirSync(file("site/docs")).sort(), [...files, "en"].sort());
+  assert.deepEqual(fs.readdirSync(file("site/docs/en")).sort(), files.sort());
   for (const { slug, section } of pages) {
-    const html = read(`site/docs/${slug}.html`);
-    assert.equal(html.match(/<h1 /g)?.length, 1);
-    assert.ok(html.includes(`${section}</h1>`));
-    assert.doesNotMatch(html, /Not for the site/);
+    for (const lang of ["ja", "en"]) {
+      const en = lang === "en";
+      const dir = en ? "en/" : "";
+      const alt = en ? "ja" : "en";
+      const html = read(`site/docs/${dir}${slug}.html`);
+      assert.ok(html.includes(`<html lang="${lang}">`));
+      assert.equal(html.match(/<h1 /g)?.length, 1);
+      assert.ok(html.includes(`${section[lang]}</h1>`));
+      assert.ok(html.includes(`class="docs-language" href="${en ? "../" : "en/"}${slug}.html" lang="${alt}" hreflang="${alt}"`));
+      assert.ok(html.includes(`href="${en ? "../../" : "../"}assets/docs.css?v=`));
+      assert.ok(html.includes(`blob/main/${en ? EN : SPEC}#`));
+      assert.ok(html.includes(`rel="canonical" href="https://ktmage.github.io/crystarium/docs/${dir}${slug === "index" ? "" : `${slug}.html`}"`));
+      assert.doesNotMatch(html, /Not for the site/);
+    }
   }
-  write("site/docs/internal-spec.html", "stale");
+  write("site/docs/en/internal-spec.html", "stale");
   build(["--check"], "生成対象外");
+});
+
+test("links and fragment pairs point to the same sections in both languages", t => {
+  const { read, write, build } = checkout(t);
+  build();
+  function fragments(file) {
+    const data = read(file).match(/data-fragments="([^"]+)"/)[1];
+    return new Map(JSON.parse(data.replaceAll("&quot;", '"')));
+  }
+  const ja = "site/docs/getting-started.html";
+  const en = "site/docs/en/getting-started.html";
+  assert.equal(fragments(ja).get("登録と更新のコード"), "registration-and-updates");
+  assert.equal(fragments(en).get("registration-and-updates"), "登録と更新のコード");
+  assert.match(read(en), /href="services\.html#typed-keys"/);
+  assert.match(read("site/docs/en/index.html"), /href="getting-started\.html#run-the-clock-example"/);
+  write(en, "stale");
+  build(["--check"], "最新ではありません: site/docs/en/getting-started.html");
+});
+
+test("missing or broken English links on the landing page block publication", t => {
+  const { read, write, build } = checkout(t);
+  const home = read("site/index.html");
+  write("site/index.html", home.replace('data-href-en="docs/en/index.html"', ""));
+  build([], "英語版へのリンク");
+  write("site/index.html", home.replace("#registration-and-updates", "#missing"));
+  build([], "リンク先の見出し");
 });
 
 test("only an explicit local build updates the snapshot", t => {
   const { file, read, write, build } = checkout(t);
   const before = read(SPEC);
-  write(LOCAL, before + "\n```text\n## Not a page\n```\n\n[API](#operation)\n");
+  const extra = "\n```text\n## Not a page\n```\n\n[API](#operation)\n";
+  write(LOCAL, before + extra);
   build([], "--from-local");
   build(["--check"], "--from-local");
   assert.equal(read(SPEC), before);
+  build(["--from-local"], "日英");
+  assert.equal(read(SPEC), before);
+  write(EN, read(EN) + extra);
   build(["--from-local"]);
   assert.deepEqual(fs.readFileSync(file(SPEC)), fs.readFileSync(file(LOCAL)));
   const html = read("site/docs/compatibility.html");
@@ -106,6 +149,25 @@ test("API and example drift block local publication", t => {
     write(LOCAL, before.replaceAll(original, changed));
     build(["--from-local"], message);
     assert.equal(read(SPEC), before);
+  }
+});
+
+test("English sections, API, examples and links are checked independently", t => {
+  const { read, write, build } = checkout(t);
+  const spec = read(EN);
+  for (const [original, changed, message] of [
+    ["## Using Crystarium", "## Other", "manifest.json"],
+    ["### Registration and updates", "#### Registration and updates", "日英"],
+    ["Runtime::new(Driver)", "Runtime::new(Unit)", "公開 API の差分"],
+    ['install(fixed_clock, "12:00")', 'install(fixed_clock, "15:00")', "実行例"],
+    ["loader.reconcile([entry])", "loader.reconcile([])", "日英"],
+    ["(#api-reference)", "(#operation)", "日英のリンク先"],
+    ["(#api-reference)", "(#not-translated)", "参照する節がありません"],
+    ["(#api-reference)", "(internal-spec.md)", "公開対象外"],
+  ]) {
+    assert.ok(spec.includes(original));
+    write(EN, spec.replace(original, changed));
+    build([], message);
   }
 });
 

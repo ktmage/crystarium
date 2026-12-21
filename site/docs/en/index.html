@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation — Crystarium</title>
+  <meta name="description" content="Crystarium is a MoonBit library that lets you build applications by combining plugins. Plugins expose functions and values to other plugins as services. Crystarium starts each plugin when all its required services are available. When you stop or replace a plugin, Crystarium waits for the affected plugins to finish their work.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../index.html" lang="ja" hreflang="ja" data-fragments="[[&quot;using-crystarium&quot;,&quot;crystarium-を使う&quot;],[&quot;find-a-topic-by-task&quot;,&quot;目的から探す&quot;],[&quot;version-and-scope&quot;,&quot;対象と範囲&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home is-active" href="index.html" aria-current="page">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="using-crystarium">Using Crystarium</h1>
+<p>Crystarium is a MoonBit library that lets you build applications by combining plugins. Plugins expose functions and values to other plugins as services. Crystarium starts each plugin when all its required services are available. When you stop or replace a plugin, Crystarium waits for the affected plugins to finish their work.</p>
+<p>To get started, <a href="getting-started.html#run-the-clock-example">run the clock example</a> and see what happens when you add a provider after its consumer or change its configuration. To look up a type or method, go to the <a href="external-spec.html#api-reference">API reference</a>.</p>
+<h2 id="find-a-topic-by-task">Find a topic by task</h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Integrate Crystarium into an application</td>
+<td><a href="guide.html#from-registration-to-shutdown">From registration to shutdown</a> · <a href="runtime.html#runtime-and-scope">Runtime and Scope</a></td>
+</tr>
+<tr>
+<td>Write a plugin and release resources when it stops</td>
+<td><a href="plugin.html#plugin">Plugin</a> · <a href="context.html#context-and-cleanup">Context and cleanup</a></td>
+</tr>
+<tr>
+<td>Connect plugins</td>
+<td><a href="services.html#services-and-dependencies">Services and dependencies</a> · <a href="events.html#events">Events</a> · <a href="commands.html#command-service">Command service</a></td>
+</tr>
+<tr>
+<td>Change a configuration or replace an implementation</td>
+<td><a href="handle.html#handle">Handle</a> · <a href="loader.html#loader-and-configuration-changes">Loader and configuration changes</a></td>
+</tr>
+<tr>
+<td>Check the result of a change and the current state</td>
+<td><a href="operation.html#operation">Operation</a> · <a href="snapshot.html#snapshot-and-state-notifications">Snapshot and state notifications</a></td>
+</tr>
+<tr>
+<td>Find out why a plugin won&#39;t start and recover from failures</td>
+<td><a href="lifecycle.html#startup-and-shutdown">Startup and shutdown</a> · <a href="errors.html#errors-and-recovery">Errors and recovery</a></td>
+</tr>
+<tr>
+<td>Set up your environment</td>
+<td><a href="driver.html#async-driver">Async driver</a> · <a href="compatibility.html#environments-and-compatibility">Environments and compatibility</a></td>
+</tr>
+</tbody></table>
+<h2 id="version-and-scope">Version and scope</h2>
+<p>This specification covers the development version of <code>ktmage/crystarium</code> 0.1.0. The application (the host) chooses the plugins and their configurations. Each plugin defines its services, event handlers, and resource cleanup functions. Crystarium manages the work you register. The host is responsible for canceling network operations, fetching code, saving state, and displaying information on screen.</p>
+<p>Crystarium ties undo actions to each <a href="glossary.html#registration-and-startup">activation</a>, restarts plugins when their dependencies change, and lets you group operations through a <a href="glossary.html#operations-and-results">context</a>. These principles come from the Cordis Context Paradigm. Crystarium is not a compatibility layer for running existing TypeScript plugins unchanged.</p>
+<blockquote>
+<p>Crystarium is experimental. There are no guarantees of API stability, security, or ongoing maintenance. Review the <a href="compatibility.html#environments-and-compatibility">tested environments and open questions</a> before using it.</p>
+</blockquote>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#using-crystarium" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<span class="docs-pager-spacer"></span>
+<a class="docs-pager-link docs-pager-link--next" href="getting-started.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Run the clock example</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#find-a-topic-by-task">Find a topic by task</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#version-and-scope">Version and scope</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>
