@@ -1,0 +1,15 @@
+{
+  "name": "crystarium-sdk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tests/run.mjs",
+    "test:run": "node tests/run.mjs",
+    "setup:tools": "node tools/setup-tools.mjs"
+  },
+  "devDependencies": {
+    "@bytecodealliance/jco": "1.41.0",
+    "@bytecodealliance/preview2-shim": "0.31.0"
+  }
+}

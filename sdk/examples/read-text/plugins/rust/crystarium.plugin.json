@@ -1,0 +1,29 @@
+{
+  "id": "rust",
+  "name": "read-text (Rust)",
+  "language": "rust",
+  "version": "0.1.0",
+  "contract": "crystarium:sdk@0.1.0",
+  "world": "plugin-rust",
+  "interface": "rust-api",
+  "provides": ["read-text"],
+  "requires": [],
+  "capabilities": ["workspace.read"],
+  "imports": [
+    "crystarium:sdk/workspace",
+    "wasi:cli/environment",
+    "wasi:cli/exit",
+    "wasi:cli/stderr",
+    "wasi:cli/stdin",
+    "wasi:cli/stdout",
+    "wasi:cli/terminal-input",
+    "wasi:cli/terminal-output",
+    "wasi:cli/terminal-stderr",
+    "wasi:cli/terminal-stdin",
+    "wasi:cli/terminal-stdout",
+    "wasi:io/error",
+    "wasi:io/poll",
+    "wasi:io/streams"
+  ],
+  "profiles": ["hybrid", "wasm-only", "native-embedded"]
+}

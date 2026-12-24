@@ -1,0 +1,16 @@
+{
+  "id": "python",
+  "name": "read-text (Python)",
+  "language": "python",
+  "version": "0.1.0",
+  "contract": "crystarium:sdk@0.1.0",
+  "world": "plugin-python",
+  "interface": "python-api",
+  "provides": ["read-text"],
+  "requires": [],
+  "capabilities": ["workspace.read"],
+  "imports": [
+    "crystarium:sdk/workspace"
+  ],
+  "profiles": ["hybrid", "wasm-only", "native-embedded"]
+}

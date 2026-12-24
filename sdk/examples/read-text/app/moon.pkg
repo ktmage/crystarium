@@ -1,0 +1,8 @@
+import {
+  "ktmage/crystarium" @crystarium_api,
+  "ktmage/crystarium/adapters/async_driver",
+}
+
+supported_targets = "+js"
+
+pkgtype(kind: "executable")

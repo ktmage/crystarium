@@ -110,6 +110,8 @@ mise exec -- moon run examples/reload --target wasm
 
 [実験用のPoC](poc/wasm-plugins/README.ja.md)では、RustとTypeScriptで別々にビルドしたComponentをCrystariumへ接続します。Node.jsのホスト上で、普段のファイルAPIによる読み取り、アクセスの拒否、サービス提供元の変更、終了処理を確かめます。準備とテストは、以下のコアの検査とは別に実行します。
 
+[SDK・ビルド・配布の試作](sdk/README.ja.md)では、Rust・TypeScript・Pythonの3言語と、`hybrid`・`wasm-only`・`native-embedded`の3プロファイルを実装しています。ビルドとテストは、以下のコアの検査とは別に実行します。
+
 ## テストと静的検査
 
 Crystariumリポジトリのルートディレクトリから、次のコマンドを実行してください。CIでも同じコマンドを使います。

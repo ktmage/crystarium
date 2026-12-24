@@ -4,3 +4,8 @@
 /target/
 /tools/_build/
 /tools/.mooncakes/
+/sdk/.build/
+/sdk/.tools/
+/sdk/.venv/
+/sdk/node_modules/
+/sdk/**/__pycache__/

@@ -1,0 +1,11 @@
+[package]
+name = "crystarium-native-embedded"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+tempfile = "3"
+wasmtime = { version = "52.0.1", features = ["component-model"] }
+wasmtime-wasi = "52.0.1"

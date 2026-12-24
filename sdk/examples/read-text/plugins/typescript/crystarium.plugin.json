@@ -1,0 +1,16 @@
+{
+  "id": "typescript",
+  "name": "read-text (TypeScript)",
+  "language": "typescript",
+  "version": "0.1.0",
+  "contract": "crystarium:sdk@0.1.0",
+  "world": "plugin-typescript",
+  "interface": "typescript-api",
+  "provides": ["read-text"],
+  "requires": [],
+  "capabilities": ["workspace.read"],
+  "imports": [
+    "crystarium:sdk/workspace"
+  ],
+  "profiles": ["hybrid", "wasm-only", "native-embedded"]
+}

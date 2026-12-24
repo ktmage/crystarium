@@ -1,0 +1,65 @@
+package crystarium:sdk@0.1.0;
+
+/// A plugin that provides text for a path.
+///
+/// Each language has its own interface name so that several independently
+/// built Components can be linked into one static application. The operations
+/// and their signatures are the same across languages.
+interface rust-api {
+  start: func();
+  read-text: func(path: string) -> result<string, string>;
+  stop: func();
+}
+
+/// A TypeScript implementation of the same plugin contract.
+interface typescript-api {
+  start: func();
+  read-text: func(path: string) -> result<string, string>;
+  stop: func();
+}
+
+/// A Python implementation of the same plugin contract.
+interface python-api {
+  start: func();
+  read-text: func(path: string) -> result<string, string>;
+  stop: func();
+}
+
+/// A read-only workspace capability supplied by the host.
+///
+/// Providers call this instead of accessing the filesystem directly. The host
+/// decides which paths are readable.
+interface workspace {
+  read-text: func(path: string) -> result<string, string>;
+}
+
+world plugin-rust {
+  import workspace;
+  export rust-api;
+}
+
+world plugin-typescript {
+  import workspace;
+  export typescript-api;
+}
+
+world plugin-python {
+  import workspace;
+  export python-api;
+}
+
+world workspace-provider {
+  export workspace;
+}
+
+/// The Crystarium application host.
+///
+/// The application imports all three provider Components and returns a JSON
+/// report. A wasm-only build links the imports to the provider Components; a
+/// hybrid build supplies them from Node.js.
+world app {
+  import rust-api;
+  import typescript-api;
+  import python-api;
+  export run: func() -> string;
+}

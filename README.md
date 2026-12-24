@@ -110,6 +110,8 @@ Both commands print two lines: `v1` and `v2`. The [command registry](extensions/
 
 The [experimental PoC](poc/wasm-plugins/README.md) connects independently built Rust and TypeScript Components to Crystarium. It exercises ordinary file APIs, access denial, service-provider changes, and cleanup on a Node.js host. Its setup and tests are separate from the core checks below.
 
+The [SDK, build, and distribution prototype](sdk/README.md) extends this to Rust, TypeScript, and Python with `hybrid`, `wasm-only`, and `native-embedded` artifacts. Its build and tests are also separate from the core checks below.
+
 ## Tests and static checks
 
 Run the following commands from the Crystarium repository root. CI uses the same commands.
