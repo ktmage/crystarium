@@ -17,6 +17,7 @@ To get started, [run the clock example](#run-the-clock-example) and see what hap
 | Check the result of a change and the current state | [Operation](#operation) · [Snapshot and state notifications](#snapshot-and-state-notifications) |
 | Find out why a plugin won't start and recover from failures | [Startup and shutdown](#startup-and-shutdown) · [Errors and recovery](#errors-and-recovery) |
 | Set up your environment | [Async driver](#async-driver) · [Environments and compatibility](#environments-and-compatibility) |
+| Write plugins in a preferred language, build them, and distribute them (planned) | [Plugin SDK, build, and distribution](#plugin-sdk-build-and-distribution) |
 
 ### Version and scope
 
@@ -1159,6 +1160,104 @@ pub fn CancelHandle::cancel(Self) -> Unit
 
 Without a completion notification, Crystarium cannot confirm that the work has ended. Any cleanup or replacement that depends on it cannot proceed. A [timeout](#set-a-timeout) limits how long the host waits for a result. It does not forcibly terminate the task.
 
+## Plugin SDK, build, and distribution
+
+This section specifies the planned facilities that let plugin authors write plugins in their own language and libraries, build them, and distribute them. They are not included in the current development version of 0.1.0. The basic behavior of services, contexts, startup, shutdown, and replacement is specified in the existing sections from [From registration to shutdown](#from-registration-to-shutdown) through [Environments and compatibility](#environments-and-compatibility).
+
+The repository contains a prototype of the SDK, build, and distribution facilities under `sdk/`, implementing part of this section. It covers Rust, TypeScript, and Python with the `hybrid`, `wasm-only`, and `native-embedded` profiles, and limits authority through a workspace capability and a host-owned allowlist. See the [Japanese README](https://github.com/ktmage/crystarium/blob/main/sdk/README.ja.md) and the [English README](https://github.com/ktmage/crystarium/blob/main/sdk/README.md) for details. The prototype does not generate SDKs or general applications and does not implement this section's full specification.
+
+### Writing plugins
+
+A plugin author uses the SDK for their language and a service contract. A service contract defines a service's name, typed inputs and outputs, errors, events, usage conditions, and versions. A plugin declares the service contracts it provides and uses, and the SDK is generated from the service contracts. The SDK provides typed service calls, events, startup and shutdown, cancellation, and declarations of required capabilities.
+
+Authors implement service behavior in their language and with its libraries. When calling another plugin's service, they do not write the provider's language, execution mode, connection endpoint, serialization format, or startup order. Crystarium waits until the required services are available, then stops and restarts consumers when a provider is stopped or replaced.
+
+Providers and consumers use the same service contract. A consumer can call a service through the SDK for that contract without knowing the provider's language or execution mode. The provider's implementation language does not change the types or meaning of the SDK's methods. This is not a compatibility layer for running existing plugins unchanged.
+
+### Plugin packages
+
+A plugin package contains a manifest, service contracts, execution artifacts, required capabilities, and execution mode. The manifest contains at least the following information. The field names and file format are undecided.
+
+| Field | Contents |
+| --- | --- |
+| Name and version | The name that identifies the package and the versions of the service contracts and implementation |
+| Provided services | The service contracts and versions that this plugin implements |
+| Required services | The service contracts and versions that this plugin requires |
+| Required capabilities | The host capabilities the plugin needs, such as files, network, and child processes |
+| Execution mode | Whether the plugin runs as a Wasm component or in a native host, the SDK it uses, and the runtime it requires |
+| Execution artifacts | The component itself, the native-host program, and configuration and assets |
+| Build information | The toolchain used and the versions of the service contracts |
+
+### Building and testing
+
+A plugin author builds a plugin package, tests it in a local test host, and then distributes it. The build and test operations return the following results.
+
+| Operation | Input | Result |
+| --- | --- | --- |
+| Build a plugin | Service contracts, manifest, plugin source | Plugin package |
+| Test a plugin | Plugin package, mock services | Test results for registration, startup, shutdown, and replacement |
+| Build an application | Plugins to use, distribution profile | Application artifact |
+
+Building a plugin generates the SDK for its language from the service contracts and uses the language's toolchain to produce the execution artifacts. Before completing the package, the build verifies that the execution artifacts provide the declared service contracts and match the types of the service contracts they use. Crystarium does not replace language compilers or package managers; it invokes each language's toolchain.
+
+Building an application selects the plugins and distribution profile and checks whether the required services, capabilities, host facilities, and execution modes can be satisfied for that profile. If they cannot, the build reports which plugin and condition do not match and does not complete the artifact.
+
+The test host supplies mock services in place of other plugins. It lets the author check registration, startup, shutdown, and replacement without assembling the real application. The names of build and test operations, the command-line interface, and error identifiers are undecided.
+
+### Distribution profiles
+
+An application artifact takes one of the following forms, depending on its distribution profile.
+
+| Distribution profile | Plugins | Final artifact | Runs on | Conditions |
+| --- | --- | --- | --- | --- |
+| wasm-only | All Wasm components | A single Wasm artifact containing Crystarium and the plugins | A compatible Wasm host | Every plugin is a Wasm component and the required host imports are provided. Native-host plugins cannot be included |
+| hybrid | Wasm components and native-host plugins | A single bundle containing the Crystarium host, the execution artifacts of all plugins, and the native-host runtimes | The target OS | The target OS and the native-host runtimes are required. This is not a single Wasm artifact |
+| native-embedded | Wasm components | A single native executable containing the Crystarium host and Wasm components | The target OS | The host embeds the ability to run Wasm components. This is not a deployment to a Wasm environment |
+
+The SDK type determines the execution artifact that is built and the distribution profiles that are available. The following table shows examples of the intended combinations. The first languages and SDKs to be supported are undecided.
+
+| SDK type | Execution artifact built | Available distribution profiles |
+| --- | --- | --- |
+| SDK for Wasm (Rust, MoonBit, etc.) | Wasm component | wasm-only, hybrid, native-embedded |
+| SDK for Node.js (TypeScript, etc.) | Execution artifact that runs in a Node.js host | hybrid |
+| SDK for Python | Execution artifact that runs in a Python host | hybrid |
+
+Clients such as CLIs, TUIs, and web screens are not included in the application artifact. Clients connect through the API provided by the host.
+
+### Conditions for a single Wasm artifact
+
+A single Wasm artifact can be distributed as a `.wasm` file, but it is not an execution environment. It is loaded by a Wasm host that runs Crystarium and the plugins. The artifact uses files, network, child processes, and other facilities through the imports provided by the host. Facilities that the host does not provide cannot be used.
+
+A single Wasm artifact is possible only when every plugin is built as a Wasm component and the required service contracts and host imports are available. Native libraries of Node.js or Python, code that directly uses the GPU, and plugins that require an SDK available only in a native host cannot be included. The application build verifies that the host provides the required facilities.
+
+When components are statically composed into one Wasm artifact, Crystarium does not guarantee plugin replacement or restart while the application is running. If these operations are required, choose a distribution form in which the host dynamically loads multiple Wasm components. A hybrid bundle packages such a host and its plugins together. Even when Crystarium and the plugins are combined into Wasm, the OS facilities and client API provided by the host remain.
+
+### Build and runtime errors
+
+When a condition is not met, the build and runtime behave as follows.
+
+| Condition | When it is known | Behavior |
+| --- | --- | --- |
+| A plugin's execution mode does not match the distribution profile | Application build | The build does not complete the artifact |
+| No selected plugin or host facility provides a required service contract | Application build | The build does not complete the artifact |
+| A required capability or host facility is missing | Build or before startup | The build does not complete the artifact, or the plugin does not start |
+| Service contract, plugin, or Crystarium versions do not match | Build or before startup | The build does not complete the artifact, or the plugin does not start |
+| A required service is not yet available | Startup | The plugin waits and starts when a provider starts |
+| The other side of a service call has stopped or communication fails | Call | The error is returned to the caller. Cleanup follows [Startup and shutdown](#startup-and-shutdown) |
+
+Build errors identify the plugin, service contract, capability, execution mode, or distribution profile that does not meet the conditions. The notation for service contracts and the error names for build operations are undecided.
+
+### Unresolved items
+
+- The notation for service contracts and the method for generating SDKs for each language.
+- The first languages and SDKs to be supported and the order of subsequent support.
+- The names of build and test operations, the command-line interface, and the file formats for manifests and packages.
+- The communication method between a native host and Crystarium, including how services, events, cancellation, and streams are passed.
+- How to handle plugin replacement and restart during execution in wasm-only.
+- The Wasm host environments and minimum versions targeted by a single Wasm artifact.
+- Build reproducibility and the extent to which the same inputs can produce the same artifact.
+- The runtime environments and minimum versions for each distribution profile.
+
 ## Startup and shutdown
 
 The state of a registration and the [result of a change request](#read-an-operationresult) for that registration can change independently. When stopping a plugin, distinguish a request to cancel work from confirmation that the work has actually ended.
@@ -1353,4 +1452,4 @@ Start async work through the [driver](#async-driver). When switching environment
 
 ### Versions and distribution
 
-Crystarium uses the MIT license. The distribution method and the policy for maintaining public API compatibility across releases are still undecided. The current [run instructions](#set-up-your-environment) apply to the examples included in the repository.
+Crystarium uses the MIT license. The distribution method and the policy for maintaining public API compatibility across releases are still undecided. The distribution profiles described in Plugin SDK, build, and distribution are also planned and not yet implemented. The current [run instructions](#set-up-your-environment) apply to the examples included in the repository.

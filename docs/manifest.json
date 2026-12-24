@@ -16,6 +16,7 @@
     { "slug": "loader", "section": { "ja": "Loader と構成の更新", "en": "Loader and configuration changes" }, "group": "integrations" },
     { "slug": "commands", "section": { "ja": "コマンドサービス", "en": "Command service" }, "group": "integrations" },
     { "slug": "driver", "section": { "ja": "非同期ドライバー", "en": "Async driver" }, "group": "integrations" },
+    { "slug": "plugin-sdk", "section": { "ja": "プラグイン SDK・ビルド・配布", "en": "Plugin SDK, build, and distribution" }, "group": "integrations" },
     { "slug": "lifecycle", "section": { "ja": "起動と停止の規則", "en": "Startup and shutdown" }, "group": "behavior" },
     { "slug": "errors", "section": { "ja": "エラーと回復", "en": "Errors and recovery" }, "group": "behavior" },
     { "slug": "compatibility", "section": { "ja": "実行環境と互換性", "en": "Environments and compatibility" }, "group": "behavior" }

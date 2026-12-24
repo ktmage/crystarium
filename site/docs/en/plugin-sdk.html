@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plugin SDK, build, and distribution — Crystarium Docs</title>
+  <meta name="description" content="This section specifies the planned facilities that let plugin authors write plugins in their own language and libraries, build them, and distribute them. They are not included in the current development version of 0.1.0. The basic behavior of services, contexts, startup, shutdown, and replacement is specified in the existing sections from From registration to shutdown through Environments and compatibility.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/plugin-sdk.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/plugin-sdk.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/plugin-sdk.html">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../../index.html?lang=en#top" aria-label="Crystarium home">
+        <img src="../../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="Site">
+        <a href="getting-started.html">Get started</a>
+        <a href="index.html">Documentation</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="../plugin-sdk.html" lang="ja" hreflang="ja" data-fragments="[[&quot;plugin-sdk-build-and-distribution&quot;,&quot;プラグイン-sdk-ビルド-配布&quot;],[&quot;writing-plugins&quot;,&quot;プラグインの書き方&quot;],[&quot;plugin-packages&quot;,&quot;プラグインのパッケージ&quot;],[&quot;building-and-testing&quot;,&quot;ビルドとテスト&quot;],[&quot;distribution-profiles&quot;,&quot;配布プロファイル&quot;],[&quot;conditions-for-a-single-wasm-artifact&quot;,&quot;単一-wasm-成果物の条件&quot;],[&quot;build-and-runtime-errors&quot;,&quot;ビルドと実行のエラー&quot;],[&quot;unresolved-items&quot;,&quot;未決事項&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          日本語
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="Browse documentation">
+      <details class="docs-menu" open>
+        <summary>Browse documentation</summary>
+        <nav class="docs-nav" aria-label="Documentation">
+<a class="docs-nav-home" href="index.html">Using Crystarium</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Introduction</p>
+<a class="docs-nav-link" href="getting-started.html">Run the clock example</a>
+<a class="docs-nav-link" href="glossary.html">Glossary</a>
+<a class="docs-nav-link" href="guide.html">From registration to shutdown</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Public API</p>
+<a class="docs-nav-link" href="external-spec.html">API reference</a>
+<a class="docs-nav-link" href="runtime.html">Runtime and Scope</a>
+<a class="docs-nav-link" href="plugin.html">Plugin</a>
+<a class="docs-nav-link" href="handle.html">Handle</a>
+<a class="docs-nav-link" href="operation.html">Operation</a>
+<a class="docs-nav-link" href="snapshot.html">Snapshot and state notifications</a>
+<a class="docs-nav-link" href="context.html">Context and cleanup</a>
+<a class="docs-nav-link" href="services.html">Services and dependencies</a>
+<a class="docs-nav-link" href="events.html">Events</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Extensions and integrations</p>
+<a class="docs-nav-link" href="loader.html">Loader and configuration changes</a>
+<a class="docs-nav-link" href="commands.html">Command service</a>
+<a class="docs-nav-link" href="driver.html">Async driver</a>
+<a class="docs-nav-link is-active" href="plugin-sdk.html" aria-current="page">Plugin SDK, build, and distribution</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">Behavior and limits</p>
+<a class="docs-nav-link" href="lifecycle.html">Startup and shutdown</a>
+<a class="docs-nav-link" href="errors.html">Errors and recovery</a>
+<a class="docs-nav-link" href="compatibility.html">Environments and compatibility</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="plugin-sdk-build-and-distribution">Plugin SDK, build, and distribution</h1>
+<p>This section specifies the planned facilities that let plugin authors write plugins in their own language and libraries, build them, and distribute them. They are not included in the current development version of 0.1.0. The basic behavior of services, contexts, startup, shutdown, and replacement is specified in the existing sections from <a href="guide.html#from-registration-to-shutdown">From registration to shutdown</a> through <a href="compatibility.html#environments-and-compatibility">Environments and compatibility</a>.</p>
+<p>The repository contains a prototype of the SDK, build, and distribution facilities under <code>sdk/</code>, implementing part of this section. It covers Rust, TypeScript, and Python with the <code>hybrid</code>, <code>wasm-only</code>, and <code>native-embedded</code> profiles, and limits authority through a workspace capability and a host-owned allowlist. See the <a href="https://github.com/ktmage/crystarium/blob/main/sdk/README.ja.md">Japanese README</a> and the <a href="https://github.com/ktmage/crystarium/blob/main/sdk/README.md">English README</a> for details. The prototype does not generate SDKs or general applications and does not implement this section&#39;s full specification.</p>
+<h2 id="writing-plugins">Writing plugins</h2>
+<p>A plugin author uses the SDK for their language and a service contract. A service contract defines a service&#39;s name, typed inputs and outputs, errors, events, usage conditions, and versions. A plugin declares the service contracts it provides and uses, and the SDK is generated from the service contracts. The SDK provides typed service calls, events, startup and shutdown, cancellation, and declarations of required capabilities.</p>
+<p>Authors implement service behavior in their language and with its libraries. When calling another plugin&#39;s service, they do not write the provider&#39;s language, execution mode, connection endpoint, serialization format, or startup order. Crystarium waits until the required services are available, then stops and restarts consumers when a provider is stopped or replaced.</p>
+<p>Providers and consumers use the same service contract. A consumer can call a service through the SDK for that contract without knowing the provider&#39;s language or execution mode. The provider&#39;s implementation language does not change the types or meaning of the SDK&#39;s methods. This is not a compatibility layer for running existing plugins unchanged.</p>
+<h2 id="plugin-packages">Plugin packages</h2>
+<p>A plugin package contains a manifest, service contracts, execution artifacts, required capabilities, and execution mode. The manifest contains at least the following information. The field names and file format are undecided.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Name and version</td>
+<td>The name that identifies the package and the versions of the service contracts and implementation</td>
+</tr>
+<tr>
+<td>Provided services</td>
+<td>The service contracts and versions that this plugin implements</td>
+</tr>
+<tr>
+<td>Required services</td>
+<td>The service contracts and versions that this plugin requires</td>
+</tr>
+<tr>
+<td>Required capabilities</td>
+<td>The host capabilities the plugin needs, such as files, network, and child processes</td>
+</tr>
+<tr>
+<td>Execution mode</td>
+<td>Whether the plugin runs as a Wasm component or in a native host, the SDK it uses, and the runtime it requires</td>
+</tr>
+<tr>
+<td>Execution artifacts</td>
+<td>The component itself, the native-host program, and configuration and assets</td>
+</tr>
+<tr>
+<td>Build information</td>
+<td>The toolchain used and the versions of the service contracts</td>
+</tr>
+</tbody></table>
+<h2 id="building-and-testing">Building and testing</h2>
+<p>A plugin author builds a plugin package, tests it in a local test host, and then distributes it. The build and test operations return the following results.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Input</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Build a plugin</td>
+<td>Service contracts, manifest, plugin source</td>
+<td>Plugin package</td>
+</tr>
+<tr>
+<td>Test a plugin</td>
+<td>Plugin package, mock services</td>
+<td>Test results for registration, startup, shutdown, and replacement</td>
+</tr>
+<tr>
+<td>Build an application</td>
+<td>Plugins to use, distribution profile</td>
+<td>Application artifact</td>
+</tr>
+</tbody></table>
+<p>Building a plugin generates the SDK for its language from the service contracts and uses the language&#39;s toolchain to produce the execution artifacts. Before completing the package, the build verifies that the execution artifacts provide the declared service contracts and match the types of the service contracts they use. Crystarium does not replace language compilers or package managers; it invokes each language&#39;s toolchain.</p>
+<p>Building an application selects the plugins and distribution profile and checks whether the required services, capabilities, host facilities, and execution modes can be satisfied for that profile. If they cannot, the build reports which plugin and condition do not match and does not complete the artifact.</p>
+<p>The test host supplies mock services in place of other plugins. It lets the author check registration, startup, shutdown, and replacement without assembling the real application. The names of build and test operations, the command-line interface, and error identifiers are undecided.</p>
+<h2 id="distribution-profiles">Distribution profiles</h2>
+<p>An application artifact takes one of the following forms, depending on its distribution profile.</p>
+<table>
+<thead>
+<tr>
+<th>Distribution profile</th>
+<th>Plugins</th>
+<th>Final artifact</th>
+<th>Runs on</th>
+<th>Conditions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>wasm-only</td>
+<td>All Wasm components</td>
+<td>A single Wasm artifact containing Crystarium and the plugins</td>
+<td>A compatible Wasm host</td>
+<td>Every plugin is a Wasm component and the required host imports are provided. Native-host plugins cannot be included</td>
+</tr>
+<tr>
+<td>hybrid</td>
+<td>Wasm components and native-host plugins</td>
+<td>A single bundle containing the Crystarium host, the execution artifacts of all plugins, and the native-host runtimes</td>
+<td>The target OS</td>
+<td>The target OS and the native-host runtimes are required. This is not a single Wasm artifact</td>
+</tr>
+<tr>
+<td>native-embedded</td>
+<td>Wasm components</td>
+<td>A single native executable containing the Crystarium host and Wasm components</td>
+<td>The target OS</td>
+<td>The host embeds the ability to run Wasm components. This is not a deployment to a Wasm environment</td>
+</tr>
+</tbody></table>
+<p>The SDK type determines the execution artifact that is built and the distribution profiles that are available. The following table shows examples of the intended combinations. The first languages and SDKs to be supported are undecided.</p>
+<table>
+<thead>
+<tr>
+<th>SDK type</th>
+<th>Execution artifact built</th>
+<th>Available distribution profiles</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SDK for Wasm (Rust, MoonBit, etc.)</td>
+<td>Wasm component</td>
+<td>wasm-only, hybrid, native-embedded</td>
+</tr>
+<tr>
+<td>SDK for Node.js (TypeScript, etc.)</td>
+<td>Execution artifact that runs in a Node.js host</td>
+<td>hybrid</td>
+</tr>
+<tr>
+<td>SDK for Python</td>
+<td>Execution artifact that runs in a Python host</td>
+<td>hybrid</td>
+</tr>
+</tbody></table>
+<p>Clients such as CLIs, TUIs, and web screens are not included in the application artifact. Clients connect through the API provided by the host.</p>
+<h2 id="conditions-for-a-single-wasm-artifact">Conditions for a single Wasm artifact</h2>
+<p>A single Wasm artifact can be distributed as a <code>.wasm</code> file, but it is not an execution environment. It is loaded by a Wasm host that runs Crystarium and the plugins. The artifact uses files, network, child processes, and other facilities through the imports provided by the host. Facilities that the host does not provide cannot be used.</p>
+<p>A single Wasm artifact is possible only when every plugin is built as a Wasm component and the required service contracts and host imports are available. Native libraries of Node.js or Python, code that directly uses the GPU, and plugins that require an SDK available only in a native host cannot be included. The application build verifies that the host provides the required facilities.</p>
+<p>When components are statically composed into one Wasm artifact, Crystarium does not guarantee plugin replacement or restart while the application is running. If these operations are required, choose a distribution form in which the host dynamically loads multiple Wasm components. A hybrid bundle packages such a host and its plugins together. Even when Crystarium and the plugins are combined into Wasm, the OS facilities and client API provided by the host remain.</p>
+<h2 id="build-and-runtime-errors">Build and runtime errors</h2>
+<p>When a condition is not met, the build and runtime behave as follows.</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>When it is known</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A plugin&#39;s execution mode does not match the distribution profile</td>
+<td>Application build</td>
+<td>The build does not complete the artifact</td>
+</tr>
+<tr>
+<td>No selected plugin or host facility provides a required service contract</td>
+<td>Application build</td>
+<td>The build does not complete the artifact</td>
+</tr>
+<tr>
+<td>A required capability or host facility is missing</td>
+<td>Build or before startup</td>
+<td>The build does not complete the artifact, or the plugin does not start</td>
+</tr>
+<tr>
+<td>Service contract, plugin, or Crystarium versions do not match</td>
+<td>Build or before startup</td>
+<td>The build does not complete the artifact, or the plugin does not start</td>
+</tr>
+<tr>
+<td>A required service is not yet available</td>
+<td>Startup</td>
+<td>The plugin waits and starts when a provider starts</td>
+</tr>
+<tr>
+<td>The other side of a service call has stopped or communication fails</td>
+<td>Call</td>
+<td>The error is returned to the caller. Cleanup follows <a href="lifecycle.html#startup-and-shutdown">Startup and shutdown</a></td>
+</tr>
+</tbody></table>
+<p>Build errors identify the plugin, service contract, capability, execution mode, or distribution profile that does not meet the conditions. The notation for service contracts and the error names for build operations are undecided.</p>
+<h2 id="unresolved-items">Unresolved items</h2>
+<ul>
+<li>The notation for service contracts and the method for generating SDKs for each language.</li>
+<li>The first languages and SDKs to be supported and the order of subsequent support.</li>
+<li>The names of build and test operations, the command-line interface, and the file formats for manifests and packages.</li>
+<li>The communication method between a native host and Crystarium, including how services, events, cancellation, and streams are passed.</li>
+<li>How to handle plugin replacement and restart during execution in wasm-only.</li>
+<li>The Wasm host environments and minimum versions targeted by a single Wasm artifact.</li>
+<li>Build reproducibility and the extent to which the same inputs can produce the same artifact.</li>
+<li>The runtime environments and minimum versions for each distribution profile.</li>
+</ul>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.en.md#plugin-sdk-build-and-distribution" target="_blank" rel="noopener noreferrer">View this section on GitHub</a></p>
+      <nav class="docs-pager" aria-label="Documentation navigation">
+<a class="docs-pager-link" href="driver.html"><span class="docs-pager-label">Previous</span><span class="docs-pager-title">Async driver</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="lifecycle.html"><span class="docs-pager-label">Next</span><span class="docs-pager-title">Startup and shutdown</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+<nav class="docs-toc-nav" aria-label="On this page">
+<p class="docs-toc-title">On this page</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#writing-plugins">Writing plugins</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#plugin-packages">Plugin packages</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#building-and-testing">Building and testing</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#distribution-profiles">Distribution profiles</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#conditions-for-a-single-wasm-artifact">Conditions for a single Wasm artifact</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#build-and-runtime-errors">Build and runtime errors</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#unresolved-items">Unresolved items</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../../index.html?lang=en">Back to the Crystarium website</a></p>
+    </div>
+  </footer>
+  <script src="../../assets/docs.js?v=6597561930"></script>
+</body>
+</html>
