@@ -178,7 +178,7 @@ MoonBitのWIT生成はasync、future、streamをMVPとして扱っており、er
 
 MoonBitのWIT生成でresource、async func、future、streamを生成し、MoonBitでコンパイルしてwasm-toolsでComponentにできることを確認した。Wasmtimeでasyncのexportを呼び出せることも確認した。
 生成器の既知の制約は次とする。error-contextは扱わない。futureやstreamを返す関数はasyncにし、同期関数にしない。固定長リストとfutureやstreamを組み合わせない。エクスポートしたresourceのメソッドとdtorのselfはrepなので、self.rep()やself.drop()を呼ばず、self.0を使う。MoonBit生成器には--derive-showがない。
-テスト用のRustプラグインはRust 1.94.0とwasm32-wasip2でビルドし、wit-bindgen 0.64.1のゲストバインディングをno_stdで使う。テスト用のホストはRust 1.100.1とWasmtime 52.0.1を使う。
+テスト用のRustプラグインはRust 1.94.0とwasm32-wasip2でビルドし、wit-bindgen 0.64.1のゲストバインディングをno_stdで使う。参照ホストはRust 1.100.1とWasmtime 52.0.1を使う。
 ツールの版を上げるときは、この確認をやり直す。
 
 ## コアの非同期処理にどのランタイムを使うか
@@ -227,7 +227,7 @@ WIT の cleanup は context を引数に取る。ホストは activation ID を�
 - 状態: 決定
 - 結果: context.install がホストの許可した名前を子プラグインとして親 activation の所有する scope に登録する
 
-context resource に `install: async func(name: string, config: config) -> result<_, error>` を置く。プラグインはプラグイン定義のハンドルを持てないため、名前を渡し、ホストが対応表から許可した定義を選ぶ。ホストはコアの `install-child` を呼ぶ。コアは親 activation の active context から子プラグインを組み立て、activation の所有する scope に install する。子プラグインは親 activation の停止と cleanup に従う。install が返す engine の operation は管理対象でホストから直接 wait できないため、コアは `observe-operation` した操作をホストへ返す。テスト用ホストは子の開始 operation を待ち、テスト用の基本プラグインは child 設定で基本プラグインの子を登録する。コアの context resource の install はホストの `install-child` を呼ぶ。
+context resource に `install: async func(name: string, config: config) -> result<_, error>` を置く。プラグインはプラグイン定義のハンドルを持てないため、名前を渡し、ホストが対応表から許可した定義を選ぶ。ホストはコアの `install-child` を呼ぶ。コアは親 activation の active context から子プラグインを組み立て、activation の所有する scope に install する。子プラグインは親 activation の停止と cleanup に従う。install が返す engine の operation は管理対象でホストから直接 wait できないため、コアは `observe-operation` した操作をホストへ返す。参照ホストは子の開始 operation を待ち、テスト用の基本プラグインは child 設定で基本プラグインの子を登録する。コアの context resource の install はホストの `install-child` を呼ぶ。
 
 ## プラグイン向けコンテキストの future と stream をどう扱うか
 
@@ -293,9 +293,16 @@ provider が export する service resource と provider interface、consumer �
 ## WIT の版が異なる interface をどう橋渡しするか
 
 - 状態: 決定
-- 結果: ホストが対応する版の型付きコードと互換アダプタを持ち、テスト用ホストは 0.1.0 の provider と 0.2.0 の consumer をアダプタで接続する
+- 結果: ホストが対応する版の型付きコードと互換アダプタを持ち、参照ホストは 0.1.0 の provider と 0.2.0 の consumer をアダプタで接続する
 
-サービス ID は WIT のパッケージ名と interface 名で表すため、コアの service key は版を含めない。版の照合と変換はホストの責務にする。ホストは対応する版の集合を `supported-services` と `supported-events` でコアへ示し、各版の型付きコードを生成する。要求された版が対応する版の集合にない場合や互換アダプタがない場合は、その定義を作らない。要求側と提供側の型が異なる場合は、ホストの互換アダプタが service resource のメソッドを変換して提供側へ転送する。テスト用ホストは `test:echo@0.1.0` の provider と `test:echo@0.2.0` の consumer を対応させ、v0.2.0 の `echo(message, suffix)` を v0.1.0 の `echo(message + ":" + suffix)` として呼び出す。
+サービス ID は WIT のパッケージ名と interface 名で表すため、コアの service key は版を含めない。版の照合と変換はホストの責務にする。ホストは対応する版の集合を `supported-services` と `supported-events` でコアへ示し、各版の型付きコードを生成する。要求された版が対応する版の集合にない場合や互換アダプタがない場合は、その定義を作らない。要求側と提供側の型が異なる場合は、ホストの互換アダプタが service resource のメソッドを変換して提供側へ転送する。参照ホストは `test:echo@0.1.0` の provider と `test:echo@0.2.0` の consumer を対応させ、v0.2.0 の `echo(message, suffix)` を v0.1.0 の `echo(message + ":" + suffix)` として呼び出す。
+
+## 参照ホストを参照ホストからどう分けるか
+
+- 状態: 決定
+- 結果: 参照ホストを独立クレートにし、テストのシナリオはそれを利用する
+
+参照ホストは `host/` の独立クレート `crystarium-host` に置く。参照ホストは `tests/host/` のバイナリにし、参照ホストの公開 API と、テストのためのシナリオを使う。参照ホストはコアの実行時、登録、更新、解除、close の操作を非同期メソッドとして公開し、プラグインの読み込みと定義の作成を行う。`HostConfig` は WASI のポリシー、資源の上限、fuel、epoch の間隔とタイムアウト、許可するサービス契約とイベント契約を定める。ホストは WASI の import をコアとプラグインのリンカに追加し、資源の上限をストアに設定し、fuel と epoch を有効にする。診断はホストの状態に記録する。許可リストが空の場合はテスト用の既定の契約を使う。これにより、製品ホストの実行環境を決める前に、参照ホストの API と設定をコンポーネントテストで確かめられる。
 
 ## 同じプラグインを複数登録したときの Component インスタンス
 
@@ -375,14 +382,14 @@ service resourceはconsumerの外へ渡さない。providerはservice contextを
 
 ## service 取得をコアとホストの間でどう表すか
 
-- 状態: 決定（テスト用ホストは転送方式）
+- 状態: 決定（参照ホストは転送方式）
 - 結果: コアが provider と service context を返し、ホストが provider の create を呼んで service resource を包む
 
 コアは `crystarium:core/operations` に `acquire-service` と `acquire-optional-service` を公開する。`acquire-service` は consumer の activation、service ID、`client.get` の利用条件を受け取り、選んだ provider のホスト activation ID と service context を返す。`acquire-optional-service` は provider が起動していなければ none、起動していれば provider のホスト activation ID と service context を返す。コアは `context-for` でホスト activation ID と内部の activation context を対応付け、consumer が宣言した service key で provider を選ぶ。任意の依存だけを持つ consumer は provider がなくても起動し、provider が追加されるとコアが consumer を起動し直す。テスト用の契約では、ホストがコアの非同期操作と provider の呼び出しを待てるように、`client.get`、`optional-client.get`、service の操作を async にする。
 
 コアは service context を WIT リソースとして作り、ホストはその layers を読んでホスト所有の service context に写す。ホストは provider の create にホストの service context を渡し、provider の service resource がそれを所有する。テスト用の echo 契約では、service context の layers は `client.get` の利用条件の後に、`scope.intercept` で設定したスコープの利用条件を外側から内側の順に入れる。任意の依存では、provider がいなければホストがコアから none を受け取り、provider の create を呼ばずに consumer へ none を返す。
 
-ホストは provider の create が返した service resource をホスト所有の service resource で包み、consumer に返す。consumer の service 呼び出しはホストが provider の service resource へ転送する。Wasmtime 52 のホストリンカは、ある Component の resource の export を別の Component の import に直接結ぶ API を持たず、`with` で resource を `ResourceAny` に直接対応付けることもできない。静的な Component 合成は要件で提供しないため、テスト用ホストは転送する側を使う。これはテスト用ホストの実装選択であり、ホストランタイムの要件は、実行環境が直接渡しを支持する場合は直接渡し、そうでない場合は転送することである。Rust の時空間合成可能性フレームワークも、[spatiotemporal](https://github.com/curtiseng/spatiotemporal) は能力を文字列へ投影し、[dougong](https://github.com/greatwallisme/dougong) は service-key と method id とバイト列の動的チャネルを使い、[cordis_wasm](https://github.com/wwog/cordis_wasm) は ServiceDispatcher と MessagePack を使う。Crystarium のテスト用ホストは WIT の型付きサービス契約を保つため、型付きのホスト resource で包んで転送する。consumer が service resource を drop すると、ホストは provider の service resource を解放待ちに積み、次の activation 操作または service 取得で解放する。provider の service resource の破棄で service context も解放する。consumer の終了処理中も client.get で service を取得でき、コアは cleanup 用の context で service を返す。ホストは consumer の終了処理が終わるまで provider を止めない。テスト用ホストは provider を起動したまま consumer を削除し、cleanup での取得と呼び出しを確かめる。
+ホストは provider の create が返した service resource をホスト所有の service resource で包み、consumer に返す。consumer の service 呼び出しはホストが provider の service resource へ転送する。Wasmtime 52 のホストリンカは、ある Component の resource の export を別の Component の import に直接結ぶ API を持たず、`with` で resource を `ResourceAny` に直接対応付けることもできない。静的な Component 合成は要件で提供しないため、参照ホストは転送する側を使う。これは参照ホストの実装選択であり、ホストランタイムの要件は、実行環境が直接渡しを支持する場合は直接渡し、そうでない場合は転送することである。Rust の時空間合成可能性フレームワークも、[spatiotemporal](https://github.com/curtiseng/spatiotemporal) は能力を文字列へ投影し、[dougong](https://github.com/greatwallisme/dougong) は service-key と method id とバイト列の動的チャネルを使い、[cordis_wasm](https://github.com/wwog/cordis_wasm) は ServiceDispatcher と MessagePack を使う。Crystarium の参照ホストは WIT の型付きサービス契約を保つため、型付きのホスト resource で包んで転送する。consumer が service resource を drop すると、ホストは provider の service resource を解放待ちに積み、次の activation 操作または service 取得で解放する。provider の service resource の破棄で service context も解放する。consumer の終了処理中も client.get で service を取得でき、コアは cleanup 用の context で service を返す。ホストは consumer の終了処理が終わるまで provider を止めない。参照ホストは provider を起動したまま consumer を削除し、cleanup での取得と呼び出しを確かめる。
 
 ## ホストランタイムがサービス契約ごとの型付きコードをどう用意するか
 
@@ -466,14 +473,14 @@ WITには第一級の関数型がないため、コールバックを値とし�
 - 状態: 決定
 - 結果: 各購読を並行に呼び、成功値とエラーの一覧を購読順に返す
 
-テスト用の parallel イベント `test:tick-events` の `tick-parallel` では、handler の `handle` を `async func(value: u32) -> result<u32, error>` とし、emitter の `emit` は handler ごとの結果を `success(u32)`、`failed(error)`、`cancelled`、`skipped` の variant の一覧として返す。コアは `operations` の `event-dispatch-parallel` を公開し、購読ごとの handler 呼び出しを background のタスクグループで並行に開始し、購読順に結果を待つ。コアはホストの `dispatch-handler-parallel` に handler activation、イベント ID、token を渡し、ホストは成功値を文字列で返すか、handler のエラーを返す。コアはホストの呼び出し結果を `event-outcome` の success または failed に変換する。テスト用ホストは、エラーを返す receiver と値を返す receiver を登録し、送る側が購読順に failed と success を受け取ることを確かめる。
+テスト用の parallel イベント `test:tick-events` の `tick-parallel` では、handler の `handle` を `async func(value: u32) -> result<u32, error>` とし、emitter の `emit` は handler ごとの結果を `success(u32)`、`failed(error)`、`cancelled`、`skipped` の variant の一覧として返す。コアは `operations` の `event-dispatch-parallel` を公開し、購読ごとの handler 呼び出しを background のタスクグループで並行に開始し、購読順に結果を待つ。コアはホストの `dispatch-handler-parallel` に handler activation、イベント ID、token を渡し、ホストは成功値を文字列で返すか、handler のエラーを返す。コアはホストの呼び出し結果を `event-outcome` の success または failed に変換する。参照ホストは、エラーを返す receiver と値を返す receiver を登録し、送る側が購読順に failed と success を受け取ることを確かめる。
 
 ## イベントの waterfall 方式を WIT の関数型でどう表すか
 
 - 状態: 決定
 - 結果: handler がホストの継続 resource を呼び、コアが次の handler を選んで連鎖する
 
-WIT には関数型がないため、waterfall の継続は handler interface が受け取る `next` resource で表す。テスト用の `test:tick-events` では、`tick-waterfall-next` が `call` を持つ `next` resource を定義し、`tick-waterfall-handler` の `handle` は入力値と `own<next>` を受け取る。emitter の `emit` は入力値と、handler がすべて次へ渡したときに返す終端値を受け取る。コアは `operations` の `event-dispatch-waterfall` で最初の handler を呼び、ホストに継続 ID を渡す。ホストは `next` resource を実装し、handler が `next.call` を呼ぶとコアの `event-waterfall-continue` を呼ぶ。コアは継続 ID から次の購読を選び、ホストの `dispatch-handler-waterfall` で次の handler を呼ぶ。handler が次へ渡さずに値を返したときは、その値を結果として返す。後続の handler がなくなったときは終端値を返す。テスト用ホストは、二つの handler が連続して次へ渡す場合と、途中で次へ渡さずに返す場合を確かめる。
+WIT には関数型がないため、waterfall の継続は handler interface が受け取る `next` resource で表す。テスト用の `test:tick-events` では、`tick-waterfall-next` が `call` を持つ `next` resource を定義し、`tick-waterfall-handler` の `handle` は入力値と `own<next>` を受け取る。emitter の `emit` は入力値と、handler がすべて次へ渡したときに返す終端値を受け取る。コアは `operations` の `event-dispatch-waterfall` で最初の handler を呼び、ホストに継続 ID を渡す。ホストは `next` resource を実装し、handler が `next.call` を呼ぶとコアの `event-waterfall-continue` を呼ぶ。コアは継続 ID から次の購読を選び、ホストの `dispatch-handler-waterfall` で次の handler を呼ぶ。handler が次へ渡さずに値を返したときは、その値を結果として返す。後続の handler がなくなったときは終端値を返す。参照ホストは、二つの handler が連続して次へ渡す場合と、途中で次へ渡さずに返す場合を確かめる。
 
 ## 非同期と取り消しを誰が扱うか
 
@@ -493,14 +500,14 @@ CrystariumのコアのコンパイルターゲットはWasmだけにし、jsとn
 コアをWasm Componentとして公開し、ホストのWasmランタイム上で動かす。
 JSやネイティブの実行環境はホストの実装側で選ぶ。
 
-## テスト用のホストとプラグインをどう置くか
+## 参照ホストとプラグインをどう置くか
 
 - 状態: 決定
 - 結果: tests/ に Rust と Wasmtime のホストと Rust のプラグインを置く
 
 公式サンプルを置かないため、テストに必要な最小のホストとプラグインをtests/に置く。
 ホストランタイムはRustとWasmtime、プラグインはRustで作り、WITの生成、コアとホストランタイムの境界、Wasm Componentの接続を確かめる。
-テスト用のホストは、ComponentのWITからプラグイン定義のサービス、要求、ライフサイクル、イベントを読み、基本プラグインの登録、更新、解除と登録ごとのComponentインスタンス、設定検証、停止失敗とcleanup失敗からの再開、echoサービス契約のproviderとconsumerの起動順、必須・任意のconsumer、scope利用条件、provider create失敗、終了処理中のservice取得、provider更新に伴うconsumerの再起動、ローダーによる構成の差分適用、start・stop・cleanup・validateをexportしない開始専用プラグインと開始をexportしないプラグインのライフサイクル、イベント配送、定義の利用終了通知を受けた定義とコンポーネントインスタンスの解放と再利用時の再生成を確かめる。直接のservice resourceの受け渡しはまだ確かめない。
+参照ホストは、ComponentのWITからプラグイン定義のサービス、要求、ライフサイクル、イベントを読み、基本プラグインの登録、更新、解除と登録ごとのComponentインスタンス、設定検証、停止失敗とcleanup失敗からの再開、echoサービス契約のproviderとconsumerの起動順、必須・任意のconsumer、scope利用条件、provider create失敗、終了処理中のservice取得、provider更新に伴うconsumerの再起動、ローダーによる構成の差分適用、start・stop・cleanup・validateをexportしない開始専用プラグインと開始をexportしないプラグインのライフサイクル、イベント配送、定義の利用終了通知を受けた定義とコンポーネントインスタンスの解放と再利用時の再生成を確かめる。直接のservice resourceの受け渡しはまだ確かめない。
 コアは生成async-coreのComponent用importを持つため、MoonBitのテストランナーでは起動できない。テストはWIT境界のRustホストで実行し、旧MoonBitテストは削除する。
 製品のSDKやサンプルとしては扱わない。
 

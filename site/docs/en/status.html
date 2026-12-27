@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Migration status and open questions — Crystarium Docs</title>
-  <meta name="description" content="Crystarium's public boundary has moved to WIT. The core, test host, test plugins, tests, CI, and internal specification have been updated to the WIT boundary. The MoonBit implementation packages are under internal. The old MoonBit tests, old verification tools, SDK, poc, and examples have been removed.">
+  <meta name="description" content="Crystarium's public boundary has moved to WIT. The core, reference host, test plugins, tests, CI, and internal specification have been updated to the WIT boundary. The MoonBit implementation packages are under internal. The old MoonBit tests, old verification tools, SDK, poc, and examples have been removed.">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/en/status.html">
@@ -77,7 +77,7 @@
     <main class="docs-main" id="main">
       <article class="docs-article">
 <h1 id="migration-status-and-open-questions">Migration status and open questions</h1>
-<p>Crystarium&#39;s public boundary has moved to WIT. The core, test host, test plugins, tests, CI, and internal specification have been updated to the WIT boundary. The MoonBit implementation packages are under internal. The old MoonBit tests, old verification tools, SDK, poc, and examples have been removed.</p>
+<p>Crystarium&#39;s public boundary has moved to WIT. The core, reference host, test plugins, tests, CI, and internal specification have been updated to the WIT boundary. The MoonBit implementation packages are under internal. The old MoonBit tests, old verification tools, SDK, poc, and examples have been removed.</p>
 <h2 id="implemented">Implemented</h2>
 <ul>
 <li>Core public operations and runtime, scope, registration, operation, and loader resources</li>
@@ -90,7 +90,7 @@
 <li>Core provider selection, service context acquisition with scope usage conditions, optional-client acquisition, provider create, typed service calls, service context cleanup when provider create fails, and service acquisition during cleanup</li>
 <li>Service resource bridging by the host runtime (direct passing when the execution environment supports it, forwarding otherwise)</li>
 <li>Bridging v0.1.0 and v0.2.0 echo contracts</li>
-<li>Test host and test plugins, Rust unit tests, and WIT boundary component tests</li>
+<li>Reference host and test plugins, Rust unit tests, and WIT boundary component tests</li>
 <li>Internalizing the MoonBit implementation packages</li>
 <li>The WIT boundary external specification</li>
 </ul>

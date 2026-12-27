@@ -78,7 +78,7 @@
       <article class="docs-article">
 <h1 id="crystarium-を使う">Crystarium を使う</h1>
 <p>Crystarium は、Wasm Component で作ったプラグインを組み合わせてアプリケーションの機能を構成するためのプラグイン基盤である。プラグインは、ほかのプラグインから使えるサービスと、イベントの受信を WIT の契約として定義する。コアは Wasm Component として、登録、起動、停止、交換、構成の差分適用を管理する。</p>
-<p>最初に <a href="getting-started.html#wit-%E3%81%AE%E4%BE%8B%E3%82%92%E5%8B%95%E3%81%8B%E3%81%99">WIT の例を動かす</a>でテスト用のホストとプラグインを動かす。WIT の契約から調べる場合は <a href="external-spec.html#api-%E3%83%AA%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9">API リファレンス</a>を開く。実装済みの範囲と対応環境は <a href="status.html#%E7%A7%BB%E8%A1%8C%E7%8A%B6%E6%B3%81%E3%81%A8%E6%9C%AA%E6%B1%BA%E4%BA%8B%E9%A0%85">移行状況と未決事項</a>にある。</p>
+<p>最初に <a href="getting-started.html#wit-%E3%81%AE%E4%BE%8B%E3%82%92%E5%8B%95%E3%81%8B%E3%81%99">WIT の例を動かす</a>で参照ホストとプラグインを動かす。WIT の契約から調べる場合は <a href="external-spec.html#api-%E3%83%AA%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9">API リファレンス</a>を開く。実装済みの範囲と対応環境は <a href="status.html#%E7%A7%BB%E8%A1%8C%E7%8A%B6%E6%B3%81%E3%81%A8%E6%9C%AA%E6%B1%BA%E4%BA%8B%E9%A0%85">移行状況と未決事項</a>にある。</p>
 <h2 id="目的から探す">目的から探す</h2>
 <table>
 <thead>
@@ -121,7 +121,7 @@
 <li>プラグインの manifest と独自のビルドツール</li>
 <li>公式のサンプルと SDK</li>
 </ul>
-<p>ホストが複数の Wasm Component を読み込んで実行中の交換を行う形だけを対象にする。テスト用のホストとプラグインは <code>tests/</code> に置くが、製品のサンプルや SDK ではない。</p>
+<p>ホストが複数の Wasm Component を読み込んで実行中の交換を行う形だけを対象にする。参照ホストは <code>host/</code>、テスト用のシナリオとプラグインは <code>tests/</code> に置く。製品のサンプルや SDK ではない。</p>
 
       </article>
       <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#crystarium-を使う" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>

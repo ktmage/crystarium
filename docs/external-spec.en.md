@@ -4,7 +4,7 @@
 
 Crystarium is a plugin framework that builds application features by combining plugins written as Wasm components. A plugin defines, as WIT contracts, the services other plugins can use and the events it receives. The core is a Wasm component that manages registrations, startup, shutdown, replacement, and declared configuration changes.
 
-Start with [Run a WIT example](#run-a-wit-example) to run the test host and plugins. To look up the WIT contracts, open the [API reference](#api-reference). The implemented scope and supported environments are in [Migration status and open questions](#migration-status-and-open-questions).
+Start with [Run a WIT example](#run-a-wit-example) to run the reference host and plugins. To look up the WIT contracts, open the [API reference](#api-reference). The implemented scope and supported environments are in [Migration status and open questions](#migration-status-and-open-questions).
 
 ### Find a topic by task
 
@@ -29,26 +29,26 @@ WIT is the official boundary. Crystarium supplies the core and WIT; it does not 
 - Plugin manifests and a custom build tool
 - Official examples and SDKs
 
-Only the model in which a host loads multiple Wasm components and replaces them while running is supported. The test host and plugins under `tests/` are fixtures, not product examples or SDKs.
+Only the model in which a host loads multiple Wasm components and replaces them while running is supported. The reference host and plugins under `tests/` are fixtures, not product examples or SDKs.
 
 ## Run a WIT example
 
-Use the test host under `tests/host` and the test plugins under `tests/plugins` to run the WIT boundary. The test host is written in Rust and Wasmtime, the plugins in Rust, and the core is built from MoonBit as a Wasm component.
+Use the reference host under `host/` and the test plugins under `tests/plugins` to run the WIT boundary. The reference host is written in Rust and Wasmtime, the plugins in Rust, and the core is built from MoonBit as a Wasm component. Test scenarios are under `tests/host`.
 
 ### Environment
 
 | Item | Content |
 | --- | --- |
 | Core build | MoonBit 1.0.0-rc2 |
-| Test host | Rust 1.100.1 |
+| Reference host | Rust 1.100.1 |
 | Test plugins | Rust 1.94.0, `wasm32-wasip2` |
 | WIT bindings | wit-bindgen 0.64.1 |
 | Component validation | wasm-tools 1.264.0 |
 | Execution | Wasmtime 52.0.1 |
 
-### Run the test host
+### Run the reference host
 
-From the repository root, build the core, test plugins, and test host, then run them.
+From the repository root, build the core, test plugins, and reference host, then run them.
 
 ```sh
 sh tools/test_component.sh
@@ -73,7 +73,7 @@ A plugin does not import the core or host runtime WIT directly. It uses the plug
 
 ### Registration and updates
 
-The test host creates a plugin definition from the component bytes and calls the core's `scope.install`, `registration.update`, and `registration.replace`. Before a registration or replacement, it validates the configuration when the plugin exports `validate`. It waits for a change with the `operation` `wait` and reads the state with `snapshot`. The steps are in [From registration to shutdown](#from-registration-to-shutdown), and service acquisition is in [Services and dependencies](#services-and-dependencies).
+The reference host creates a plugin definition from the component bytes and calls the core's `scope.install`, `registration.update`, and `registration.replace`. Before a registration or replacement, it validates the configuration when the plugin exports `validate`. It waits for a change with the `operation` `wait` and reads the state with `snapshot`. The steps are in [From registration to shutdown](#from-registration-to-shutdown), and service acquisition is in [Services and dependencies](#services-and-dependencies).
 
 ## Glossary
 
@@ -236,7 +236,7 @@ All lifecycle exports are optional.
 A plugin imports the context resource in `crystarium:plugin/context`. The plugin receives the context on start and cleanup calls. The context provides, in addition to `activation-id`, the following operations.
 
 - `effect`: causes the host to create an effect for the current activation. The host calls `create` of the `crystarium:plugin/effect` interface exported by the plugin and keeps the returned effect. At activation cleanup, the host calls `dispose` on the effects in reverse order before calling the plugin's cleanup. The test basic plugin exports effects and verifies during cleanup that they were disposed.
-- `install`: registers a child plugin for a host-permitted name under the current activation's owned scope. The child follows the parent activation's stop and cleanup. The host resolves the name to a plugin definition and registers it through the core's `install-child`. The test host registers a child from the basic plugin's child configuration.
+- `install`: registers a child plugin for a host-permitted name under the current activation's owned scope. The child follows the parent activation's stop and cleanup. The host resolves the name to a plugin definition and registers it through the core's `install-child`. The reference host registers a child from the basic plugin's child configuration.
 - `activation-future`: returns a future that resolves with the activation ID.
 - `activation-stream`: returns a stream that yields the activation ID once and ends. Plugins receive futures and streams as WIT values and consume them with await or next. Dropping a stream before it ends cancels it. The test basic plugin verifies the future value, the stream value and end, and a dropped stream.
 
@@ -266,13 +266,13 @@ A service ID is the WIT package name and `service` interface name. The core reso
 
 The core creates a service context for each consumer service acquisition. A service context holds, as ordered layers, the usage conditions the consumer passes to `get` and the scope's usage conditions. The provider keeps the service context in the service resource and merges the layers with the service contract's composition rules at call time. Usage conditions are not part of a plugin definition resource.
 
-### Test host acquisition and forwarding
+### Reference host acquisition and forwarding
 
-In the test echo contract, `client.get`, `optional-client.get`, and service operations are async so the host can await both core async operations and provider calls. The host calls the core's `acquire-service` for a required `client.get` and `acquire-optional-service` for an optional `optional-client.get`. A required acquisition fails when no provider is active; an optional acquisition receives `none` and creates no service resource. When a provider is active, the host reads layers from the core service context, copies them into the host service context, calls the selected provider's `create`, and wraps the provider's service resource before returning it to the consumer. The service context layers place the usage conditions passed to `get` first, followed by the scope usage conditions attached with `scope.intercept`, from outer to inner scope. When the provider's `create` fails, the host returns that error to `client.get` and drops the service context without creating a service resource. Consumer startup fails. The test echo provider is configured to fail `create` to confirm this cleanup. A consumer can still acquire and call services through `client.get` during cleanup. The host does not stop the provider until consumer cleanup finishes. The test host removes a consumer while its provider is active and has the consumer acquire and call a service during cleanup.
+In the test echo contract, `client.get`, `optional-client.get`, and service operations are async so the host can await both core async operations and provider calls. The host calls the core's `acquire-service` for a required `client.get` and `acquire-optional-service` for an optional `optional-client.get`. A required acquisition fails when no provider is active; an optional acquisition receives `none` and creates no service resource. When a provider is active, the host reads layers from the core service context, copies them into the host service context, calls the selected provider's `create`, and wraps the provider's service resource before returning it to the consumer. The service context layers place the usage conditions passed to `get` first, followed by the scope usage conditions attached with `scope.intercept`, from outer to inner scope. When the provider's `create` fails, the host returns that error to `client.get` and drops the service context without creating a service resource. Consumer startup fails. The test echo provider is configured to fail `create` to confirm this cleanup. A consumer can still acquire and call services through `client.get` during cleanup. The host does not stop the provider until consumer cleanup finishes. The reference host removes a consumer while its provider is active and has the consumer acquire and call a service during cleanup.
 
-The test host uses Wasmtime. Wasmtime 52's host linker has no API to link a service resource export of one component directly to another component's import, and it cannot map `ResourceAny` directly as a service resource. The test host therefore wraps the provider's service resource in a host-owned service resource and forwards the consumer's calls. The host runtime requirement is to pass the service resource directly when the execution environment supports it, and otherwise to implement a consumer-facing service resource and forward to the provider's service resource. In both cases the consumer's service calls do not pass through the core. When the consumer drops the service resource, the host queues the provider's service resource for release and releases it on the next activation operation or service acquisition. Dropping the provider's service resource also drops the service context.
+The reference host uses Wasmtime. Wasmtime 52's host linker has no API to link a service resource export of one component directly to another component's import, and it cannot map `ResourceAny` directly as a service resource. The reference host therefore wraps the provider's service resource in a host-owned service resource and forwards the consumer's calls. The host runtime requirement is to pass the service resource directly when the execution environment supports it, and otherwise to implement a consumer-facing service resource and forward to the provider's service resource. In both cases the consumer's service calls do not pass through the core. When the consumer drops the service resource, the host queues the provider's service resource for release and releases it on the next activation operation or service acquisition. Dropping the provider's service resource also drops the service context.
 
-The test host supports both `test:echo@0.1.0` and `test:echo@0.2.0`. The v0.2.0 service has `echo(message, suffix)`, and the v0.2.0 consumer uses the v0.2.0 client interface. The host selects the v0.1.0 provider, wraps its service resource as the v0.2.0 service resource, and bridges `echo(message, suffix)` to the v0.1.0 `echo(message + ":" + suffix)`. The host exposes its supported version set through `supported-services` to the core.
+The reference host supports both `test:echo@0.1.0` and `test:echo@0.2.0`. The v0.2.0 service has `echo(message, suffix)`, and the v0.2.0 consumer uses the v0.2.0 client interface. The host selects the v0.1.0 provider, wraps its service resource as the v0.2.0 service resource, and bridges `echo(message, suffix)` to the v0.1.0 `echo(message + ":" + suffix)`. The host exposes its supported version set through `supported-services` to the core.
 
 ## Events
 
@@ -347,7 +347,7 @@ interface tick-parallel-handler {
 }
 ```
 
-The subscription uses the subscription resource and `subscribe` of `tick-parallel-subscribe`. The core calls handlers for the subscriptions concurrently with `event-dispatch-parallel` and returns the `event-outcome` list in subscription order. When a handler returns an error, the outcome for that subscription is `failed`. The host's `dispatch-handler-parallel` calls the typed handler and returns the success value as a string. The test host registers one receiver that returns an error and one that returns a value, and verifies that the sender receives a failure and a success in subscription order.
+The subscription uses the subscription resource and `subscribe` of `tick-parallel-subscribe`. The core calls handlers for the subscriptions concurrently with `event-dispatch-parallel` and returns the `event-outcome` list in subscription order. When a handler returns an error, the outcome for that subscription is `failed`. The host's `dispatch-handler-parallel` calls the typed handler and returns the success value as a string. The reference host registers one receiver that returns an error and one that returns a value, and verifies that the sender receives a failure and a success in subscription order.
 
 ### Test waterfall contract
 
@@ -373,17 +373,17 @@ interface tick-waterfall-handler {
 }
 ```
 
-The subscription uses the subscription resource and `subscribe` of `tick-waterfall-subscribe`. The sender's `emit` receives the input value and the terminal value returned when every handler passes control to the next handler. The core starts with `event-dispatch-waterfall`, calls the first handler, and gives the continuation ID to the host, which owns the continuation resource. When a handler calls `next.call`, the host calls the core's `event-waterfall-continue`, and the core selects the next handler and continues delivery. When no handler remains, it returns the terminal value. When a handler returns a value without calling `next.call`, that value becomes the result to the sender. The test host uses two handlers that add a value and pass it on, plus a terminal value, and verifies both a chain that passes control through all handlers and a case where a handler returns without passing control.
+The subscription uses the subscription resource and `subscribe` of `tick-waterfall-subscribe`. The sender's `emit` receives the input value and the terminal value returned when every handler passes control to the next handler. The core starts with `event-dispatch-waterfall`, calls the first handler, and gives the continuation ID to the host, which owns the continuation resource. When a handler calls `next.call`, the host calls the core's `event-waterfall-continue`, and the core selects the next handler and continues delivery. When no handler remains, it returns the terminal value. When a handler returns a value without calling `next.call`, that value becomes the result to the sender. The reference host uses two handlers that add a value and pass it on, plus a terminal value, and verifies both a chain that passes control through all handlers and a case where a handler returns without passing control.
 
 ### Delivery and removal
 
 When a sending plugin calls the emitter interface, the core orders subscriptions by ascending priority, then by registration order for equal priority, and passes the handler activation, event ID, and token to the host. The host calls the typed handler. In the test emit contract, all handlers are called and then the first error is returned.
 
-In the bail and serial modes, the core calls handlers one at a time in the same order, stops at the first handler that returns `stop`, and returns the stop value to the sender. It continues to the next handler while handlers return `continue`. The stop value is passed between the core and the host as a string, and the host converts it to the type of the event contract. In the test `tick-bail` and `tick-serial`, the stop value is treated as a u32. When a handler returns an error, that error is returned to the sender. For bail, the test host verifies stopping and stop-value delivery with two receivers of different priorities: for the first value the lower-priority receiver stops, and for the next value both are called and the later receiver stops. For serial, it verifies with a separate receiver and sender that the stop value is returned to the sender.
+In the bail and serial modes, the core calls handlers one at a time in the same order, stops at the first handler that returns `stop`, and returns the stop value to the sender. It continues to the next handler while handlers return `continue`. The stop value is passed between the core and the host as a string, and the host converts it to the type of the event contract. In the test `tick-bail` and `tick-serial`, the stop value is treated as a u32. When a handler returns an error, that error is returned to the sender. For bail, the reference host verifies stopping and stop-value delivery with two receivers of different priorities: for the first value the lower-priority receiver stops, and for the next value both are called and the later receiver stops. For serial, it verifies with a separate receiver and sender that the stop value is returned to the sender.
 
-In the parallel mode, the core calls the handler of every subscription concurrently and collects the success value or error of each handler. The order of the outcomes follows the order of the subscriptions. The test host uses one receiver that returns an error and one that returns a value, and verifies that `failed` and `success` are returned in subscription order.
+In the parallel mode, the core calls the handler of every subscription concurrently and collects the success value or error of each handler. The order of the outcomes follows the order of the subscriptions. The reference host uses one receiver that returns an error and one that returns a value, and verifies that `failed` and `success` are returned in subscription order.
 
-In the waterfall mode, each time a handler calls its continuation resource, the core calls the handler of the next subscription, and continues until no handler remains or a handler returns without calling the continuation. The test host verifies both a chain where two handlers pass control onward and a case where the first handler returns without passing control.
+In the waterfall mode, each time a handler calls its continuation resource, the core calls the handler of the next subscription, and continues until no handler remains or a handler returns without calling the continuation. The reference host verifies both a chain where two handlers pass control onward and a case where the first handler returns without passing control.
 
 A subscription belongs to an activation and an event scope. Priority is set at subscription time. `scope.isolate-events` separates event scopes, and an ordinary child scope inherits its parent's event scope. The core delivers only to subscriptions in the same event scope as the sending activation. When a plugin drops a subscription resource, the host reports the removal to the core before the next event delivery. An event emitted after the drop does not reach that subscription. When an activation stops, the core removes that activation's subscriptions.
 
@@ -434,14 +434,14 @@ To retry startup, call `retry` on the failed registration. To retry shutdown, ca
 
 ## Environments and compatibility
 
-The core targets Wasm only. Crystarium does not provide JavaScript or native targets, an SDK, official examples, a plugin manifest, or its own build tool. The test host and plugins under `tests/` are fixtures, not product examples or SDKs.
+The core targets Wasm only. Crystarium does not provide JavaScript or native targets, an SDK, official examples, a plugin manifest, or its own build tool. The reference host and plugins under `tests/` are fixtures, not product examples or SDKs.
 
 ### Supported environments
 
 | Item | Content |
 | --- | --- |
 | Core build | MoonBit 1.0.0-rc2 |
-| Test host | Rust 1.100.1, Wasmtime 52.0.1 |
+| Reference host | Rust 1.100.1, Wasmtime 52.0.1 |
 | Test plugins | Rust 1.94.0, `wasm32-wasip2` |
 | WIT bindings | wit-bindgen 0.64.1 |
 | Component validation | wasm-tools 1.264.0 |
@@ -449,11 +449,11 @@ The core targets Wasm only. Crystarium does not provide JavaScript or native tar
 
 ### WIT versions
 
-The host fixes the set of supported service contracts, event contracts, and their versions at build time. The same major version is compatible, and while at 0.x the same minor version is compatible. The host exposes its supported service contracts, event contracts, and versions to the core through `supported-services` and `supported-events` in `crystarium:runtime/host`, and shows the supported contract set to plugin authors through host product documentation and similar material. Bridging interfaces with different versions is done by the host when it has typed code and a compatibility adapter for the versions. The test host bridges a v0.1.0 echo provider and a v0.2.0 echo consumer with an adapter. Each host product chooses its implementation language and supported environments.
+The host fixes the set of supported service contracts, event contracts, and their versions at build time. The same major version is compatible, and while at 0.x the same minor version is compatible. The host exposes its supported service contracts, event contracts, and versions to the core through `supported-services` and `supported-events` in `crystarium:runtime/host`, and shows the supported contract set to plugin authors through host product documentation and similar material. Bridging interfaces with different versions is done by the host when it has typed code and a compatibility adapter for the versions. The reference host bridges a v0.1.0 echo provider and a v0.2.0 echo consumer with an adapter. Each host product chooses its implementation language and supported environments.
 
 ## Migration status and open questions
 
-Crystarium's public boundary has moved to WIT. The core, test host, test plugins, tests, CI, and internal specification have been updated to the WIT boundary. The MoonBit implementation packages are under internal. The old MoonBit tests, old verification tools, SDK, poc, and examples have been removed.
+Crystarium's public boundary has moved to WIT. The core, reference host, test plugins, tests, CI, and internal specification have been updated to the WIT boundary. The MoonBit implementation packages are under internal. The old MoonBit tests, old verification tools, SDK, poc, and examples have been removed.
 
 ### Implemented
 
@@ -467,7 +467,7 @@ Crystarium's public boundary has moved to WIT. The core, test host, test plugins
 - Core provider selection, service context acquisition with scope usage conditions, optional-client acquisition, provider create, typed service calls, service context cleanup when provider create fails, and service acquisition during cleanup
 - Service resource bridging by the host runtime (direct passing when the execution environment supports it, forwarding otherwise)
 - Bridging v0.1.0 and v0.2.0 echo contracts
-- Test host and test plugins, Rust unit tests, and WIT boundary component tests
+- Reference host and test plugins, Rust unit tests, and WIT boundary component tests
 - Internalizing the MoonBit implementation packages
 - The WIT boundary external specification
 

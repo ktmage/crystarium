@@ -27,7 +27,7 @@
         <a href="getting-started.html">はじめる</a>
         <a href="index.html">ドキュメント</a>
         <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="docs-language" href="en/services.html" lang="en" hreflang="en" data-fragments="[[&quot;サービスと依存関係&quot;,&quot;services-and-dependencies&quot;],[&quot;サービス-id-と選択&quot;,&quot;service-id-and-selection&quot;],[&quot;service-context&quot;,&quot;service-context&quot;],[&quot;テスト用ホストの取得と転送&quot;,&quot;test-host-acquisition-and-forwarding&quot;]]">
+        <a class="docs-language" href="en/services.html" lang="en" hreflang="en" data-fragments="[[&quot;サービスと依存関係&quot;,&quot;services-and-dependencies&quot;],[&quot;サービス-id-と選択&quot;,&quot;service-id-and-selection&quot;],[&quot;service-context&quot;,&quot;service-context&quot;],[&quot;参照ホストの取得と転送&quot;,&quot;reference-host-acquisition-and-forwarding&quot;]]">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
             <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
@@ -89,10 +89,10 @@
 <p>サービス ID は WIT のパッケージ名と <code>service</code> interface 名で表す。コアは consumer の定義が要求するサービスを、スコープと提供元の関係から解決する。必須の依存は provider が起動するまで consumer の起動を待つ。provider が更新されたときは、依存する consumer を止め、新しい provider を起動してから consumer を起動し直す。</p>
 <h2 id="service-context">service context</h2>
 <p>コアは consumer の service 取得ごとに service context を作る。service context は、consumer が <code>get</code> で渡した利用条件とスコープの利用条件を、順序付きの層として持つ。provider は service resource に service context を保持し、呼び出し時にサービス契約の合成規則で層を合成する。利用条件はプラグイン定義のリソースには入れない。</p>
-<h2 id="テスト用ホストの取得と転送">テスト用ホストの取得と転送</h2>
-<p>テスト用の echo 契約では、ホストがコアの非同期操作と provider の呼び出しを待てるように、<code>client.get</code>、<code>optional-client.get</code>、service の操作を async にする。ホストは必須の <code>client.get</code> ではコアの <code>acquire-service</code> を、任意の <code>optional-client.get</code> では <code>acquire-optional-service</code> を呼ぶ。必須で provider が起動していなければ取得はエラーになり、任意で provider が起動していなければ <code>none</code> を受けて service resource を作らない。取得できたときは、ホストがコアの service context から layers を読んでホストの service context に写し、選ばれた provider の <code>create</code> を呼び、provider の service resource を包んで consumer に返す。service context の layers は、consumer が <code>get</code> で渡した利用条件の後に、<code>scope.intercept</code> で付けたスコープの利用条件を外側から内側の順に並べる。provider の <code>create</code> が失敗したときは、ホストはそのエラーを <code>client.get</code> に返し、service resource を作らずに service context を破棄する。consumer の起動は失敗する。テスト用の echo provider は設定で <code>create</code> を失敗させ、この破棄を確かめる。consumer の終了処理中も service を取得して呼び出せる。ホストは consumer の終了処理が終わるまで provider を止めない。テスト用ホストは provider を起動したまま consumer を削除し、cleanup で service を取得して echo を呼び出す。</p>
-<p>テスト用ホストは Wasmtime を使う。Wasmtime 52 のホストリンカは、ある Component の service resource の export を別の Component の import に直接結ぶ API を持たず、<code>ResourceAny</code> を service resource として直接対応付けることもできない。そのためテスト用ホストは provider の service resource をホスト所有の service resource で包み、consumer の呼び出しを転送する。ホストランタイムの要件では、実行環境が直接渡しを支持する場合は直接渡し、そうでない場合はホストが service resource を実装して転送する。どちらの場合も consumer の service 呼び出しはコアを通らない。consumer が service resource を drop すると、ホストは provider の service resource を解放待ちに積み、次の activation 操作または service 取得で解放する。provider の service resource の破棄で service context も解放する。</p>
-<p>テスト用ホストは、<code>test:echo@0.1.0</code> と <code>test:echo@0.2.0</code> の二つの版に対応する。v0.2.0 の service は <code>echo(message, suffix)</code> を持ち、v0.2.0 の consumer は v0.2.0 の client interface を使う。ホストは v0.1.0 の provider を選び、その service resource を v0.2.0 の service resource として包み、<code>echo(message, suffix)</code> を v0.1.0 の <code>echo(message + &quot;:&quot; + suffix)</code> に橋渡しする。ホストは対応する版の集合を <code>supported-services</code> でコアへ示す。</p>
+<h2 id="参照ホストの取得と転送">参照ホストの取得と転送</h2>
+<p>テスト用の echo 契約では、ホストがコアの非同期操作と provider の呼び出しを待てるように、<code>client.get</code>、<code>optional-client.get</code>、service の操作を async にする。ホストは必須の <code>client.get</code> ではコアの <code>acquire-service</code> を、任意の <code>optional-client.get</code> では <code>acquire-optional-service</code> を呼ぶ。必須で provider が起動していなければ取得はエラーになり、任意で provider が起動していなければ <code>none</code> を受けて service resource を作らない。取得できたときは、ホストがコアの service context から layers を読んでホストの service context に写し、選ばれた provider の <code>create</code> を呼び、provider の service resource を包んで consumer に返す。service context の layers は、consumer が <code>get</code> で渡した利用条件の後に、<code>scope.intercept</code> で付けたスコープの利用条件を外側から内側の順に並べる。provider の <code>create</code> が失敗したときは、ホストはそのエラーを <code>client.get</code> に返し、service resource を作らずに service context を破棄する。consumer の起動は失敗する。テスト用の echo provider は設定で <code>create</code> を失敗させ、この破棄を確かめる。consumer の終了処理中も service を取得して呼び出せる。ホストは consumer の終了処理が終わるまで provider を止めない。参照ホストは provider を起動したまま consumer を削除し、cleanup で service を取得して echo を呼び出す。</p>
+<p>参照ホストは Wasmtime を使う。Wasmtime 52 のホストリンカは、ある Component の service resource の export を別の Component の import に直接結ぶ API を持たず、<code>ResourceAny</code> を service resource として直接対応付けることもできない。そのため参照ホストは provider の service resource をホスト所有の service resource で包み、consumer の呼び出しを転送する。ホストランタイムの要件では、実行環境が直接渡しを支持する場合は直接渡し、そうでない場合はホストが service resource を実装して転送する。どちらの場合も consumer の service 呼び出しはコアを通らない。consumer が service resource を drop すると、ホストは provider の service resource を解放待ちに積み、次の activation 操作または service 取得で解放する。provider の service resource の破棄で service context も解放する。</p>
+<p>参照ホストは、<code>test:echo@0.1.0</code> と <code>test:echo@0.2.0</code> の二つの版に対応する。v0.2.0 の service は <code>echo(message, suffix)</code> を持ち、v0.2.0 の consumer は v0.2.0 の client interface を使う。ホストは v0.1.0 の provider を選び、その service resource を v0.2.0 の service resource として包み、<code>echo(message, suffix)</code> を v0.1.0 の <code>echo(message + &quot;:&quot; + suffix)</code> に橋渡しする。ホストは対応する版の集合を <code>supported-services</code> でコアへ示す。</p>
 
       </article>
       <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#サービスと依存関係" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
@@ -107,7 +107,7 @@
 <p class="docs-toc-title">このページの目次</p>
 <a class="docs-toc-link docs-toc-link--h2" href="#サービス-id-と選択">サービス ID と選択</a>
 <a class="docs-toc-link docs-toc-link--h2" href="#service-context">service context</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#テスト用ホストの取得と転送">テスト用ホストの取得と転送</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#参照ホストの取得と転送">参照ホストの取得と転送</a>
 </nav>
 </aside>
   </div>

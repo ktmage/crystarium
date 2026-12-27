@@ -41,7 +41,8 @@ The previous JavaScript and native targets, the SDK and build/distribution proto
 - A `loader` resource applies a declared set of entries by stable declaration ID, replaces changed definitions or configurations, keeps per-entry snapshots, and removes its entries on close.
 - Plugin context resources are created by the core and bridged to plugins by the host runtime. Plugins can register effects, install child plugins, receive futures, and consume or drop streams through the context. The host disposes effects before cleanup, ties child plugins to the parent activation, and cancels dropped streams.
 - The core, host runtime, and plugins use resource, async, future, and stream bindings generated from WIT. The test basic plugin exercises effects, child plugin registration, futures, streams, and cancellation.
-- The core has no JavaScript or native target. Test hosts and test plugins are built with Rust and Wasmtime under `tests/`.
+- The reference host crate in `host/` exposes a `ReferenceHost` API for loading plugins and running runtime, registration, update, removal, and close operations. Its configuration covers WASI policy, resource limits, fuel, epoch-based timeouts, and allowed service and event contracts. The host records diagnostics and aborts its epoch ticker on drop. Test scenarios use this crate from `tests/host/`.
+- The core has no JavaScript or native target. The reference host and test plugins are built with Rust and Wasmtime; test scenarios live under `tests/`.
 
 ## Migration status
 
@@ -60,7 +61,7 @@ The public documentation site is generated from the WIT-boundary external specif
 
 The core supports only the Wasm target. JavaScript and native targets are not provided.
 
-The component checks use MoonBit 1.0.0-rc2, Rust 1.100.1 for the test host, Rust 1.94.0 with `wasm32-wasip2` for test plugins, wit-bindgen 0.64.1, wasm-tools 1.264.0, Wasmtime 52.0.1, and Node.js 26.13.0 for documentation checks.
+The component checks use MoonBit 1.0.0-rc2, Rust 1.100.1 for the reference host, Rust 1.94.0 with `wasm32-wasip2` for test plugins, wit-bindgen 0.64.1, wasm-tools 1.264.0, Wasmtime 52.0.1, and Node.js 26.13.0 for documentation checks.
 
 ## Development setup
 
@@ -78,7 +79,7 @@ cargo +1.100.1 install --locked --version 0.64.1 wit-bindgen-cli
 cargo +1.100.1 install --locked --version 1.264.0 wasm-tools
 ```
 
-The test host uses the toolchain selected by [tests/host/rust-toolchain.toml](tests/host/rust-toolchain.toml). The test plugin crates select Rust 1.94.0 and the `wasm32-wasip2` target.
+The reference host crate is [host/](host/) and uses the toolchain selected by [host/rust-toolchain.toml](host/rust-toolchain.toml). The test binary is under [tests/host/](tests/host/). The test plugin crates select Rust 1.94.0 and the `wasm32-wasip2` target.
 
 ## Running the component tests
 
@@ -88,7 +89,7 @@ Run the component tests from the repository root:
 sh tools/test_component.sh
 ```
 
-The script builds the core Wasm Component with MoonBit, embeds its WIT metadata, builds the Rust test plugins for the basic plugin, the echo service provider and required and optional consumers, the start-only plugin, the no-start plugin, and the event sender and receiver plugins, validates the components with wasm-tools, runs Rust unit tests, and runs the Rust/Wasmtime test host. The host tests cover registration, update, removal, per-registration component instances, configuration validation, recovery from stop and cleanup failures, service dependency resolution, consumer `client.get` through the core provider selection, provider `create` with a service context, a typed echo call, service resource and service context disposal, restarting a consumer after a provider update, an optional consumer that starts without a provider and restarts when the provider appears, scope usage conditions in service context layers, service context cleanup when provider `create` fails, service acquisition during cleanup, the core's notification when no registration uses a plugin definition, host release of definitions and component instances and their regeneration on reuse, the core's retrieval of the host's supported contract set, loader reconciliation with configuration replacement and validation rejection, a start-only plugin without stop, cleanup, or validate exports, a plugin without a start export, and typed event delivery through the sender and receiver plugins, including priority order, registration order, subscription removal, activation cleanup, and event scope separation.
+The script builds the core Wasm Component with MoonBit, embeds its WIT metadata, builds the Rust test plugins for the basic plugin, the echo service provider and required and optional consumers, the start-only plugin, the no-start plugin, and the event sender and receiver plugins, validates the components with wasm-tools, runs the reference host unit tests, and runs the Rust/Wasmtime test scenarios through the reference host. The host tests cover registration, update, removal, per-registration component instances, configuration validation, recovery from stop and cleanup failures, service dependency resolution, consumer `client.get` through the core provider selection, provider `create` with a service context, a typed echo call, service resource and service context disposal, restarting a consumer after a provider update, an optional consumer that starts without a provider and restarts when the provider appears, scope usage conditions in service context layers, service context cleanup when provider `create` fails, service acquisition during cleanup, the core's notification when no registration uses a plugin definition, host release of definitions and component instances and their regeneration on reuse, the core's retrieval of the host's supported contract set, loader reconciliation with configuration replacement and validation rejection, a start-only plugin without stop, cleanup, or validate exports, a plugin without a start export, and typed event delivery through the sender and receiver plugins, including priority order, registration order, subscription removal, activation cleanup, and event scope separation.
 
 To regenerate the MoonBit bindings from WIT first, run:
 
@@ -104,6 +105,6 @@ CI runs the same checks as:
 mise run ci
 ```
 
-The task checks MoonBit formatting for the maintained packages, Rust formatting for the test host and test plugins, workflow syntax, the documentation tool tests and generated documentation, regenerates the component bindings, type-checks the MoonBit workspace for Wasm, and runs the component tests.
+The task checks MoonBit formatting for the maintained packages, Rust formatting for the reference host, test binary, and test plugins, workflow syntax, the documentation tool tests and generated documentation, regenerates the component bindings, type-checks the MoonBit workspace for Wasm, and runs the component tests.
 
 The old MoonBit tests and the verification tools that depended on them have been removed. The WIT boundary tests in `tests/` are the test suite.

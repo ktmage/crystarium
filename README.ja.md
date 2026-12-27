@@ -41,7 +41,8 @@ Crystarium は Wasm Component Model のプラグイン基盤コアです。コ�
 - `loader` リソースは、安定した宣言 ID ごとのエントリーを適用します。変更された定義や設定を交換し、エントリーごとのスナップショットを返し、close で管理するエントリーを解除します。
 - プラグイン向けコンテキストはコアが作り、ホストランタイムがプラグインの import へ橋渡しします。プラグインはコンテキストを通じて effect を登録し、子プラグインを登録し、future を受け取り、stream を消費または drop できます。ホストは cleanup の前に effect を dispose し、子プラグインを親 activation に紐付け、drop された stream を取り消します。
 - コア、ホストランタイム、プラグインは、WIT から生成した resource、async、future、stream のバインディングを使います。テスト用の基本プラグインは effect、子プラグイン登録、future、stream、取り消しを確かめます。
-- コアは JavaScript と native のターゲットを持ちません。テスト用のホストとプラグインは `tests/` 配下で Rust と Wasmtime を使って作ります。
+- 参照ホストのクレートは `host/` にあり、プラグインの読み込みと、実行時・登録・更新・解除・close の操作を行う `ReferenceHost` API を公開します。設定は WASI のポリシー、資源の上限、fuel、epoch によるタイムアウト、許可するサービス契約とイベント契約を扱います。ホストは診断を記録し、drop で epoch のティッカーを止めます。テストのシナリオは `tests/host/` からこのクレートを使います。
+- コアは JavaScript と native のターゲットを持ちません。参照ホストとテスト用プラグインは Rust と Wasmtime で作り、テストのシナリオは `tests/` 配下に置きます。
 
 ## 移行状況
 
@@ -60,7 +61,7 @@ Crystarium は Wasm Component Model のプラグイン基盤コアです。コ�
 
 コアの対応ターゲットは Wasm だけです。JavaScript と native のターゲットは提供しません。
 
-コンポーネントの検査には、MoonBit 1.0.0-rc2、テスト用ホストの Rust 1.100.1、テスト用プラグインの Rust 1.94.0 と `wasm32-wasip2`、wit-bindgen 0.64.1、wasm-tools 1.264.0、Wasmtime 52.0.1、ドキュメント検査の Node.js 26.13.0 を使います。
+コンポーネントの検査には、MoonBit 1.0.0-rc2、参照ホストの Rust 1.100.1、テスト用プラグインの Rust 1.94.0 と `wasm32-wasip2`、wit-bindgen 0.64.1、wasm-tools 1.264.0、Wasmtime 52.0.1、ドキュメント検査の Node.js 26.13.0 を使います。
 
 ## 開発環境の準備
 
@@ -78,7 +79,7 @@ cargo +1.100.1 install --locked --version 0.64.1 wit-bindgen-cli
 cargo +1.100.1 install --locked --version 1.264.0 wasm-tools
 ```
 
-テスト用ホストは [tests/host/rust-toolchain.toml](tests/host/rust-toolchain.toml) で Rust のツールチェーンを選びます。テスト用プラグインのクレートは Rust 1.94.0 と `wasm32-wasip2` ターゲットを選びます。
+参照ホストのクレートは [host/](host/) にあり、[host/rust-toolchain.toml](host/rust-toolchain.toml) で Rust のツールチェーンを選びます。テスト用のバイナリは [tests/host/](tests/host/) にあります。テスト用プラグインのクレートは Rust 1.94.0 と `wasm32-wasip2` ターゲットを選びます。
 
 ## コンポーネントテストの実行
 
@@ -88,7 +89,7 @@ cargo +1.100.1 install --locked --version 1.264.0 wasm-tools
 sh tools/test_component.sh
 ```
 
-このスクリプトは、MoonBit でコアの Wasm Component をビルドし、WIT のメタデータを埋め込み、基本プラグイン、echo サービスの provider と必須・任意の consumer、開始専用プラグイン、開始を export しないプラグイン、イベントの送信・受信プラグインのテスト用プラグインを Rust でビルドします。wasm-tools で Component を検証し、Rust の単体テストを実行し、Rust と Wasmtime のテスト用ホストを動かします。ホストのテストは、登録、更新、解除、登録ごとの Component インスタンス、設定検証、停止・cleanup 失敗からの再開、サービスの依存解決、consumer の `client.get` によるコアの提供元選択、service context 付きの provider の create、型付きの echo 呼び出し、service resource と service context の破棄、提供元の更新に伴う利用側の再起動、provider なしで起動して provider の追加で再起動する任意依存の consumer、service context の層に入るスコープの利用条件、provider の create 失敗時の service context 破棄、終了処理中の service 取得、コアが定義の利用終了を通知すること、通知を受けたホストが定義とコンポーネントインスタンスを解放し再利用時に再生成すること、コアがホストの対応契約集合を取得すること、ローダーによる構成の適用と設定変更の交換、検証失敗の拒否、stop・cleanup・validate を export しない開始専用プラグインと、開始を export しないプラグインのライフサイクル、送信・受信プラグインによる型付きイベント配送、優先度順、登録順、購読 resource の drop、activation 停止時の購読解除、イベント scope の分離を確認します。
+このスクリプトは、MoonBit でコアの Wasm Component をビルドし、WIT のメタデータを埋め込み、基本プラグイン、echo サービスの provider と必須・任意の consumer、開始専用プラグイン、開始を export しないプラグイン、イベントの送信・受信プラグインのテスト用プラグインを Rust でビルドします。wasm-tools で Component を検証し、参照ホストの単体テストを実行し、Rust と Wasmtime のテストのシナリオを参照ホスト経由で動かします。ホストのテストは、登録、更新、解除、登録ごとの Component インスタンス、設定検証、停止・cleanup 失敗からの再開、サービスの依存解決、consumer の `client.get` によるコアの提供元選択、service context 付きの provider の create、型付きの echo 呼び出し、service resource と service context の破棄、提供元の更新に伴う利用側の再起動、provider なしで起動して provider の追加で再起動する任意依存の consumer、service context の層に入るスコープの利用条件、provider の create 失敗時の service context 破棄、終了処理中の service 取得、コアが定義の利用終了を通知すること、通知を受けたホストが定義とコンポーネントインスタンスを解放し再利用時に再生成すること、コアがホストの対応契約集合を取得すること、ローダーによる構成の適用と設定変更の交換、検証失敗の拒否、stop・cleanup・validate を export しない開始専用プラグインと、開始を export しないプラグインのライフサイクル、送信・受信プラグインによる型付きイベント配送、優先度順、登録順、購読 resource の drop、activation 停止時の購読解除、イベント scope の分離を確認します。
 
 WIT から MoonBit のバインディングを作り直す場合は、先に次を実行します。
 
@@ -104,6 +105,6 @@ CI と同じ検査は次のコマンドで実行します。
 mise run ci
 ```
 
-このタスクは、保守しているパッケージの MoonBit の整形、テスト用ホストとプラグインの Rust の整形、ワークフローの構文、ドキュメントツールのテストと生成結果、Component バインディングの再生成、MoonBit ワークスペースの Wasm 向け型検査、コンポーネントテストを確認します。
+このタスクは、保守しているパッケージの MoonBit の整形、参照ホスト、テスト用バイナリ、テスト用プラグインの Rust の整形、ワークフローの構文、ドキュメントツールのテストと生成結果、Component バインディングの再生成、MoonBit ワークスペースの Wasm 向け型検査、コンポーネントテストを確認します。
 
 旧 MoonBit テストと、それに依存していた検証ツールは削除しました。`tests/` の WIT 境界のテストをテスト一式とします。

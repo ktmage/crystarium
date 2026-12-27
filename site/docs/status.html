@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>移行状況と未決事項 — Crystarium Docs</title>
-  <meta name="description" content="Crystarium の公開境界は WIT に移行済みである。コア、テスト用ホスト、テスト用プラグイン、テスト、CI、内部仕様書は WIT 境界に合わせて更新した。MoonBit の実装パッケージは internal の下に置いた。旧 MoonBit テスト、旧検証ツール、SDK、poc、examples は削除した。">
+  <meta name="description" content="Crystarium の公開境界は WIT に移行済みである。コア、参照ホスト、テスト用プラグイン、テスト、CI、内部仕様書は WIT 境界に合わせて更新した。MoonBit の実装パッケージは internal の下に置いた。旧 MoonBit テスト、旧検証ツール、SDK、poc、examples は削除した。">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/status.html">
@@ -77,7 +77,7 @@
     <main class="docs-main" id="main">
       <article class="docs-article">
 <h1 id="移行状況と未決事項">移行状況と未決事項</h1>
-<p>Crystarium の公開境界は WIT に移行済みである。コア、テスト用ホスト、テスト用プラグイン、テスト、CI、内部仕様書は WIT 境界に合わせて更新した。MoonBit の実装パッケージは internal の下に置いた。旧 MoonBit テスト、旧検証ツール、SDK、poc、examples は削除した。</p>
+<p>Crystarium の公開境界は WIT に移行済みである。コア、参照ホスト、テスト用プラグイン、テスト、CI、内部仕様書は WIT 境界に合わせて更新した。MoonBit の実装パッケージは internal の下に置いた。旧 MoonBit テスト、旧検証ツール、SDK、poc、examples は削除した。</p>
 <h2 id="実装済み">実装済み</h2>
 <ul>
 <li>コアの公開操作と、実行時、スコープ、登録、Operation、ローダーのリソース</li>
@@ -90,7 +90,7 @@
 <li>コアの provider 選択、スコープの利用条件を含む service context の取得、optional-client の取得、provider の create、型付き service 呼び出し、provider の create 失敗時の service context 破棄、終了処理中の service 取得</li>
 <li>ホストランタイムによる service resource のブリッジ（実行環境が直接渡しを支持する場合は直接渡し、そうでない場合は転送）</li>
 <li>v0.1.0 と v0.2.0 の echo 契約の橋渡し</li>
-<li>テスト用ホストとテスト用プラグイン、Rust の単体テスト、WIT 境界のコンポーネントテスト</li>
+<li>参照ホストとテスト用プラグイン、Rust の単体テスト、WIT 境界のコンポーネントテスト</li>
 <li>MoonBit の実装パッケージの internal 化</li>
 <li>WIT 境界の外部仕様書</li>
 </ul>

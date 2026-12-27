@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>実行環境と互換性 — Crystarium Docs</title>
-  <meta name="description" content="コアのターゲットは Wasm だけである。Crystarium は JavaScript と native のターゲット、SDK、公式サンプル、プラグインの manifest、独自のビルドツールを提供しない。テスト用のホストとプラグインは tests/ に置き、製品のサンプルや SDK ではない。">
+  <meta name="description" content="コアのターゲットは Wasm だけである。Crystarium は JavaScript と native のターゲット、SDK、公式サンプル、プラグインの manifest、独自のビルドツールを提供しない。参照ホストとプラグインは tests/ に置き、製品のサンプルや SDK ではない。">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/compatibility.html">
@@ -77,7 +77,7 @@
     <main class="docs-main" id="main">
       <article class="docs-article">
 <h1 id="実行環境と互換性">実行環境と互換性</h1>
-<p>コアのターゲットは Wasm だけである。Crystarium は JavaScript と native のターゲット、SDK、公式サンプル、プラグインの manifest、独自のビルドツールを提供しない。テスト用のホストとプラグインは <code>tests/</code> に置き、製品のサンプルや SDK ではない。</p>
+<p>コアのターゲットは Wasm だけである。Crystarium は JavaScript と native のターゲット、SDK、公式サンプル、プラグインの manifest、独自のビルドツールを提供しない。参照ホストとプラグインは <code>tests/</code> に置き、製品のサンプルや SDK ではない。</p>
 <h2 id="対応環境">対応環境</h2>
 <table>
 <thead>
@@ -91,7 +91,7 @@
 <td>MoonBit 1.0.0-rc2</td>
 </tr>
 <tr>
-<td>テスト用ホスト</td>
+<td>参照ホスト</td>
 <td>Rust 1.100.1、Wasmtime 52.0.1</td>
 </tr>
 <tr>
@@ -112,7 +112,7 @@
 </tr>
 </tbody></table>
 <h2 id="wit-の版">WIT の版</h2>
-<p>ホストは、対応するサービス契約とイベント契約、それらの版の集合をビルド時に固定する。同じメジャー版を互換とし、0.x の間は同じマイナー版を互換とする。ホストは対応するサービス契約とイベント契約、それらの版を <code>crystarium:runtime/host</code> の <code>supported-services</code> と <code>supported-events</code> でコアへ示し、プラグイン作者にはホスト製品がドキュメントなどで対応する契約の集合を示す。版が異なる interface の橋渡しは、ホストが対応する版の型付きコードと互換アダプタを持つ場合に行う。テスト用ホストは、v0.1.0 の echo provider と v0.2.0 の echo consumer の間をアダプタで橋渡しする。ホストの実装言語と対応環境は製品ごとに選ぶ。</p>
+<p>ホストは、対応するサービス契約とイベント契約、それらの版の集合をビルド時に固定する。同じメジャー版を互換とし、0.x の間は同じマイナー版を互換とする。ホストは対応するサービス契約とイベント契約、それらの版を <code>crystarium:runtime/host</code> の <code>supported-services</code> と <code>supported-events</code> でコアへ示し、プラグイン作者にはホスト製品がドキュメントなどで対応する契約の集合を示す。版が異なる interface の橋渡しは、ホストが対応する版の型付きコードと互換アダプタを持つ場合に行う。参照ホストは、v0.1.0 の echo provider と v0.2.0 の echo consumer の間をアダプタで橋渡しする。ホストの実装言語と対応環境は製品ごとに選ぶ。</p>
 
       </article>
       <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#実行環境と互換性" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>

@@ -91,7 +91,7 @@
 <p>プラグインは <code>crystarium:plugin/context</code> の context resource を import する。起動と終了処理の呼び出しで context を受け取る。context は <code>activation-id</code> に加えて、次の操作を持つ。</p>
 <ul>
 <li><code>effect</code>: 現在の activation に effect を作らせる。ホストはプラグインが export する <code>crystarium:plugin/effect</code> の <code>create</code> を呼び、返された effect を保持する。ホストは activation の cleanup で、プラグインの cleanup を呼ぶ前に effect の <code>dispose</code> を新しい順に呼ぶ。テスト用の基本プラグインは effect を export し、cleanup で dispose 済みかを検証する。</li>
-<li><code>install</code>: ホストが許可した名前に対応する子プラグインを、現在の activation の所有する scope に登録する。子プラグインは親 activation の停止と cleanup に従う。ホストは名前をプラグイン定義に対応付け、コアの <code>install-child</code> で登録する。テスト用ホストは基本プラグインの child 設定で子プラグインを登録する。</li>
+<li><code>install</code>: ホストが許可した名前に対応する子プラグインを、現在の activation の所有する scope に登録する。子プラグインは親 activation の停止と cleanup に従う。ホストは名前をプラグイン定義に対応付け、コアの <code>install-child</code> で登録する。参照ホストは基本プラグインの child 設定で子プラグインを登録する。</li>
 <li><code>activation-future</code>: activation ID で解決する future を返す。</li>
 <li><code>activation-stream</code>: activation ID を一度だけ流して終わる stream を返す。プラグインは future や stream を WIT の値として受け取り、await や next で消費する。stream を途中で drop すると取り消される。テスト用の基本プラグインは future の値、stream の値と終端、stream の drop を確かめる。</li>
 </ul>

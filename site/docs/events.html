@@ -133,7 +133,7 @@ interface tick-parallel-handler {
   handle: async func(value: u32) -&gt; result&lt;u32, error&gt;;
 }
 </code></pre>
-<p>購読は <code>tick-parallel-subscribe</code> の subscription resource と <code>subscribe</code> を使う。コアは <code>event-dispatch-parallel</code> で購読ごとに並行に handler を呼び、購読の順序で <code>event-outcome</code> の一覧を返す。handler がエラーを返したときは、その購読の結果を <code>failed</code> にする。ホストの <code>dispatch-handler-parallel</code> は型付き handler を呼び、成功値を文字列で返す。テスト用ホストは、エラーを返す receiver と値を返す receiver を登録し、送る側が購読順に失敗と成功を受け取ることを確かめる。</p>
+<p>購読は <code>tick-parallel-subscribe</code> の subscription resource と <code>subscribe</code> を使う。コアは <code>event-dispatch-parallel</code> で購読ごとに並行に handler を呼び、購読の順序で <code>event-outcome</code> の一覧を返す。handler がエラーを返したときは、その購読の結果を <code>failed</code> にする。ホストの <code>dispatch-handler-parallel</code> は型付き handler を呼び、成功値を文字列で返す。参照ホストは、エラーを返す receiver と値を返す receiver を登録し、送る側が購読順に失敗と成功を受け取ることを確かめる。</p>
 <h2 id="テスト用の-waterfall-契約">テスト用の waterfall 契約</h2>
 <p>テスト用の <code>test:tick-events</code> には、waterfall 方式のイベント <code>tick-waterfall</code> も置く。waterfall の handler は、ホストが作る継続 resource を受け取り、後続の handler を呼ぶか、自分の値を返す。</p>
 <pre><code class="language-wit">interface tick-waterfall-next {
@@ -154,12 +154,12 @@ interface tick-waterfall-handler {
   handle: async func(value: u32, next: own&lt;next&gt;) -&gt; result&lt;u32, error&gt;;
 }
 </code></pre>
-<p>購読は <code>tick-waterfall-subscribe</code> の subscription resource と <code>subscribe</code> を使う。送る側の <code>emit</code> は入力値と、handler がすべて後続へ渡したときに返す終端値を受け取る。コアは <code>event-dispatch-waterfall</code> で最初の handler を呼び、継続 resource の持ち主であるホストに継続 ID を渡す。handler が <code>next.call</code> を呼ぶと、ホストはコアの <code>event-waterfall-continue</code> を呼び、コアは次の handler を選んで配送を続ける。後続の handler がなくなったときは終端値を返す。handler が <code>next.call</code> を呼ばずに値を返したときは、その値が送り手への結果になる。テスト用ホストは、値を足して次へ渡す二つの handler と終端値を使い、連続して次へ渡した場合と、途中の handler が次へ渡さずに返した場合の両方を確かめる。</p>
+<p>購読は <code>tick-waterfall-subscribe</code> の subscription resource と <code>subscribe</code> を使う。送る側の <code>emit</code> は入力値と、handler がすべて後続へ渡したときに返す終端値を受け取る。コアは <code>event-dispatch-waterfall</code> で最初の handler を呼び、継続 resource の持ち主であるホストに継続 ID を渡す。handler が <code>next.call</code> を呼ぶと、ホストはコアの <code>event-waterfall-continue</code> を呼び、コアは次の handler を選んで配送を続ける。後続の handler がなくなったときは終端値を返す。handler が <code>next.call</code> を呼ばずに値を返したときは、その値が送り手への結果になる。参照ホストは、値を足して次へ渡す二つの handler と終端値を使い、連続して次へ渡した場合と、途中の handler が次へ渡さずに返した場合の両方を確かめる。</p>
 <h2 id="配送と解除">配送と解除</h2>
 <p>送る側のプラグインが emitter interface を呼ぶと、コアは購読を優先度の小さい順、同じ優先度では登録順に並べ、ホストに handler activation、イベント ID、token を渡す。ホストは型付き handler を呼ぶ。テスト用の emit 契約では、すべての handler を呼んだ後に最初のエラーを返す。</p>
-<p>bail 方式と serial 方式では、コアは同じ順序で handler を一つずつ呼び、<code>stop</code> を返した最初の handler で打ち切り、stop の値をイベントの送り手へ返す。<code>continue</code> の間は次の handler へ進む。stop の値はコアとホストの間では文字列として渡し、ホストがイベント契約の型に変換する。テスト用の <code>tick-bail</code> と <code>tick-serial</code> では stop の値を u32 として扱う。handler がエラーを返したときは、そのエラーを送り手へ返す。テスト用ホストは、bail では優先度の異なる二つの receiver に、最初の値では優先度の小さい receiver が stop し、次の値では両方が呼ばれて後の receiver が stop する入力を使って、打ち切りと stop 値の受け渡しを確かめる。serial では別の receiver と送信側で、stop 値が送り手へ返ることを確かめる。</p>
-<p>parallel 方式では、コアは各購読の handler を並行に呼び、handler の成功値またはエラーを結果として集める。結果の並びは購読の順序に従う。テスト用ホストは、エラーを返す receiver と値を返す receiver を使って、<code>failed</code> と <code>success</code> が購読順に返ることを確かめる。</p>
-<p>waterfall 方式では、最初の handler が継続 resource を呼ぶたびに、コアは次の購読の handler を呼び、後続の handler がなくなるか、handler が継続を呼ばずに戻るまで続ける。テスト用ホストは、二つの handler が連続して次へ渡す場合と、最初の handler が次へ渡さずに値を返す場合を確かめる。</p>
+<p>bail 方式と serial 方式では、コアは同じ順序で handler を一つずつ呼び、<code>stop</code> を返した最初の handler で打ち切り、stop の値をイベントの送り手へ返す。<code>continue</code> の間は次の handler へ進む。stop の値はコアとホストの間では文字列として渡し、ホストがイベント契約の型に変換する。テスト用の <code>tick-bail</code> と <code>tick-serial</code> では stop の値を u32 として扱う。handler がエラーを返したときは、そのエラーを送り手へ返す。参照ホストは、bail では優先度の異なる二つの receiver に、最初の値では優先度の小さい receiver が stop し、次の値では両方が呼ばれて後の receiver が stop する入力を使って、打ち切りと stop 値の受け渡しを確かめる。serial では別の receiver と送信側で、stop 値が送り手へ返ることを確かめる。</p>
+<p>parallel 方式では、コアは各購読の handler を並行に呼び、handler の成功値またはエラーを結果として集める。結果の並びは購読の順序に従う。参照ホストは、エラーを返す receiver と値を返す receiver を使って、<code>failed</code> と <code>success</code> が購読順に返ることを確かめる。</p>
+<p>waterfall 方式では、最初の handler が継続 resource を呼ぶたびに、コアは次の購読の handler を呼び、後続の handler がなくなるか、handler が継続を呼ばずに戻るまで続ける。参照ホストは、二つの handler が連続して次へ渡す場合と、最初の handler が次へ渡さずに値を返す場合を確かめる。</p>
 <p>購読は activation とイベント scope に属し、優先度は購読時に決める。イベント scope は <code>scope.isolate-events</code> で分け、通常の子スコープは親のイベント scope を継承する。コアは、送信元の activation と同じイベント scope に属する購読だけに配信する。購読 resource を drop すると、ホストは次のイベント配送の前にコアへ解除を伝える。drop 後に送られたイベントはその購読に届かない。activation の停止時には、コアがその activation の購読を解除する。</p>
 
       </article>
