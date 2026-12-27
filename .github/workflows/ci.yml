@@ -14,13 +14,9 @@ concurrency:
 
 jobs:
   check:
-    name: ${{ matrix.target }}
+    name: component
     runs-on: macos-15
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [js, wasm]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -29,7 +25,20 @@ jobs:
         with:
           version: "2026.10.25"
           cache: false
+      - name: Rust ツールチェーンを準備する
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup toolchain install 1.100.1
+          rustup toolchain install 1.94.0 --target wasm32-wasip2
+      - name: WIT ツールを準備する
+        run: |
+          cargo +1.100.1 install --locked --version 0.64.1 wit-bindgen-cli
+          cargo +1.100.1 install --locked --version 1.264.0 wasm-tools
       - name: 依存パッケージを取得する
         run: mise exec -- moon update
-      - name: テスト・変異・証明・型・依存方向を検査する
-        run: mise run ci ${{ matrix.target }}
+      - name: テストと検査を実行する
+        run: mise run ci
