@@ -25,6 +25,7 @@ description = "WIT コンポーネントのテストと文書の検査を実行�
 run = '''
 set -eu
 moon fmt --check core internal component/async
+(cd host && cargo fmt --check)
 (cd tests/host && cargo fmt --check)
 (cd tests/plugins/basic && cargo fmt --check)
 (cd tests/plugins/echo/provider && cargo fmt --check)

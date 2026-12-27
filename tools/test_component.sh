@@ -67,7 +67,7 @@ wasm-tools component embed wit _build/wasm/release/build/component/gen/gen.wasm 
 wasm-tools component new "$tmp/core.embed.wasm" -o "$tmp/core.component.wasm"
 wasm-tools validate "$tmp/core.component.wasm"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/_build/rust-target}" \
-  cargo test --quiet --manifest-path tests/host/Cargo.toml
+  cargo test --quiet --manifest-path host/Cargo.toml
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/_build/rust-target}" \
   cargo run --quiet --manifest-path tests/host/Cargo.toml -- \
   "$tmp/core.component.wasm" "$plugin_wasm" "$provider_wasm" "$consumer_wasm" "$optional_consumer_wasm" "$minimal_wasm" "$no_start_wasm" "$sender_wasm" "$receiver_wasm" "$echo_v2_consumer_wasm"
