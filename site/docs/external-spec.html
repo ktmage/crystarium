@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>API リファレンス — Crystarium Docs</title>
-  <meta name="description" content="基本の型は ktmage/crystarium から読み込む。ホストは設定と登録を管理し、プラグインは起動時に渡される Context からサービスやイベントを使う。以下は目的別の公開API一覧である。各リンク先に型、引数、結果、失敗時の条件を示す。">
+  <meta name="description" content="Crystarium の公式な API は WIT の契約である。各パッケージの役割は次のとおり。">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/external-spec.html">
@@ -27,7 +27,7 @@
         <a href="getting-started.html">はじめる</a>
         <a href="index.html">ドキュメント</a>
         <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="docs-language" href="en/external-spec.html" lang="en" hreflang="en" data-fragments="[[&quot;api-リファレンス&quot;,&quot;api-reference&quot;],[&quot;操作&quot;,&quot;operations&quot;],[&quot;ホストが行う登録-変更-解除&quot;,&quot;manage-registrations-from-the-host&quot;],[&quot;プラグインからの操作&quot;,&quot;operations-available-to-plugins&quot;],[&quot;シグネチャの読み方&quot;,&quot;read-api-signatures&quot;],[&quot;識別子の使い分け&quot;,&quot;choose-the-right-identifier&quot;]]">
+        <a class="docs-language" href="en/external-spec.html" lang="en" hreflang="en" data-fragments="[[&quot;api-リファレンス&quot;,&quot;api-reference&quot;],[&quot;版の互換性&quot;,&quot;version-compatibility&quot;],[&quot;契約の詳細&quot;,&quot;contract-details&quot;]]">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
             <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
@@ -45,34 +45,30 @@
 <a class="docs-nav-home" href="index.html">Crystarium を使う</a>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">はじめに</p>
-<a class="docs-nav-link" href="getting-started.html">時計プラグインを動かす</a>
+<a class="docs-nav-link" href="getting-started.html">WIT の例を動かす</a>
 <a class="docs-nav-link" href="glossary.html">用語</a>
 <a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">公開 API</p>
 <a class="docs-nav-link is-active" href="external-spec.html" aria-current="page">API リファレンス</a>
-<a class="docs-nav-link" href="runtime.html">Runtime と Scope</a>
-<a class="docs-nav-link" href="plugin.html">Plugin</a>
-<a class="docs-nav-link" href="handle.html">Handle</a>
-<a class="docs-nav-link" href="operation.html">Operation</a>
-<a class="docs-nav-link" href="snapshot.html">Snapshot と状態通知</a>
-<a class="docs-nav-link" href="context.html">Context と終了処理</a>
+<a class="docs-nav-link" href="wit.html">Wasm Component と WIT</a>
+<a class="docs-nav-link" href="core.html">コアの操作</a>
+<a class="docs-nav-link" href="host.html">ホストランタイム</a>
+<a class="docs-nav-link" href="plugin.html">プラグイン</a>
 <a class="docs-nav-link" href="services.html">サービスと依存関係</a>
 <a class="docs-nav-link" href="events.html">イベント</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">拡張と連携</p>
-<a class="docs-nav-link" href="loader.html">Loader と構成の更新</a>
-<a class="docs-nav-link" href="commands.html">コマンドサービス</a>
-<a class="docs-nav-link" href="driver.html">非同期ドライバー</a>
-<a class="docs-nav-link" href="plugin-sdk.html">プラグイン SDK・ビルド・配布</a>
+<a class="docs-nav-link" href="loader.html">ローダーと構成の更新</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">動作と制約</p>
 <a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
 <a class="docs-nav-link" href="errors.html">エラーと回復</a>
 <a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
+<a class="docs-nav-link" href="status.html">移行状況と未決事項</a>
 </div>
 </nav>
 
@@ -81,139 +77,54 @@
     <main class="docs-main" id="main">
       <article class="docs-article">
 <h1 id="api-リファレンス">API リファレンス</h1>
-<p><a id="操作"></a></p>
-<p>基本の型は <code>ktmage/crystarium</code> から読み込む。ホストは設定と登録を管理し、プラグインは起動時に渡される <code>Context</code> からサービスやイベントを使う。以下は目的別の公開API一覧である。各リンク先に型、引数、結果、失敗時の条件を示す。</p>
-<h2 id="ホストが行う登録-変更-解除">ホストが行う登録・変更・解除</h2>
+<p>Crystarium の公式な API は WIT の契約である。各パッケージの役割は次のとおり。</p>
 <table>
 <thead>
 <tr>
-<th>機能</th>
-<th>入口</th>
-<th>結果と確認方法</th>
+<th>パッケージ</th>
+<th>役割</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>F-001 実行環境の接続</td>
-<td><a href="driver.html#%E9%9D%9E%E5%90%8C%E6%9C%9F%E3%83%89%E3%83%A9%E3%82%A4%E3%83%90%E3%83%BC">with_driver / Driver</a> · <a href="runtime.html#runtime-%E3%81%AE%E4%BD%9C%E6%88%90%E3%81%A8%E7%B5%82%E4%BA%86">Runtime</a></td>
-<td>タスクを起動・中断できるランタイムを作る</td>
+<td><code>crystarium:core</code></td>
+<td>コアが公開する操作と、実行時、スコープ、登録、Operation、ローダーのリソース</td>
 </tr>
 <tr>
-<td>F-002 登録範囲の選択</td>
-<td><a href="runtime.html#scope-contract">Scope</a></td>
-<td>寿命、サービスの参照先、イベントの通知先を選ぶ</td>
+<td><code>crystarium:runtime</code></td>
+<td>ホストランタイムがコアに提供するプラグイン定義、アクティベーション、検証、イベント配送のコマンド</td>
 </tr>
 <tr>
-<td>F-003 登録と解除</td>
-<td><a href="runtime.html#scope-%E3%81%B8%E3%81%AE%E7%99%BB%E9%8C%B2">Scope.install</a> · <a href="handle.html#%E7%99%BB%E9%8C%B2%E3%81%AE%E8%AD%98%E5%88%A5%E3%81%A8%E8%A7%A3%E9%99%A4">Handle.remove</a></td>
-<td>設定を検証して登録。解除時は終了処理まで待つ</td>
+<td><code>crystarium:plugin</code></td>
+<td>プラグインが実装するライフサイクル、プラグイン向けコンテキスト、共通のエラーと設定</td>
 </tr>
 <tr>
-<td>F-004 設定と実装の交換</td>
-<td><a href="handle.html#%E8%A8%AD%E5%AE%9A%E3%82%92%E5%A4%89%E3%81%88%E3%82%8B-update">Handle.update</a> · <a href="handle.html#%E5%AE%9A%E7%BE%A9%E3%82%92%E4%BA%A4%E6%8F%9B%E3%81%99%E3%82%8B-replace">Handle.replace</a></td>
-<td>同じ登録で実行を切り替える。依存する側も再起動する</td>
+<td><code>crystarium:&lt;service&gt;</code></td>
+<td>各サービスの契約。service resource、provider、client、optional-client</td>
 </tr>
 <tr>
-<td>F-005 完了確認</td>
-<td><a href="operation.html#operation">Operation / OperationResult</a></td>
-<td>変更ごとに成功・失敗・中止を区別する</td>
-</tr>
-<tr>
-<td>F-006 状態の取得</td>
-<td><a href="snapshot.html#snapshot-%E3%81%A8%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5">Handle.snapshot / Snapshot</a></td>
-<td>不足キー、依存先、エラー、残る処理を取得する</td>
-</tr>
-<tr>
-<td>F-007 変更の購読</td>
-<td><a href="snapshot.html#%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5%E3%81%AE%E6%9D%A1%E4%BB%B6">Runtime.observe / StateChange</a></td>
-<td>通知を受け取り、不要になったら購読を解除する</td>
-</tr>
-<tr>
-<td>F-008 障害からの回復</td>
-<td><a href="handle.html#%E8%B5%B7%E5%8B%95%E3%81%AE%E5%86%8D%E8%A9%A6%E8%A1%8C%E3%81%A8%E5%81%9C%E6%AD%A2%E3%81%AE%E5%86%8D%E9%96%8B">Handle.retry / retry_stop</a></td>
-<td>起動のやり直しと未完了の終了処理を区別する</td>
-</tr>
-<tr>
-<td>F-009 構成の反映</td>
-<td><a href="loader.html#%E5%AE%A3%E8%A8%80%E3%81%97%E3%81%9F%E6%A7%8B%E6%88%90%E3%81%AE%E5%8F%8D%E6%98%A0">Loader / Entry</a> · <a href="loader.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E3%81%A8hmr">Resolver</a></td>
-<td>宣言の差分を適用し、失敗時は元の構成の復元を試みる</td>
+<td><code>crystarium:&lt;name&gt;-events</code></td>
+<td>各イベントの契約。emitter、handler、subscribe</td>
 </tr>
 </tbody></table>
-<h2 id="プラグインからの操作">プラグインからの操作</h2>
-<table>
-<thead>
-<tr>
-<th>機能</th>
-<th>入口</th>
-<th>結果と確認方法</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>F-010 起動条件の宣言</td>
-<td><a href="plugin.html#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E5%AE%9A%E7%BE%A9%E3%81%A8%E8%A8%AD%E5%AE%9A">Plugin / Requirement</a></td>
-<td>必須依存が揃うまで起動を待つ</td>
-</tr>
-<tr>
-<td>F-011 サービスの提供・利用</td>
-<td><a href="services.html#typed-keys">ServiceKey / ServiceRealm</a> · <a href="services.html#%E6%8F%90%E4%BE%9B%E3%81%A8%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97">ServiceRef</a></td>
-<td>型と宣言に合う値だけを使う</td>
-</tr>
-<tr>
-<td>F-012 呼び出しごとの利用条件</td>
-<td><a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E5%88%A9%E7%94%A8%E6%9D%A1%E4%BB%B6">ServiceContext</a> · <a href="commands.html#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9">Commands</a></td>
-<td>設定を合成し、操作の取り消しを呼び出し元へ登録する</td>
-</tr>
-<tr>
-<td>F-013 イベントの購読・送信</td>
-<td><a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%82%AD%E3%83%BC%E3%81%A8%E5%8F%97%E4%BF%A1%E9%96%A2%E6%95%B0">イベントキーと受信関数</a> · <a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%81%AE%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97%E6%96%B9%E5%BC%8F">送信方式</a></td>
-<td>結果の配列、打ち切り、後続処理を使い分ける</td>
-</tr>
-<tr>
-<td>F-014 タスクと資源の管理</td>
-<td><a href="context.html#%E3%82%BF%E3%82%B9%E3%82%AF%E3%81%AE%E9%96%8B%E5%A7%8B%E3%81%A8%E4%B8%AD%E6%96%AD">Context / TaskHandle</a> · <a href="context.html#cleanupcontext">CleanupContext</a></td>
-<td>実際の終了を待ち、取得した資源を解放する</td>
-</tr>
-<tr>
-<td>F-015 操作の合成</td>
-<td><a href="context.html#%E5%AD%90%E3%81%AE%E7%99%BB%E9%8C%B2%E3%81%A8%E6%89%80%E6%9C%89%E8%80%85">子の登録</a> · <a href="context.html#%E5%85%A5%E3%82%8C%E5%AD%90%E3%81%AE%E6%93%8D%E4%BD%9C%E3%81%A8%E5%80%8B%E5%88%A5%E3%81%AE%E5%8F%96%E3%82%8A%E6%B6%88%E3%81%97">EffectHandle</a></td>
-<td>親と一緒に、または指定したまとまりだけを終了する</td>
-</tr>
-</tbody></table>
-<h2 id="シグネチャの読み方">シグネチャの読み方</h2>
-<p><code>pub fn</code> で始まるブロックは型を示す宣言で、実行コードではない。<code>Self</code> は見出しの型、先頭の <code>Self</code> 引数はメソッドの呼び出し先を指す。例えば <code>Scope::install(Self, Plugin[C], C)</code> は <code>scope.install(plugin, config)</code> と呼び、<code>C</code> はその定義で決まる設定の型である。<code>async</code> は非同期、<code>raise</code> は同期の呼び出しから例外を返し得ることを表す。非同期処理でも待機中に例外を受け取ることがある。</p>
-<p><code>name? : T</code> は省略可能な名前付き引数、<code>T?</code> は <code>Some(value)</code> または <code>None</code>。読みやすさのため型のパッケージ修飾は省略した。<code>Loader</code> は <code>ktmage/crystarium/loader</code>、<code>Commands</code> は <code>ktmage/crystarium/extensions/commands</code>、<code>with_driver</code> は <code>ktmage/crystarium/adapters/async_driver</code> から読み込む。例外名は<a href="errors.html#%E3%82%A8%E3%83%A9%E3%83%BC%E3%81%A8%E5%9B%9E%E5%BE%A9">エラーと回復</a>に示す。</p>
-<h2 id="識別子の使い分け">識別子の使い分け</h2>
-<p>識別子は同じ型の値同士で比較する。例えば <code>snapshot.instance == handle.id()</code> は同じ登録かを表す。再起動の前後を区別するには、さらに <code>snapshot.activation</code> を比較する。<code>KeyId</code> はキーや定義、<code>RealmId</code> はサービスの領域、<code>RegistrationId</code> は取り消し処理の登録を識別する。<code>RuntimeId</code>、<code>ScopeId</code>、<code>OperationId</code> はそれぞれランタイム、スコープ、変更要求に対応する。</p>
-<p><code>fresh()</code> は新しい識別子を作るだけで、対応する対象を登録しない。既存の登録を調べるときは、新たに作った識別子でなく、対象から取得した値を使う。内部表現やプロセスをまたぐ同一性には依存しない。</p>
-<details>
-<summary>識別子の生成関数</summary>
-
-<pre><code class="language-mbti">pub fn ActivationId::fresh() -&gt; Self
-pub fn InstanceId::fresh() -&gt; Self
-pub fn KeyId::fresh() -&gt; Self
-pub fn OperationId::fresh() -&gt; Self
-pub fn RealmId::fresh() -&gt; Self
-pub fn RegistrationId::fresh() -&gt; Self
-pub fn RuntimeId::fresh() -&gt; Self
-pub fn ScopeId::fresh() -&gt; Self
-</code></pre>
-</details>
-
+<p><code>crystarium:</code> 名前空間は Crystarium の契約に予約する。第三者のサービス契約とイベント契約は独自の名前空間を使う。</p>
+<h2 id="版の互換性">版の互換性</h2>
+<p>各パッケージは版を持つ。ホストはプラグインを起動する前に、要求された版と提供された版を照合する。同じメジャー版を互換とし、0.x の間は同じマイナー版を互換とする。ホストは対応する契約と版の集合を持ち、その集合の中でも型付きコードを持たない契約は受け付けない。</p>
+<h2 id="契約の詳細">契約の詳細</h2>
+<p>コアの操作は<a href="core.html#%E3%82%B3%E3%82%A2%E3%81%AE%E6%93%8D%E4%BD%9C">コアの操作</a>に、ホストのコマンドは<a href="host.html#%E3%83%9B%E3%82%B9%E3%83%88%E3%83%A9%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%A0">ホストランタイム</a>に、プラグインの実装は<a href="plugin.html#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3">プラグイン</a>に示す。サービスとイベントの契約は<a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%A8%E4%BE%9D%E5%AD%98%E9%96%A2%E4%BF%82">サービスと依存関係</a>と<a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88">イベント</a>に示す。</p>
 
       </article>
       <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#api-リファレンス" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
       <nav class="docs-pager" aria-label="ドキュメントの移動">
 <a class="docs-pager-link" href="guide.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">登録から終了までの流れ</span></a>
-<a class="docs-pager-link docs-pager-link--next" href="runtime.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">Runtime と Scope</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="wit.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">Wasm Component と WIT</span></a>
 </nav>
 
     </main>
     <aside class="docs-toc" aria-label="このページの目次">
 <nav class="docs-toc-nav" aria-label="このページの目次">
 <p class="docs-toc-title">このページの目次</p>
-<a class="docs-toc-link docs-toc-link--h2" href="#ホストが行う登録-変更-解除">ホストが行う登録・変更・解除</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#プラグインからの操作">プラグインからの操作</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#シグネチャの読み方">シグネチャの読み方</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#識別子の使い分け">識別子の使い分け</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#版の互換性">版の互換性</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#契約の詳細">契約の詳細</a>
 </nav>
 </aside>
   </div>

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Plugin — Crystarium Docs</title>
-  <meta name="description" content="Plugin[C] は起動時の処理と設定の型 C をまとめた定義である。作成だけでは起動しない。ホストは同じ定義を複数回登録できる。">
+  <title>プラグイン — Crystarium Docs</title>
+  <meta name="description" content="プラグインは Wasm Component であり、WIT の import と export だけでサービス、イベント、ライフサイクルを表す。プラグインは manifest を持たず、コアやホストランタイムのパッケージを直接 import しない。">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/plugin.html">
@@ -27,7 +27,7 @@
         <a href="getting-started.html">はじめる</a>
         <a href="index.html">ドキュメント</a>
         <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="docs-language" href="en/plugin.html" lang="en" hreflang="en" data-fragments="[[&quot;plugin&quot;,&quot;plugin&quot;],[&quot;プラグイン定義と設定&quot;,&quot;plugin-definitions-and-configuration&quot;],[&quot;検証するタイミング&quot;,&quot;when-validation-runs&quot;]]">
+        <a class="docs-language" href="en/plugin.html" lang="en" hreflang="en" data-fragments="[[&quot;プラグイン&quot;,&quot;plugins&quot;],[&quot;ライフサイクル&quot;,&quot;lifecycle&quot;],[&quot;プラグイン向けコンテキスト&quot;,&quot;plugin-context&quot;],[&quot;サービスとイベントの実装&quot;,&quot;services-and-events-in-plugins&quot;]]">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
             <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
@@ -45,34 +45,30 @@
 <a class="docs-nav-home" href="index.html">Crystarium を使う</a>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">はじめに</p>
-<a class="docs-nav-link" href="getting-started.html">時計プラグインを動かす</a>
+<a class="docs-nav-link" href="getting-started.html">WIT の例を動かす</a>
 <a class="docs-nav-link" href="glossary.html">用語</a>
 <a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">公開 API</p>
 <a class="docs-nav-link" href="external-spec.html">API リファレンス</a>
-<a class="docs-nav-link" href="runtime.html">Runtime と Scope</a>
-<a class="docs-nav-link is-active" href="plugin.html" aria-current="page">Plugin</a>
-<a class="docs-nav-link" href="handle.html">Handle</a>
-<a class="docs-nav-link" href="operation.html">Operation</a>
-<a class="docs-nav-link" href="snapshot.html">Snapshot と状態通知</a>
-<a class="docs-nav-link" href="context.html">Context と終了処理</a>
+<a class="docs-nav-link" href="wit.html">Wasm Component と WIT</a>
+<a class="docs-nav-link" href="core.html">コアの操作</a>
+<a class="docs-nav-link" href="host.html">ホストランタイム</a>
+<a class="docs-nav-link is-active" href="plugin.html" aria-current="page">プラグイン</a>
 <a class="docs-nav-link" href="services.html">サービスと依存関係</a>
 <a class="docs-nav-link" href="events.html">イベント</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">拡張と連携</p>
-<a class="docs-nav-link" href="loader.html">Loader と構成の更新</a>
-<a class="docs-nav-link" href="commands.html">コマンドサービス</a>
-<a class="docs-nav-link" href="driver.html">非同期ドライバー</a>
-<a class="docs-nav-link" href="plugin-sdk.html">プラグイン SDK・ビルド・配布</a>
+<a class="docs-nav-link" href="loader.html">ローダーと構成の更新</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">動作と制約</p>
 <a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
 <a class="docs-nav-link" href="errors.html">エラーと回復</a>
 <a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
+<a class="docs-nav-link" href="status.html">移行状況と未決事項</a>
 </div>
 </nav>
 
@@ -80,76 +76,44 @@
     </aside>
     <main class="docs-main" id="main">
       <article class="docs-article">
-<h1 id="plugin">Plugin</h1>
-<p><code>Plugin[C]</code> は起動時の処理と設定の型 <code>C</code> をまとめた定義である。作成だけでは起動しない。ホストは同じ定義を複数回登録できる。</p>
-<h2 id="プラグイン定義と設定">プラグイン定義と設定</h2>
-<pre><code class="language-mbti">pub fn[C] Plugin::new(async (Context, C) -&gt; Unit, provides? : Array[KeyId], requires? : Array[Requirement], intercepts? : Array[(KeyId, Json)], validate? : (C) -&gt; Unit raise) -&gt; Self[C]
-pub fn[C] Plugin::id(Self[C]) -&gt; KeyId
-pub fn[C] Plugin::validate(Self[C], C) -&gt; Unit raise
-</code></pre>
-<p><code>Plugin::new(start, provides=..., requires=..., intercepts=..., validate=...)</code> で定義を作る。<code>plugin.id()</code> は定義ごとに異なる。<code>start</code> と <code>validate</code> に渡す <code>config</code> は、<a href="runtime.html#scope-%E3%81%B8%E3%81%AE%E7%99%BB%E9%8C%B2">scope.install</a> や <a href="handle.html#%E8%A8%AD%E5%AE%9A%E3%82%92%E5%A4%89%E3%81%88%E3%82%8B-update">handle.update</a> で指定した値である。設定が不要なら <code>Plugin[Unit]</code> と <code>()</code> を使う。</p>
-<table>
-<thead>
-<tr>
-<th>入力</th>
-<th>型と指定方法</th>
-<th>省略した場合</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>start</code></td>
-<td>非同期の<code>async (Context, C) -&gt; Unit</code>。起動ごとにコンテキストと設定を受け取る</td>
-<td>必須</td>
-</tr>
-<tr>
-<td><code>provides</code></td>
-<td>提供するキーのIDの配列。たとえば<code>[clock.id()]</code></td>
-<td>空の配列</td>
-</tr>
-<tr>
-<td><code>requires</code></td>
-<td><code>Requirement { key : KeyId, required : Bool }</code> の配列。<code>true</code> は必須、<code>false</code> は任意依存</td>
-<td>空の配列</td>
-</tr>
-<tr>
-<td><code>intercepts</code></td>
-<td><code>(サービスキーのID, JSON)</code>の配列。<a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%AE%E5%88%A9%E7%94%A8%E6%9D%A1%E4%BB%B6">サービスの利用条件</a>で使う宣言</td>
-<td>空の配列</td>
-</tr>
-<tr>
-<td><code>validate</code></td>
-<td>同期の<code>(C) -&gt; Unit raise</code>。設定に不備があれば例外を返す</td>
-<td>追加の検証を行わない</td>
-</tr>
-</tbody></table>
-<p><code>required: true</code>のキーは<code>ctx.service(key)</code>、<code>false</code>のキーは<code>ctx.optional_service(key)</code>で取得する。任意依存が未提供なら<code>None</code>を返す。提供元がある場合は、どちらも<code>ServiceRef.call</code>を通じて使う。</p>
-<p>同じ定義を同じスコープへ複数登録しても、インスタンスとアクティベーションは別になる。ただし、提供キーの競合は重複提供として拒否する。異なる提供元を並行して使う場合は、そのキーのサービスの領域を分ける。</p>
-<p>プラグインの設定型は定義ごとに持つ。JSON等から型付き設定への変換はロード側で行い、Crystariumへ渡す前に型と値を検証する。別のプロセスへキーを渡す方法や、TypeScript・Wasm Componentとのデータの受け渡し方は未決である。</p>
-<h2 id="検証するタイミング">検証するタイミング</h2>
-<p><code>plugin.validate(config)</code> は起動も登録もせずに設定と宣言を検査する。検証関数が返した例外は <code>InvalidConfig(原因)</code> になる。<code>provides</code> 内または <code>requires</code> 内で同じキーを重複指定すると <code>ContractViolation</code> になる。検証に成功しても、登録先の提供元との競合や依存の循環までは保証しない。</p>
-<p>次は空文字列を拒否する時計の定義である。<code>clock</code> は<a href="getting-started.html#%E7%99%BB%E9%8C%B2%E3%81%A8%E6%9B%B4%E6%96%B0%E3%81%AE%E3%82%B3%E3%83%BC%E3%83%89">時計の例</a>と同じキーとする。最後の行では検証だけを行うため、サービスはまだ公開されない。</p>
-<pre><code class="language-moonbit">let checked_clock : @crystarium.Plugin[String] = @crystarium.Plugin::new(
-  (ctx, time) =&gt; ctx.provide(clock, time),
-  provides=[clock.id()],
-  validate=fn(time) raise { guard !time.is_empty() else { fail(&quot;empty time&quot;) } },
-)
-checked_clock.validate(&quot;12:00&quot;)
-</code></pre>
-<p>検証関数は登録や交換の際にも呼ばれる。何度呼ばれてもよいようにし、資源の取得は <code>start</code> に置く。起動中に宣言したサービスを一つでも用意せずに戻ると、<a href="lifecycle.html#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E3%81%AE%E8%B5%B7%E5%8B%95%E3%81%A8%E7%B5%82%E4%BA%86">起動失敗</a>となる。</p>
+<h1 id="プラグイン">プラグイン</h1>
+<p>プラグインは Wasm Component であり、WIT の import と export だけでサービス、イベント、ライフサイクルを表す。プラグインは manifest を持たず、コアやホストランタイムのパッケージを直接 import しない。</p>
+<h2 id="ライフサイクル">ライフサイクル</h2>
+<p>ライフサイクルの export はすべて任意である。</p>
+<ul>
+<li><code>start: async func(context: context, config: config) -&gt; result&lt;_, error&gt;</code></li>
+<li><code>stop: async func() -&gt; result&lt;_, error&gt;</code></li>
+<li><code>cleanup: async func(context: context) -&gt; result&lt;_, error&gt;</code></li>
+<li><code>validate: async func(config: config) -&gt; result&lt;_, error&gt;</code></li>
+</ul>
+<p><code>start</code> と <code>cleanup</code> はプラグイン向けのコンテキストを受け取る。<code>start</code> は設定も受け取る。<code>validate</code> は設定を検証し、コアが登録・更新・交換を適用する前に呼ぶ。<code>stop</code> と <code>cleanup</code> は逆順ではなく、停止してから終了処理の順に呼ぶ。プラグインは終了処理でサービスやイベントの購読を解放する。終了処理中も client interface で service を取得して呼び出せる。</p>
+<h2 id="プラグイン向けコンテキスト">プラグイン向けコンテキスト</h2>
+<p>プラグインは <code>crystarium:plugin/context</code> の context resource を import する。起動と終了処理の呼び出しで context を受け取る。context は <code>activation-id</code> に加えて、次の操作を持つ。</p>
+<ul>
+<li><code>effect</code>: 現在の activation に effect を作らせる。ホストはプラグインが export する <code>crystarium:plugin/effect</code> の <code>create</code> を呼び、返された effect を保持する。ホストは activation の cleanup で、プラグインの cleanup を呼ぶ前に effect の <code>dispose</code> を新しい順に呼ぶ。テスト用の基本プラグインは effect を export し、cleanup で dispose 済みかを検証する。</li>
+<li><code>install</code>: ホストが許可した名前に対応する子プラグインを、現在の activation の所有する scope に登録する。子プラグインは親 activation の停止と cleanup に従う。ホストは名前をプラグイン定義に対応付け、コアの <code>install-child</code> で登録する。テスト用ホストは基本プラグインの child 設定で子プラグインを登録する。</li>
+<li><code>activation-future</code>: activation ID で解決する future を返す。</li>
+<li><code>activation-stream</code>: activation ID を一度だけ流して終わる stream を返す。プラグインは future や stream を WIT の値として受け取り、await や next で消費する。stream を途中で drop すると取り消される。テスト用の基本プラグインは future の値、stream の値と終端、stream の drop を確かめる。</li>
+</ul>
+<p>終了処理中は client interface で service を取得できる。</p>
+<h2 id="サービスとイベントの実装">サービスとイベントの実装</h2>
+<p>provider のプラグインは、<code>crystarium:&lt;service&gt;/provider</code> の <code>create</code> と、<code>crystarium:&lt;service&gt;/service</code> の service resource を export する。consumer のプラグインは、<code>client</code> または <code>optional-client</code> の interface を import して service resource を受け取る。</p>
+<p>受け取る側のプラグインは、イベント契約の <code>&lt;event&gt;-handler</code> interface を export し、<code>&lt;event&gt;-subscribe</code> interface を呼んで購読 resource を受け取る。送る側のプラグインは、<code>&lt;event&gt;</code> emitter interface を import する。</p>
 
       </article>
-      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#plugin" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#プラグイン" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
       <nav class="docs-pager" aria-label="ドキュメントの移動">
-<a class="docs-pager-link" href="runtime.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">Runtime と Scope</span></a>
-<a class="docs-pager-link docs-pager-link--next" href="handle.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">Handle</span></a>
+<a class="docs-pager-link" href="host.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">ホストランタイム</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="services.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">サービスと依存関係</span></a>
 </nav>
 
     </main>
     <aside class="docs-toc" aria-label="このページの目次">
 <nav class="docs-toc-nav" aria-label="このページの目次">
 <p class="docs-toc-title">このページの目次</p>
-<a class="docs-toc-link docs-toc-link--h2" href="#プラグイン定義と設定">プラグイン定義と設定</a>
-<a class="docs-toc-link docs-toc-link--h2" href="#検証するタイミング">検証するタイミング</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#ライフサイクル">ライフサイクル</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#プラグイン向けコンテキスト">プラグイン向けコンテキスト</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#サービスとイベントの実装">サービスとイベントの実装</a>
 </nav>
 </aside>
   </div>

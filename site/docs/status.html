@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>移行状況と未決事項 — Crystarium Docs</title>
+  <meta name="description" content="Crystarium の公開境界は WIT に移行済みである。コア、テスト用ホスト、テスト用プラグイン、テスト、CI、内部仕様書は WIT 境界に合わせて更新した。MoonBit の実装パッケージは internal の下に置いた。旧 MoonBit テスト、旧検証ツール、SDK、poc、examples は削除した。">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/status.html">
+  <link rel="alternate" hreflang="ja" href="https://ktmage.github.io/crystarium/docs/status.html">
+  <link rel="alternate" hreflang="en" href="https://ktmage.github.io/crystarium/docs/en/status.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css?v=83b94daece">
+  <link rel="stylesheet" href="../assets/docs.css?v=cd39debd5a">
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="../index.html?lang=ja#top" aria-label="Crystarium ホーム">
+        <img src="../assets/logo-mark-dark.svg" width="28" height="28" alt="">
+        <span class="docs-brand-name">CRYSTARIUM</span>
+        <span class="docs-brand-sub">Docs</span>
+      </a>
+      <nav class="docs-topnav" aria-label="サイト">
+        <a href="getting-started.html">はじめる</a>
+        <a href="index.html">ドキュメント</a>
+        <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="docs-language" href="en/status.html" lang="en" hreflang="en" data-fragments="[[&quot;移行状況と未決事項&quot;,&quot;migration-status-and-open-questions&quot;],[&quot;実装済み&quot;,&quot;implemented&quot;],[&quot;未決の事項&quot;,&quot;open-questions&quot;]]">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+            <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
+          </svg>
+          English
+        </a>
+      </nav>
+    </div>
+  </header>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" aria-label="ドキュメント一覧">
+      <details class="docs-menu" open>
+        <summary>ドキュメント一覧</summary>
+        <nav class="docs-nav" aria-label="ドキュメント">
+<a class="docs-nav-home" href="index.html">Crystarium を使う</a>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">はじめに</p>
+<a class="docs-nav-link" href="getting-started.html">WIT の例を動かす</a>
+<a class="docs-nav-link" href="glossary.html">用語</a>
+<a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">公開 API</p>
+<a class="docs-nav-link" href="external-spec.html">API リファレンス</a>
+<a class="docs-nav-link" href="wit.html">Wasm Component と WIT</a>
+<a class="docs-nav-link" href="core.html">コアの操作</a>
+<a class="docs-nav-link" href="host.html">ホストランタイム</a>
+<a class="docs-nav-link" href="plugin.html">プラグイン</a>
+<a class="docs-nav-link" href="services.html">サービスと依存関係</a>
+<a class="docs-nav-link" href="events.html">イベント</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">拡張と連携</p>
+<a class="docs-nav-link" href="loader.html">ローダーと構成の更新</a>
+</div>
+<div class="docs-nav-group">
+<p class="docs-nav-group-title">動作と制約</p>
+<a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
+<a class="docs-nav-link" href="errors.html">エラーと回復</a>
+<a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
+<a class="docs-nav-link is-active" href="status.html" aria-current="page">移行状況と未決事項</a>
+</div>
+</nav>
+
+      </details>
+    </aside>
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+<h1 id="移行状況と未決事項">移行状況と未決事項</h1>
+<p>Crystarium の公開境界は WIT に移行済みである。コア、テスト用ホスト、テスト用プラグイン、テスト、CI、内部仕様書は WIT 境界に合わせて更新した。MoonBit の実装パッケージは internal の下に置いた。旧 MoonBit テスト、旧検証ツール、SDK、poc、examples は削除した。</p>
+<h2 id="実装済み">実装済み</h2>
+<ul>
+<li>コアの公開操作と、実行時、スコープ、登録、Operation、ローダーのリソース</li>
+<li>プラグイン定義と定義の利用終了通知、定義とインスタンスの解放と再利用、アクティベーション、設定検証、停止と cleanup の再開</li>
+<li>ホストが対応するサービス契約とイベント契約、それらの版のコアへの提示</li>
+<li>任意のライフサイクル export</li>
+<li>終了処理に渡すプラグイン向けコンテキスト、effect、子プラグイン登録、future、stream、取り消し</li>
+<li>ローダーによる構成の差分適用と設定変更の交換</li>
+<li>イベントの emit 方式、bail 方式、serial 方式、parallel 方式、waterfall 方式の購読、配送、購読解除、activation 停止時の解除、イベント scope の分離</li>
+<li>コアの provider 選択、スコープの利用条件を含む service context の取得、optional-client の取得、provider の create、型付き service 呼び出し、provider の create 失敗時の service context 破棄、終了処理中の service 取得</li>
+<li>ホストランタイムによる service resource のブリッジ（実行環境が直接渡しを支持する場合は直接渡し、そうでない場合は転送）</li>
+<li>v0.1.0 と v0.2.0 の echo 契約の橋渡し</li>
+<li>テスト用ホストとテスト用プラグイン、Rust の単体テスト、WIT 境界のコンポーネントテスト</li>
+<li>MoonBit の実装パッケージの internal 化</li>
+<li>WIT 境界の外部仕様書</li>
+</ul>
+<h2 id="未決の事項">未決の事項</h2>
+<p>ホストの実装言語と実行環境、対応ホストの最低バージョンは製品ごとに選ぶ。</p>
+
+      </article>
+      <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#移行状況と未決事項" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
+      <nav class="docs-pager" aria-label="ドキュメントの移動">
+<a class="docs-pager-link" href="compatibility.html"><span class="docs-pager-label">前へ</span><span class="docs-pager-title">実行環境と互換性</span></a>
+</nav>
+
+    </main>
+    <aside class="docs-toc" aria-label="このページの目次">
+<nav class="docs-toc-nav" aria-label="このページの目次">
+<p class="docs-toc-title">このページの目次</p>
+<a class="docs-toc-link docs-toc-link--h2" href="#実装済み">実装済み</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#未決の事項">未決の事項</a>
+</nav>
+</aside>
+  </div>
+  <footer class="docs-footer">
+    <div class="docs-footer-inner">
+      <p>© 2026 ktmage · MIT License</p>
+      <p><a href="../index.html?lang=ja">Crystarium サイトへ</a></p>
+    </div>
+  </footer>
+  <script src="../assets/docs.js?v=6597561930"></script>
+</body>
+</html>

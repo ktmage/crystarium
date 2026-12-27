@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ドキュメント — Crystarium</title>
-  <meta name="description" content="Crystariumは、MoonBitでアプリケーションの機能をプラグインとして組み合わせるライブラリである。プラグインは、ほかのプラグインから使える関数や値をサービスとして提供する。Crystariumは必要なサービスが揃うとプラグインを起動し、停止や交換のときには関係する処理の終了を待つ。">
+  <meta name="description" content="Crystarium は、Wasm Component で作ったプラグインを組み合わせてアプリケーションの機能を構成するためのプラグイン基盤である。プラグインは、ほかのプラグインから使えるサービスと、イベントの受信を WIT の契約として定義する。コアは Wasm Component として、登録、起動、停止、交換、構成の差分適用を管理する。">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://ktmage.github.io/crystarium/docs/">
@@ -27,7 +27,7 @@
         <a href="getting-started.html">はじめる</a>
         <a href="index.html">ドキュメント</a>
         <a href="https://github.com/ktmage/crystarium" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="docs-language" href="en/index.html" lang="en" hreflang="en" data-fragments="[[&quot;crystarium-を使う&quot;,&quot;using-crystarium&quot;],[&quot;目的から探す&quot;,&quot;find-a-topic-by-task&quot;],[&quot;対象と範囲&quot;,&quot;version-and-scope&quot;]]">
+        <a class="docs-language" href="en/index.html" lang="en" hreflang="en" data-fragments="[[&quot;crystarium-を使う&quot;,&quot;using-crystarium&quot;],[&quot;目的から探す&quot;,&quot;find-a-topic-by-task&quot;],[&quot;対象と範囲&quot;,&quot;scope&quot;],[&quot;配布しないもの&quot;,&quot;not-distributed&quot;]]">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
             <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>
@@ -45,34 +45,30 @@
 <a class="docs-nav-home is-active" href="index.html" aria-current="page">Crystarium を使う</a>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">はじめに</p>
-<a class="docs-nav-link" href="getting-started.html">時計プラグインを動かす</a>
+<a class="docs-nav-link" href="getting-started.html">WIT の例を動かす</a>
 <a class="docs-nav-link" href="glossary.html">用語</a>
 <a class="docs-nav-link" href="guide.html">登録から終了までの流れ</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">公開 API</p>
 <a class="docs-nav-link" href="external-spec.html">API リファレンス</a>
-<a class="docs-nav-link" href="runtime.html">Runtime と Scope</a>
-<a class="docs-nav-link" href="plugin.html">Plugin</a>
-<a class="docs-nav-link" href="handle.html">Handle</a>
-<a class="docs-nav-link" href="operation.html">Operation</a>
-<a class="docs-nav-link" href="snapshot.html">Snapshot と状態通知</a>
-<a class="docs-nav-link" href="context.html">Context と終了処理</a>
+<a class="docs-nav-link" href="wit.html">Wasm Component と WIT</a>
+<a class="docs-nav-link" href="core.html">コアの操作</a>
+<a class="docs-nav-link" href="host.html">ホストランタイム</a>
+<a class="docs-nav-link" href="plugin.html">プラグイン</a>
 <a class="docs-nav-link" href="services.html">サービスと依存関係</a>
 <a class="docs-nav-link" href="events.html">イベント</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">拡張と連携</p>
-<a class="docs-nav-link" href="loader.html">Loader と構成の更新</a>
-<a class="docs-nav-link" href="commands.html">コマンドサービス</a>
-<a class="docs-nav-link" href="driver.html">非同期ドライバー</a>
-<a class="docs-nav-link" href="plugin-sdk.html">プラグイン SDK・ビルド・配布</a>
+<a class="docs-nav-link" href="loader.html">ローダーと構成の更新</a>
 </div>
 <div class="docs-nav-group">
 <p class="docs-nav-group-title">動作と制約</p>
 <a class="docs-nav-link" href="lifecycle.html">起動と停止の規則</a>
 <a class="docs-nav-link" href="errors.html">エラーと回復</a>
 <a class="docs-nav-link" href="compatibility.html">実行環境と互換性</a>
+<a class="docs-nav-link" href="status.html">移行状況と未決事項</a>
 </div>
 </nav>
 
@@ -81,8 +77,8 @@
     <main class="docs-main" id="main">
       <article class="docs-article">
 <h1 id="crystarium-を使う">Crystarium を使う</h1>
-<p>Crystariumは、MoonBitでアプリケーションの機能をプラグインとして組み合わせるライブラリである。プラグインは、ほかのプラグインから使える関数や値をサービスとして提供する。Crystariumは必要なサービスが揃うとプラグインを起動し、停止や交換のときには関係する処理の終了を待つ。</p>
-<p>最初は<a href="getting-started.html#%E6%99%82%E8%A8%88%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3%E3%82%92%E5%8B%95%E3%81%8B%E3%81%99">時計プラグインを動かす</a>と、提供元を後から追加したときや、設定を変えたときの動作を確認できる。型やメソッドから調べる場合は <a href="external-spec.html#api-%E3%83%AA%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9">API リファレンス</a>へ進む。</p>
+<p>Crystarium は、Wasm Component で作ったプラグインを組み合わせてアプリケーションの機能を構成するためのプラグイン基盤である。プラグインは、ほかのプラグインから使えるサービスと、イベントの受信を WIT の契約として定義する。コアは Wasm Component として、登録、起動、停止、交換、構成の差分適用を管理する。</p>
+<p>最初に <a href="getting-started.html#wit-%E3%81%AE%E4%BE%8B%E3%82%92%E5%8B%95%E3%81%8B%E3%81%99">WIT の例を動かす</a>でテスト用のホストとプラグインを動かす。WIT の契約から調べる場合は <a href="external-spec.html#api-%E3%83%AA%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9">API リファレンス</a>を開く。実装済みの範囲と対応環境は <a href="status.html#%E7%A7%BB%E8%A1%8C%E7%8A%B6%E6%B3%81%E3%81%A8%E6%9C%AA%E6%B1%BA%E4%BA%8B%E9%A0%85">移行状況と未決事項</a>にある。</p>
 <h2 id="目的から探す">目的から探す</h2>
 <table>
 <thead>
@@ -92,50 +88,46 @@
 </tr>
 </thead>
 <tbody><tr>
-<td>アプリケーションに組み込む</td>
-<td><a href="guide.html#%E7%99%BB%E9%8C%B2%E3%81%8B%E3%82%89%E7%B5%82%E4%BA%86%E3%81%BE%E3%81%A7%E3%81%AE%E6%B5%81%E3%82%8C">登録から終了までの流れ</a> · <a href="runtime.html#runtime-%E3%81%A8-scope">Runtime と Scope</a></td>
+<td>WIT の例を動かす</td>
+<td><a href="getting-started.html#wit-%E3%81%AE%E4%BE%8B%E3%82%92%E5%8B%95%E3%81%8B%E3%81%99">WIT の例を動かす</a> · <a href="guide.html#%E7%99%BB%E9%8C%B2%E3%81%8B%E3%82%89%E7%B5%82%E4%BA%86%E3%81%BE%E3%81%A7%E3%81%AE%E6%B5%81%E3%82%8C">登録から終了までの流れ</a></td>
 </tr>
 <tr>
-<td>プラグインを書き、終了時に資源を解放する</td>
-<td><a href="plugin.html#plugin">Plugin</a> · <a href="context.html#context-%E3%81%A8%E7%B5%82%E4%BA%86%E5%87%A6%E7%90%86">Context と終了処理</a></td>
+<td>コアとホストの契約を調べる</td>
+<td><a href="external-spec.html#api-%E3%83%AA%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9">API リファレンス</a> · <a href="core.html#%E3%82%B3%E3%82%A2%E3%81%AE%E6%93%8D%E4%BD%9C">コアの操作</a> · <a href="host.html#%E3%83%9B%E3%82%B9%E3%83%88%E3%83%A9%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%A0">ホストランタイム</a></td>
 </tr>
 <tr>
-<td>プラグイン同士をつなぐ</td>
-<td><a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%A8%E4%BE%9D%E5%AD%98%E9%96%A2%E4%BF%82">サービスと依存関係</a> · <a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88">イベント</a> · <a href="commands.html#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9">コマンドサービス</a></td>
+<td>プラグインを書く</td>
+<td><a href="plugin.html#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3">プラグイン</a> · <a href="services.html#%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%A8%E4%BE%9D%E5%AD%98%E9%96%A2%E4%BF%82">サービスと依存関係</a> · <a href="events.html#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88">イベント</a></td>
 </tr>
 <tr>
-<td>設定や実装を交換する</td>
-<td><a href="handle.html#handle">Handle</a> · <a href="loader.html#loader-%E3%81%A8%E6%A7%8B%E6%88%90%E3%81%AE%E6%9B%B4%E6%96%B0">Loader と構成の更新</a></td>
+<td>構成をまとめて更新する</td>
+<td><a href="loader.html#%E3%83%AD%E3%83%BC%E3%83%80%E3%83%BC%E3%81%A8%E6%A7%8B%E6%88%90%E3%81%AE%E6%9B%B4%E6%96%B0">ローダーと構成の更新</a></td>
 </tr>
 <tr>
-<td>変更の結果と現在の状態を調べる</td>
-<td><a href="operation.html#operation">Operation</a> · <a href="snapshot.html#snapshot-%E3%81%A8%E7%8A%B6%E6%85%8B%E9%80%9A%E7%9F%A5">Snapshot と状態通知</a></td>
-</tr>
-<tr>
-<td>起動しない理由を調べ、失敗から回復する</td>
+<td>起動や停止の失敗から回復する</td>
 <td><a href="lifecycle.html#%E8%B5%B7%E5%8B%95%E3%81%A8%E5%81%9C%E6%AD%A2%E3%81%AE%E8%A6%8F%E5%89%87">起動と停止の規則</a> · <a href="errors.html#%E3%82%A8%E3%83%A9%E3%83%BC%E3%81%A8%E5%9B%9E%E5%BE%A9">エラーと回復</a></td>
 </tr>
 <tr>
-<td>実行環境を用意する</td>
-<td><a href="driver.html#%E9%9D%9E%E5%90%8C%E6%9C%9F%E3%83%89%E3%83%A9%E3%82%A4%E3%83%90%E3%83%BC">非同期ドライバー</a> · <a href="compatibility.html#%E5%AE%9F%E8%A1%8C%E7%92%B0%E5%A2%83%E3%81%A8%E4%BA%92%E6%8F%9B%E6%80%A7">実行環境と互換性</a></td>
-</tr>
-<tr>
-<td>好きな言語でプラグインを書き、ビルドして配布する（予定）</td>
-<td><a href="plugin-sdk.html#%E3%83%97%E3%83%A9%E3%82%B0%E3%82%A4%E3%83%B3-sdk-%E3%83%93%E3%83%AB%E3%83%89-%E9%85%8D%E5%B8%83">プラグイン SDK・ビルド・配布</a></td>
+<td>対応環境と実装範囲を確認する</td>
+<td><a href="compatibility.html#%E5%AE%9F%E8%A1%8C%E7%92%B0%E5%A2%83%E3%81%A8%E4%BA%92%E6%8F%9B%E6%80%A7">実行環境と互換性</a> · <a href="status.html#%E7%A7%BB%E8%A1%8C%E7%8A%B6%E6%B3%81%E3%81%A8%E6%9C%AA%E6%B1%BA%E4%BA%8B%E9%A0%85">移行状況と未決事項</a></td>
 </tr>
 </tbody></table>
 <h2 id="対象と範囲">対象と範囲</h2>
-<p>対象は <code>ktmage/crystarium</code> 0.1.0 の開発版。アプリケーション（ホスト）がプラグインと設定を選び、プラグインがサービス、イベント処理、資源の解放方法を定義する。Crystariumは登録した処理を管理する。通信の中断方法、コードの取得、状態の保存や画面表示はホスト側で用意する。</p>
-<p>動作の基礎は、<a href="glossary.html#%E7%99%BB%E9%8C%B2%E3%81%A8%E8%B5%B7%E5%8B%95">実行単位</a>に取り消し処理を結び付けること、依存先の変化に応じて起動し直すこと、<a href="glossary.html#%E6%93%8D%E4%BD%9C%E3%81%A8%E7%B5%90%E6%9E%9C">コンテキスト</a>を通して複数の操作をまとめることにある。これらはCordisのContext Paradigmに基づく。既存のTypeScriptプラグインをそのまま実行する互換層ではない。</p>
-<blockquote>
-<p>実験段階のため、APIの安定性やセキュリティ、継続的な保守は保証しない。<a href="compatibility.html#%E5%AE%9F%E8%A1%8C%E7%92%B0%E5%A2%83%E3%81%A8%E4%BA%92%E6%8F%9B%E6%80%A7">検証している環境と未決の条件</a>を確認してから利用する。</p>
-</blockquote>
+<p>対象は <code>ktmage/crystarium</code> 0.1.0 の開発版である。アプリケーションのホストがプラグインと設定を選び、プラグインがサービス、イベント処理、資源の解放方法を定義する。Crystarium は登録した処理を管理する。通信の中断方法、コードの取得、状態の保存や画面表示はホスト側で用意する。</p>
+<p>公式の境界は WIT とする。Crystarium はコアと WIT を提供し、言語別の SDK、公式サンプル、独自のビルドツール、プラグインの manifest を提供しない。プラグインは、wit-bindgen、wasm-tools、JCO、componentize-py など、各言語の既存のツールチェーンで作る。</p>
+<h2 id="配布しないもの">配布しないもの</h2>
+<ul>
+<li>静的合成の wasm-only、hybrid、native-embedded の配布プロファイル</li>
+<li>プラグインの manifest と独自のビルドツール</li>
+<li>公式のサンプルと SDK</li>
+</ul>
+<p>ホストが複数の Wasm Component を読み込んで実行中の交換を行う形だけを対象にする。テスト用のホストとプラグインは <code>tests/</code> に置くが、製品のサンプルや SDK ではない。</p>
 
       </article>
       <p class="docs-source-link"><a href="https://github.com/ktmage/crystarium/blob/main/docs/external-spec.md#crystarium-を使う" target="_blank" rel="noopener noreferrer">外部仕様書の該当箇所を GitHub で見る</a></p>
       <nav class="docs-pager" aria-label="ドキュメントの移動">
 <span class="docs-pager-spacer"></span>
-<a class="docs-pager-link docs-pager-link--next" href="getting-started.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">時計プラグインを動かす</span></a>
+<a class="docs-pager-link docs-pager-link--next" href="getting-started.html"><span class="docs-pager-label">次へ</span><span class="docs-pager-title">WIT の例を動かす</span></a>
 </nav>
 
     </main>
@@ -144,6 +136,7 @@
 <p class="docs-toc-title">このページの目次</p>
 <a class="docs-toc-link docs-toc-link--h2" href="#目的から探す">目的から探す</a>
 <a class="docs-toc-link docs-toc-link--h2" href="#対象と範囲">対象と範囲</a>
+<a class="docs-toc-link docs-toc-link--h2" href="#配布しないもの">配布しないもの</a>
 </nav>
 </aside>
   </div>
