@@ -1,0 +1,141 @@
+package crystarium:runtime@0.1.0;
+
+interface types {
+  /// Error value returned across the host runtime boundary.
+  record error {
+    kind: string,
+    detail: option<string>,
+  }
+
+  /// Plugin configuration as JSON text.
+  type config = string;
+
+  /// Package and interface that identify a service or event.
+  record interface-id {
+    package-name: string,
+    interface-name: string,
+  }
+
+  record service {
+    id: interface-id,
+    version: string,
+  }
+
+  record requirement {
+    service: service,
+    required: bool,
+  }
+
+  enum event-mode {
+    emit,
+    bail,
+    parallel,
+    serial,
+    waterfall,
+  }
+
+  record event {
+    id: interface-id,
+    version: string,
+    mode: event-mode,
+  }
+
+  record lifecycle {
+    start: bool,
+    stop: bool,
+    cleanup: bool,
+    validate: bool,
+  }
+
+  type activation-id = u64;
+  type instance-id = u64;
+}
+
+interface definition {
+  use types.{service, requirement, lifecycle, event};
+
+  /// Host-owned plugin definition. The core borrows it while registering or
+  /// updating a plugin and does not retain the handle.
+  resource plugin-definition {
+    identity: func() -> string;
+    provides: func() -> list<service>;
+    requires: func() -> list<requirement>;
+    lifecycle: func() -> lifecycle;
+    event-imports: func() -> list<event>;
+    event-exports: func() -> list<event>;
+  }
+}
+
+interface host {
+  use types.{error, config, interface-id, service, event};
+
+  /// Starts one activation for a registration instance. Returns the host-issued
+  /// activation ID used by later stop, cleanup, and release calls.
+  start-activation: async func(
+    definition: string,
+    instance: u64,
+    config: config,
+    token: u64,
+  ) -> result<u64, error>;
+
+  validate-config: async func(definition: string, config: config) -> result<_, error>;
+  stop-activation: async func(activation: u64) -> result<_, error>;
+  cleanup-activation: async func(activation: u64) -> result<_, error>;
+
+  /// Returns the service contracts this host supports, including versions.
+  supported-services: func() -> list<service>;
+  /// Returns the event contracts this host supports, including versions and modes.
+  supported-events: func() -> list<event>;
+
+  /// Reports that no core registration uses the plugin definition with this identity.
+  definition-unused: func(identity: string);
+
+  /// Creates one effect for the active plugin activation by calling the
+  /// plugin's exported effect.create. The host owns the effect until cleanup.
+  create-effect: async func(activation: u64) -> result<_, error>;
+
+  /// Resolves a host-defined plugin name and installs that plugin as a child
+  /// of the active activation.
+  install-child: async func(
+    activation: u64,
+    name: string,
+    config: config,
+  ) -> result<_, error>;
+
+  /// Returns a future that resolves with the activation ID.
+  activation-future: async func(activation: u64) -> result<future<u64>, error>;
+
+  /// Returns a stream that yields the activation ID and then ends.
+  activation-stream: async func(activation: u64) -> result<stream<u64>, error>;
+
+  /// Calls the handler exported by the plugin activation for one event.
+  dispatch-handler: async func(
+    handler-activation: u64,
+    event-id: interface-id,
+    token: u64,
+  ) -> result<_, error>;
+
+  /// Calls the handler exported by the plugin activation for one bail or serial event.
+  /// Returns the stop payload when the handler stops, or none to continue.
+  dispatch-handler-decision: async func(
+    handler-activation: u64,
+    event-id: interface-id,
+    token: u64,
+  ) -> result<option<string>, error>;
+
+  /// Calls the handler exported by the plugin activation for one parallel event.
+  dispatch-handler-parallel: async func(
+    handler-activation: u64,
+    event-id: interface-id,
+    token: u64,
+  ) -> result<string, error>;
+
+  /// Calls the handler exported by the plugin activation for one waterfall event.
+  /// The host passes a continuation resource that resumes the chain.
+  dispatch-handler-waterfall: async func(
+    handler-activation: u64,
+    event-id: interface-id,
+    continuation: u64,
+    input: string,
+  ) -> result<string, error>;
+}

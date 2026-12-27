@@ -1,0 +1,229 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/component/gen/interface/crystarium/core/operations"
+
+import {
+  "ktmage/crystarium/component/async-core",
+  "ktmage/crystarium/component/interface/crystarium/runtime/definition",
+  "ktmage/crystarium/internal/core",
+}
+
+// Values
+pub async fn acquire_optional_service(UInt64, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, String, @async-core.TaskGroup[Unit]) -> Result[(UInt64, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.ServiceContext)?, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn acquire_service(UInt64, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, String, @async-core.TaskGroup[Unit]) -> Result[(UInt64, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.ServiceContext), @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub fn allocate_context_token() -> UInt64
+
+pub fn create_loader(Scope) -> Result[Loader, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn create_runtime(@async-core.TaskGroup[Unit]) -> Runtime
+
+pub async fn event_dispatch(UInt64, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, UInt64, @async-core.TaskGroup[Unit]) -> Result[Unit, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn event_dispatch_decision(UInt64, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, UInt64, @async-core.TaskGroup[Unit]) -> Result[String?, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn event_dispatch_parallel(UInt64, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, UInt64, @async-core.TaskGroup[Unit]) -> Result[Array[EventOutcome], @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn event_dispatch_waterfall(UInt64, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, String, String, @async-core.TaskGroup[Unit]) -> Result[String, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn event_subscribe(UInt64, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, Int32, @async-core.TaskGroup[Unit]) -> Result[UInt64, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn event_unsubscribe(UInt64, @async-core.TaskGroup[Unit]) -> Result[Unit, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn event_waterfall_continue(UInt64, String, @async-core.TaskGroup[Unit]) -> Result[String, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub async fn install_child(UInt64, @definition.PluginDefinition, String, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+pub fn pending_context(UInt64) -> @core.Context?
+
+pub fn register_active_context(UInt64, @core.Context) -> Unit
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum EventOutcome {
+  Success(String)
+  Failed(@ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_)
+  Cancelled
+  Skipped
+}
+#deprecated
+pub fn EventOutcome::equal(Self, Self) -> Bool
+#deprecated
+pub fn EventOutcome::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct Failure {
+  instance : UInt64
+  activation : UInt64?
+  phase : Phase
+  cause : @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_
+}
+#deprecated
+pub fn Failure::equal(Self, Self) -> Bool
+#deprecated
+pub fn Failure::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct Loader(Int32)
+pub async fn Loader::close(Self, @async-core.TaskGroup[Unit]) -> Result[Unit, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Loader::drop(Self) -> Unit
+pub fn Loader::dtor(Self) -> Unit
+#deprecated
+pub fn Loader::equal(Self, Self) -> Bool
+pub fn Loader::new(Int32) -> Self
+#deprecated
+pub fn Loader::not_equal(Self, Self) -> Bool
+pub async fn Loader::reconcile(Self, Array[LoaderEntry], @async-core.TaskGroup[Unit]) -> Result[Unit, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Loader::rep(Self) -> Int32
+pub fn Loader::snapshots(Self) -> Array[LoaderSnapshot]
+
+#derive(Eq)
+pub(all) struct LoaderEntry {
+  id : String
+  definition : @definition.PluginDefinition
+  config : String
+  enabled : Bool
+}
+#deprecated
+pub fn LoaderEntry::equal(Self, Self) -> Bool
+#deprecated
+pub fn LoaderEntry::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct LoaderSnapshot {
+  id : String
+  enabled : Bool
+  instance : Snapshot?
+}
+#deprecated
+pub fn LoaderSnapshot::equal(Self, Self) -> Bool
+#deprecated
+pub fn LoaderSnapshot::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct Operation(Int32)
+pub fn Operation::drop(Self) -> Unit
+pub fn Operation::dtor(Self) -> Unit
+#deprecated
+pub fn Operation::equal(Self, Self) -> Bool
+pub fn Operation::id(Self) -> UInt64
+pub fn Operation::new(Int32) -> Self
+#deprecated
+pub fn Operation::not_equal(Self, Self) -> Bool
+pub fn Operation::outcome(Self) -> OperationResult?
+pub fn Operation::rep(Self) -> Int32
+pub async fn Operation::wait(Self, @async-core.TaskGroup[Unit]) -> Result[OperationResult, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+#derive(Eq)
+pub(all) enum OperationResult {
+  Succeeded(Array[Snapshot])
+  Failed((Array[Snapshot], Array[Failure]))
+  Cancelled((Array[Snapshot], UInt64))
+}
+#deprecated
+pub fn OperationResult::equal(Self, Self) -> Bool
+#deprecated
+pub fn OperationResult::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum Phase {
+  START
+  RUN
+  STOP
+  REQUEST
+  OBSERVE
+}
+#deprecated
+pub fn Phase::equal(Self, Self) -> Bool
+pub fn Phase::from(Int32) -> Self
+#deprecated
+pub fn Phase::not_equal(Self, Self) -> Bool
+pub fn Phase::ordinal(Self) -> Int32
+
+#derive(Eq)
+pub(all) struct Registration(Int32)
+pub fn Registration::drop(Self) -> Unit
+pub fn Registration::dtor(Self) -> Unit
+#deprecated
+pub fn Registration::equal(Self, Self) -> Bool
+pub fn Registration::id(Self) -> UInt64
+pub fn Registration::new(Int32) -> Self
+#deprecated
+pub fn Registration::not_equal(Self, Self) -> Bool
+pub async fn Registration::remove(Self, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Registration::rep(Self) -> Int32
+pub async fn Registration::replace(Self, @definition.PluginDefinition, String, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub async fn Registration::retry(Self, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub async fn Registration::retry_stop(Self, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Registration::snapshot(Self) -> Snapshot
+pub async fn Registration::update(Self, @definition.PluginDefinition, String, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+
+#derive(Eq)
+pub(all) struct Runtime(Int32)
+pub async fn Runtime::close(Self, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Runtime::drop(Self) -> Unit
+pub fn Runtime::dtor(Self) -> Unit
+#deprecated
+pub fn Runtime::equal(Self, Self) -> Bool
+pub fn Runtime::id(Self) -> UInt64
+pub fn Runtime::new(Int32) -> Self
+#deprecated
+pub fn Runtime::not_equal(Self, Self) -> Bool
+pub fn Runtime::rep(Self) -> Int32
+pub fn Runtime::root(Self) -> Scope
+
+#derive(Eq)
+pub(all) struct Scope(Int32)
+pub fn Scope::child(Self) -> Result[Self, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub async fn Scope::close(Self, @async-core.TaskGroup[Unit]) -> Result[Operation, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Scope::drop(Self) -> Unit
+pub fn Scope::dtor(Self) -> Unit
+#deprecated
+pub fn Scope::equal(Self, Self) -> Bool
+pub fn Scope::id(Self) -> UInt64
+pub async fn Scope::install(Self, @definition.PluginDefinition, String, @async-core.TaskGroup[Unit]) -> Result[(Registration, Operation), @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Scope::intercept(Self, @ktmage/crystarium/component/interface/crystarium/runtime/types.InterfaceId, String) -> Result[Self, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Scope::isolate_events(Self) -> Result[Self, @ktmage/crystarium/component/gen/interface/crystarium/plugin/types.Error_]
+pub fn Scope::new(Int32) -> Self
+#deprecated
+pub fn Scope::not_equal(Self, Self) -> Bool
+pub fn Scope::rep(Self) -> Int32
+
+#derive(Eq)
+pub(all) struct Snapshot {
+  runtime : UInt64
+  scope : UInt64
+  instance : UInt64
+  activation : UInt64?
+  operation : UInt64?
+  state : State
+  failures : Array[Failure]
+  pending_cleanup : FixedArray[UInt64]
+  pending_tasks : UInt32
+}
+#deprecated
+pub fn Snapshot::equal(Self, Self) -> Bool
+#deprecated
+pub fn Snapshot::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum State {
+  WAITING
+  STARTING
+  ACTIVE
+  STOPPING
+  FAILED
+  REMOVED
+}
+#deprecated
+pub fn State::equal(Self, Self) -> Bool
+pub fn State::from(Int32) -> Self
+#deprecated
+pub fn State::not_equal(Self, Self) -> Bool
+pub fn State::ordinal(Self) -> Int32
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/component/gen/interface/crystarium/plugin/context"
+
+import {
+  "ktmage/crystarium/component/async-core",
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/types",
+  "ktmage/crystarium/internal/core",
+}
+
+// Values
+pub fn create_context(@core.Context, UInt64) -> Context
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct Context(Int32)
+pub async fn Context::activation_future(Self, @async-core.TaskGroup[Unit]) -> Result[@async-core.Future[UInt64], @types.Error_]
+pub fn Context::activation_id(Self) -> UInt64
+pub async fn Context::activation_stream(Self, @async-core.TaskGroup[Unit]) -> Result[@async-core.Stream[UInt64], @types.Error_]
+pub fn Context::drop(Self) -> Unit
+pub fn Context::dtor(Self) -> Unit
+pub async fn Context::effect(Self, @async-core.TaskGroup[Unit]) -> Result[Unit, @types.Error_]
+#deprecated
+pub fn Context::equal(Self, Self) -> Bool
+pub async fn Context::install(Self, String, String, @async-core.TaskGroup[Unit]) -> Result[Unit, @types.Error_]
+pub fn Context::new(Int32) -> Self
+#deprecated
+pub fn Context::not_equal(Self, Self) -> Bool
+pub fn Context::rep(Self) -> Int32
+
+// Type aliases
+
+// Traits

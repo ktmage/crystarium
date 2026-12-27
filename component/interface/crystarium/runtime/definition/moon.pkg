@@ -1,0 +1,5 @@
+import {
+  "ktmage/crystarium/component/interface/crystarium/runtime/types" @types,
+}
+
+warnings = "-44"

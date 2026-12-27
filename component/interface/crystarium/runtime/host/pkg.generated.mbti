@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/component/interface/crystarium/runtime/host"
+
+import {
+  "ktmage/crystarium/component/async-core",
+  "ktmage/crystarium/component/interface/crystarium/runtime/types",
+}
+
+// Values
+pub async fn activation_future(UInt64) -> Result[@async-core.Future[UInt64], @types.Error_]
+
+pub async fn activation_stream(UInt64) -> Result[@async-core.Stream[UInt64], @types.Error_]
+
+pub async fn cleanup_activation(UInt64) -> Result[Unit, @types.Error_]
+
+pub async fn create_effect(UInt64) -> Result[Unit, @types.Error_]
+
+pub fn definition_unused(String) -> Unit
+
+pub async fn dispatch_handler(UInt64, @types.InterfaceId, UInt64) -> Result[Unit, @types.Error_]
+
+pub async fn dispatch_handler_decision(UInt64, @types.InterfaceId, UInt64) -> Result[String?, @types.Error_]
+
+pub async fn dispatch_handler_parallel(UInt64, @types.InterfaceId, UInt64) -> Result[String, @types.Error_]
+
+pub async fn dispatch_handler_waterfall(UInt64, @types.InterfaceId, UInt64, String) -> Result[String, @types.Error_]
+
+pub async fn install_child(UInt64, String, String) -> Result[Unit, @types.Error_]
+
+pub async fn start_activation(String, UInt64, String, UInt64) -> Result[UInt64, @types.Error_]
+
+pub async fn stop_activation(UInt64) -> Result[Unit, @types.Error_]
+
+pub fn supported_events() -> Array[@types.Event]
+
+pub fn supported_services() -> Array[@types.Service]
+
+pub async fn validate_config(String, String) -> Result[Unit, @types.Error_]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

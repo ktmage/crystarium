@@ -1,0 +1,78 @@
+package crystarium:plugin@0.1.0;
+
+interface types {
+  /// Error value returned across the core boundary.
+  record error {
+    kind: string,
+    detail: option<string>,
+  }
+
+  /// Plugin configuration as JSON text.
+  type config = string;
+
+  /// Requirements accumulated for one service resource.
+  resource service-context {
+    /// Returns JSON layers in application order.
+    layers: func() -> list<string>;
+  }
+}
+
+interface context {
+  use types.{error, config};
+
+  /// Per-activation context passed to a plugin.
+  resource context {
+    activation-id: func() -> u64;
+
+    /// Creates an effect for this activation. The host calls the plugin's
+    /// exported effect.create and disposes the returned effect at cleanup.
+    effect: async func() -> result<_, error>;
+
+    /// Registers a child plugin under this activation. The host resolves the
+    /// name to a permitted plugin definition.
+    install: async func(name: string, config: config) -> result<_, error>;
+
+    /// Returns a future that resolves with this activation's ID.
+    activation-future: async func() -> result<future<u64>, error>;
+
+    /// Returns a stream that yields this activation's ID and then ends.
+    activation-stream: async func() -> result<stream<u64>, error>;
+  }
+}
+
+interface effect {
+  use types.{error};
+
+  /// Cleanup handler registered by the plugin through its context.
+  resource effect {
+    dispose: async func() -> result<_, error>;
+  }
+
+  create: async func() -> result<own<effect>, error>;
+}
+
+interface start {
+  use types.{error, config};
+  use context.{context};
+
+  start: async func(context: context, config: config) -> result<_, error>;
+}
+
+interface stop {
+  use types.{error};
+
+  stop: async func() -> result<_, error>;
+}
+
+interface cleanup {
+  use types.{error};
+  use context.{context};
+
+  cleanup: async func(context: context) -> result<_, error>;
+}
+
+interface validate {
+  use types.{error, config};
+
+  validate: async func(config: config) -> result<_, error>;
+}

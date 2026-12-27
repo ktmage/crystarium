@@ -1,0 +1,9 @@
+import {
+  "ktmage/crystarium/component/gen/interface/crystarium/core/operations" @operations,
+  "ktmage/crystarium/component/async-core" @async-core,
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/context" @context,
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/types" @types,
+}
+
+warnings = "-44"
+supported_targets = "wasm"

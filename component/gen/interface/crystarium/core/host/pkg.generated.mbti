@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/component/gen/interface/crystarium/core/host"
+
+import {
+  "ktmage/crystarium/component/async-core",
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/context",
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/types",
+}
+
+// Values
+pub async fn context_for(UInt64, UInt64, @async-core.TaskGroup[Unit]) -> Result[@context.Context, @types.Error_]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

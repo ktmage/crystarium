@@ -1,0 +1,20 @@
+import {
+  "ktmage/crystarium/component/gen/interface/crystarium/core/host" @host,
+  "ktmage/crystarium/component/gen/interface/crystarium/core/operations" @operations,
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/context" @context,
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/types" @types,
+}
+
+warnings = "-44"
+supported_targets = "wasm"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: {
+    "wasm": {
+      "export-memory-name": "memory",
+      "heap-start-address": 16,
+    },
+  },
+)

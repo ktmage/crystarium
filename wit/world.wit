@@ -1,0 +1,216 @@
+package crystarium:core@0.1.0;
+
+interface operations {
+  use crystarium:plugin/types@0.1.0.{error, config, service-context};
+  use crystarium:runtime/definition@0.1.0.{plugin-definition};
+  use crystarium:runtime/types@0.1.0.{interface-id};
+
+  type runtime-id = u64;
+  type scope-id = u64;
+  type registration-id = u64;
+  type operation-id = u64;
+
+  enum state {
+    waiting,
+    starting,
+    active,
+    stopping,
+    failed,
+    removed,
+  }
+
+  enum phase {
+    start,
+    run,
+    stop,
+    request,
+    observe,
+  }
+
+  record failure {
+    instance: registration-id,
+    activation: option<u64>,
+    phase: phase,
+    cause: error,
+  }
+
+  record snapshot {
+    runtime: runtime-id,
+    scope: scope-id,
+    instance: registration-id,
+    activation: option<u64>,
+    operation: option<operation-id>,
+    state: state,
+    failures: list<failure>,
+    pending-cleanup: list<u64>,
+    pending-tasks: u32,
+  }
+
+  variant operation-result {
+    succeeded(list<snapshot>),
+    failed(tuple<list<snapshot>, list<failure>>),
+    cancelled(tuple<list<snapshot>, operation-id>),
+  }
+
+  variant event-outcome {
+    success(string),
+    failed(error),
+    cancelled,
+    skipped,
+  }
+
+  record loader-entry {
+    id: string,
+    definition: borrow<plugin-definition>,
+    config: config,
+    enabled: bool,
+  }
+
+  record loader-snapshot {
+    id: string,
+    enabled: bool,
+    instance: option<snapshot>,
+  }
+
+  resource operation {
+    id: func() -> operation-id;
+    wait: async func() -> result<operation-result, error>;
+    outcome: func() -> option<operation-result>;
+  }
+
+  resource registration {
+    id: func() -> registration-id;
+    update: async func(
+      definition: borrow<plugin-definition>,
+      config: config,
+    ) -> result<own<operation>, error>;
+    replace: async func(
+      definition: borrow<plugin-definition>,
+      config: config,
+    ) -> result<own<operation>, error>;
+    remove: async func() -> result<own<operation>, error>;
+    retry: async func() -> result<own<operation>, error>;
+    retry-stop: async func() -> result<own<operation>, error>;
+    snapshot: func() -> snapshot;
+  }
+
+  resource scope {
+    id: func() -> scope-id;
+    install: async func(
+      definition: borrow<plugin-definition>,
+      config: config,
+    ) -> result<tuple<own<registration>, own<operation>>, error>;
+    child: func() -> result<own<scope>, error>;
+    intercept: func(
+      service: interface-id,
+      condition: string,
+    ) -> result<own<scope>, error>;
+    isolate-events: func() -> result<own<scope>, error>;
+    close: async func() -> result<own<operation>, error>;
+  }
+
+  /// Applies a declared set of plugin entries to one scope.
+  resource loader {
+    reconcile: async func(entries: list<loader-entry>) -> result<_, error>;
+    snapshots: func() -> list<loader-snapshot>;
+    close: async func() -> result<_, error>;
+  }
+
+  /// Creates a loader for an open scope. The loader does not close the scope.
+  create-loader: func(scope: borrow<scope>) -> result<own<loader>, error>;
+
+  resource runtime {
+    id: func() -> runtime-id;
+    root: func() -> own<scope>;
+    close: async func() -> result<own<operation>, error>;
+  }
+
+  create-runtime: async func() -> own<runtime>;
+
+  /// Installs a child plugin under the parent activation's owned scope.
+  /// The child is stopped and cleaned up with the parent activation.
+  install-child: async func(
+    activation: u64,
+    definition: borrow<plugin-definition>,
+    config: config,
+  ) -> result<own<operation>, error>;
+
+  /// Registers one event subscription and returns its subscription id.
+  event-subscribe: async func(
+    activation: u64,
+    event-id: interface-id,
+    priority: s32,
+  ) -> result<u64, error>;
+
+  /// Dispatches one event to the registered handler activations.
+  event-dispatch: async func(
+    activation: u64,
+    event-id: interface-id,
+    token: u64,
+  ) -> result<_, error>;
+
+  /// Dispatches one bail or serial event in priority order and returns the first stop payload.
+  event-dispatch-decision: async func(
+    activation: u64,
+    event-id: interface-id,
+    token: u64,
+  ) -> result<option<string>, error>;
+
+  /// Dispatches one parallel event and returns one outcome per subscription.
+  event-dispatch-parallel: async func(
+    activation: u64,
+    event-id: interface-id,
+    token: u64,
+  ) -> result<list<event-outcome>, error>;
+
+  /// Dispatches one waterfall event. Handlers call the continuation resource
+  /// supplied by the host; the terminal value is returned when no handler remains.
+  event-dispatch-waterfall: async func(
+    activation: u64,
+    event-id: interface-id,
+    input: string,
+    terminal: string,
+  ) -> result<string, error>;
+
+  /// Continues a waterfall chain after a handler calls its continuation resource.
+  event-waterfall-continue: async func(
+    continuation: u64,
+    input: string,
+  ) -> result<string, error>;
+
+  /// Removes one event subscription.
+  event-unsubscribe: async func(subscription: u64) -> result<_, error>;
+
+  /// Selects a provider for an active consumer activation and returns the
+  /// provider's host activation id and the service context layers.
+  acquire-service: async func(
+    activation: u64,
+    service: interface-id,
+    conditions: string,
+  ) -> result<tuple<u64, own<service-context>>, error>;
+
+  /// Selects a provider for an active optional consumer activation. Returns
+  /// none when no provider is active for the optional dependency.
+  acquire-optional-service: async func(
+    activation: u64,
+    service: interface-id,
+    conditions: string,
+  ) -> result<option<tuple<u64, own<service-context>>>, error>;
+}
+
+interface host {
+  use crystarium:plugin/types@0.1.0.{error};
+  use crystarium:plugin/context@0.1.0.{context};
+
+  /// Returns the core-owned context resource for an activation token.
+  context-for: async func(token: u64, activation: u64) -> result<own<context>, error>;
+}
+
+world core {
+  import crystarium:runtime/definition@0.1.0;
+  import crystarium:runtime/host@0.1.0;
+  export host;
+  export crystarium:plugin/types@0.1.0;
+  export crystarium:plugin/context@0.1.0;
+  export operations;
+}

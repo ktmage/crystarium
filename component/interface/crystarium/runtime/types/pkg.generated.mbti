@@ -1,0 +1,89 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/component/interface/crystarium/runtime/types"
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct Error_ {
+  kind : String
+  detail : String?
+}
+#deprecated
+pub fn Error_::equal(Self, Self) -> Bool
+#deprecated
+pub fn Error_::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct Event {
+  id : InterfaceId
+  version : String
+  mode : EventMode
+}
+#deprecated
+pub fn Event::equal(Self, Self) -> Bool
+#deprecated
+pub fn Event::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum EventMode {
+  EMIT
+  BAIL
+  PARALLEL
+  SERIAL
+  WATERFALL
+}
+#deprecated
+pub fn EventMode::equal(Self, Self) -> Bool
+pub fn EventMode::from(Int32) -> Self
+#deprecated
+pub fn EventMode::not_equal(Self, Self) -> Bool
+pub fn EventMode::ordinal(Self) -> Int32
+
+#derive(Eq)
+pub(all) struct InterfaceId {
+  package_name : String
+  interface_name : String
+}
+#deprecated
+pub fn InterfaceId::equal(Self, Self) -> Bool
+#deprecated
+pub fn InterfaceId::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct Lifecycle {
+  start : Bool
+  stop : Bool
+  cleanup : Bool
+  validate : Bool
+}
+#deprecated
+pub fn Lifecycle::equal(Self, Self) -> Bool
+#deprecated
+pub fn Lifecycle::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct Requirement {
+  service : Service
+  required : Bool
+}
+#deprecated
+pub fn Requirement::equal(Self, Self) -> Bool
+#deprecated
+pub fn Requirement::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct Service {
+  id : InterfaceId
+  version : String
+}
+#deprecated
+pub fn Service::equal(Self, Self) -> Bool
+#deprecated
+pub fn Service::not_equal(Self, Self) -> Bool
+
+// Type aliases
+
+// Traits

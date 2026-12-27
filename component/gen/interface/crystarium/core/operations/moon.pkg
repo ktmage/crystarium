@@ -1,0 +1,18 @@
+import {
+  "moonbitlang/core/json" @json,
+  "ktmage/crystarium/internal/engine" @engine,
+  "ktmage/crystarium/internal/loader" @loader,
+  "ktmage/crystarium/component/interface/crystarium/runtime/host" @host,
+  "ktmage/crystarium/core/lifecycle" @lifecycle,
+  "ktmage/crystarium/core/dependency" @dependency,
+  "ktmage/crystarium/core/service" @service,
+  "ktmage/crystarium/core/identity" @identity,
+  "ktmage/crystarium/internal/core" @core,
+  "ktmage/crystarium/component/async-core" @async-core,
+  "ktmage/crystarium/component/gen/interface/crystarium/plugin/types" @types,
+  "ktmage/crystarium/component/interface/crystarium/runtime/definition" @definition,
+  "ktmage/crystarium/component/interface/crystarium/runtime/types" @types0,
+}
+
+warnings = "-44"
+supported_targets = "wasm"

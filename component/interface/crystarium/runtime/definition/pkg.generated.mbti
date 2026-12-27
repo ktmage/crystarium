@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/component/interface/crystarium/runtime/definition"
+
+import {
+  "ktmage/crystarium/component/interface/crystarium/runtime/types",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct PluginDefinition(Int32)
+pub fn PluginDefinition::drop(Self) -> Unit
+#deprecated
+pub fn PluginDefinition::equal(Self, Self) -> Bool
+pub fn PluginDefinition::event_exports(Self) -> Array[@types.Event]
+pub fn PluginDefinition::event_imports(Self) -> Array[@types.Event]
+pub fn PluginDefinition::identity(Self) -> String
+pub fn PluginDefinition::lifecycle(Self) -> @types.Lifecycle
+#deprecated
+pub fn PluginDefinition::not_equal(Self, Self) -> Bool
+pub fn PluginDefinition::provides(Self) -> Array[@types.Service]
+pub fn PluginDefinition::requires(Self) -> Array[@types.Requirement]
+
+// Type aliases
+
+// Traits
