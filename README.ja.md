@@ -41,7 +41,7 @@ Crystarium は Wasm Component Model のプラグイン基盤コアです。コ�
 - `loader` リソースは、安定した宣言 ID ごとのエントリーを適用します。変更された定義や設定を交換し、エントリーごとのスナップショットを返し、close で管理するエントリーを解除します。
 - プラグイン向けコンテキストはコアが作り、ホストランタイムがプラグインの import へ橋渡しします。プラグインはコンテキストを通じて effect を登録し、子プラグインを登録し、future を受け取り、stream を消費または drop できます。ホストは cleanup の前に effect を dispose し、子プラグインを親 activation に紐付け、drop された stream を取り消します。
 - コア、ホストランタイム、プラグインは、WIT から生成した resource、async、future、stream のバインディングを使います。テスト用の基本プラグインは effect、子プラグイン登録、future、stream、取り消しを確かめます。
-- 参照ホストのクレートは `host/` にあり、プラグインの読み込みと、実行時・登録・更新・解除・close の操作を行う `ReferenceHost` API を公開します。設定は WASI のポリシー、資源の上限、fuel、epoch によるタイムアウト、許可するサービス契約とイベント契約を扱います。ホストは診断を記録し、drop で epoch のティッカーを止めます。テストのシナリオは `tests/host/` からこのクレートを使います。
+- 参照ホストのクレートは `host/` にあり、プラグインの読み込みと、実行時・登録・更新・解除・close の操作を行う `ReferenceHost` API を公開します。設定は WASI のポリシー、資源の上限、fuel、epoch によるタイムアウト、許可するサービス契約とイベント契約を扱います。ホストは診断を記録し、drop で epoch のティッカーを止めます。テストのシナリオは `tests/host/` からこのクレートを使います。Crystal Harness の Wasmtime 版ホストは、この参照ホストのクレートを土台に Crystal Harness 側のリポジトリで実装します。
 - コアは JavaScript と native のターゲットを持ちません。参照ホストとテスト用プラグインは Rust と Wasmtime で作り、テストのシナリオは `tests/` 配下に置きます。
 
 ## 移行状況

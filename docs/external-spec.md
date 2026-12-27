@@ -33,7 +33,7 @@ Crystarium は、Wasm Component で作ったプラグインを組み合わせて
 
 ## WIT の例を動かす
 
-`host` の参照ホストと `tests/plugins` のテスト用プラグインを使って、WIT の境界を実際に動かす。参照ホストは Rust と Wasmtime、プラグインは Rust で作り、コアは MoonBit から Wasm Component に生成する。テストのシナリオは `tests/host` に置く。
+`host` の参照ホストと `tests/plugins` のテスト用プラグインを使って、WIT の境界を実際に動かす。参照ホストは Rust と Wasmtime、プラグインは Rust で作り、コアは MoonBit から Wasm Component に生成する。テストのシナリオは `tests/host` に置く。Crystal Harness の Wasmtime 版ホストは、この参照ホストのクレートを土台に、Crystal Harness 側のリポジトリで実装する。
 
 ### 実行環境
 
@@ -434,7 +434,7 @@ waterfall 方式では、最初の handler が継続 resource を呼ぶたびに
 
 ## 実行環境と互換性
 
-コアのターゲットは Wasm だけである。Crystarium は JavaScript と native のターゲット、SDK、公式サンプル、プラグインの manifest、独自のビルドツールを提供しない。参照ホストとプラグインは `tests/` に置き、製品のサンプルや SDK ではない。
+コアのターゲットは Wasm だけである。Crystarium は JavaScript と native のターゲット、SDK、公式サンプル、プラグインの manifest、独自のビルドツールを提供しない。参照ホストは `host/`、プラグインは `tests/` に置き、製品のサンプルや SDK ではない。
 
 ### 対応環境
 

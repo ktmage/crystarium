@@ -29,11 +29,11 @@ WIT is the official boundary. Crystarium supplies the core and WIT; it does not 
 - Plugin manifests and a custom build tool
 - Official examples and SDKs
 
-Only the model in which a host loads multiple Wasm components and replaces them while running is supported. The reference host and plugins under `tests/` are fixtures, not product examples or SDKs.
+Only the model in which a host loads multiple Wasm components and replaces them while running is supported. The reference host under `host/`, and plugins under `tests/`, are fixtures, not product examples or SDKs.
 
 ## Run a WIT example
 
-Use the reference host under `host/` and the test plugins under `tests/plugins` to run the WIT boundary. The reference host is written in Rust and Wasmtime, the plugins in Rust, and the core is built from MoonBit as a Wasm component. Test scenarios are under `tests/host`.
+Use the reference host under `host/` and the test plugins under `tests/plugins` to run the WIT boundary. The reference host is written in Rust and Wasmtime, the plugins in Rust, and the core is built from MoonBit as a Wasm component. Test scenarios are under `tests/host`. The Wasmtime host for Crystal Harness is built on this reference host crate in the Crystal Harness repository.
 
 ### Environment
 
@@ -434,7 +434,7 @@ To retry startup, call `retry` on the failed registration. To retry shutdown, ca
 
 ## Environments and compatibility
 
-The core targets Wasm only. Crystarium does not provide JavaScript or native targets, an SDK, official examples, a plugin manifest, or its own build tool. The reference host and plugins under `tests/` are fixtures, not product examples or SDKs.
+The core targets Wasm only. Crystarium does not provide JavaScript or native targets, an SDK, official examples, a plugin manifest, or its own build tool. The reference host under `host/`, and plugins under `tests/`, are fixtures, not product examples or SDKs.
 
 ### Supported environments
 
