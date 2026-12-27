@@ -2,8 +2,8 @@
   <img src="site/assets/readme-banner.svg" width="100%" alt="Crystarium">
 </h1>
 <p align="center">
-  <strong>A plugin framework for MoonBit</strong><br>
-  Add, replace, and stop plugins without restarting your application.
+  <strong>A WIT-first plugin framework core for Wasm components</strong><br>
+  Register, replace, and stop Wasm Component plugins while the host keeps running.
 </p>
 <p align="center">
   <a href="https://github.com/ktmage/crystarium/actions/workflows/ci.yml"><img src="https://github.com/ktmage/crystarium/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
@@ -12,158 +12,98 @@
   <img src="https://img.shields.io/badge/Status-Experimental-orange.svg" alt="Status: Experimental">
 </p>
 <p align="center">
-  <a href="https://ktmage.github.io/crystarium/docs/en/getting-started.html"><strong>Get started</strong></a> ·
-  <a href="https://ktmage.github.io/crystarium/docs/en/">Documentation</a> ·
-  <a href="https://ktmage.github.io/crystarium/docs/en/external-spec.html">API reference</a> ·
-  <a href="https://ktmage.github.io/crystarium/?lang=en">Website</a> ·
+  <a href="wit/world.wit">WIT contracts</a> ·
+  <a href="docs/requirements.md">Requirements</a> ·
+  <a href="docs/design-decisions.md">Design decisions</a> ·
+  <a href="docs/internal-spec.md">Internal specification</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 <p align="center">English | <a href="README.ja.md">日本語</a></p>
 
 > [!WARNING]
-> Crystarium is experimental. Features and documentation may be incomplete. API stability, security, and continued maintenance are not guaranteed.
+> Crystarium is experimental. Its public boundary is the WIT contract and the core Wasm Component. API stability, security, and continued maintenance are not guaranteed.
 
-Plugins register operations and their cleanup with a context. For example, if two plugins register `help` and `echo` respectively, stopping the plugin that registered `help` leaves `echo` available.
+Crystarium is a plugin framework core for the Wasm Component Model. The core is a Wasm Component, and plugins are Wasm Components. Their boundary is defined by WIT, not by a language-specific API.
 
-A service is a function or value that a plugin exposes to other plugins. Crystarium waits until the required services are available before starting a plugin. When a service provider's configuration or implementation changes, Crystarium also restarts the plugins that depend on it.
+The core decides dependency resolution, provider selection, startup and shutdown order, event delivery order and modes, and when to cancel work. The host runtime loads and instantiates components, links imports, provides operating-system capabilities and sandboxing, and executes the calls requested by the core. Crystarium does not provide an SDK, official samples, a plugin manifest, or a build tool. The WIT files and the core are the official boundary.
 
-You can embed Crystarium in command-line tools, desktop applications, and other hosts. Crystarium is based on Cordis's [Context Paradigm](https://arxiv.org/pdf/2608.25512v1) but is not API-compatible with Cordis.
+The previous JavaScript and native targets, the SDK and build/distribution prototype, the proof-of-concept host, and the examples have been removed. The public boundary is WIT; the MoonBit packages remain as internal implementation.
 
 ## Features
 
-- Register the same plugin multiple times, each with its own configuration and state.
-- Identify services with typed keys and access functions or values provided by other plugins.
-- Group nested operations with `ctx.with_effect` and dispose of that group independently with `EffectHandle.dispose()`. Tasks, resources, subscriptions, and child plugins are cleaned up together.
-- Group lifetimes with `scope.child()` and isolate service resolution for individual keys with `scope.isolate(key.realm())`. Sibling scopes can share a provider by using the same realm.
-- Supply service metadata with `scope.intercept`. Services can also use `ServiceContext.effect` to bind their own operations to the caller's lifetime.
-- Dispatch events sequentially or in parallel. Other modes support stopping dispatch early or letting each handler invoke the next one.
-- Request cancellation of asynchronous work, such as network operations, when a plugin stops. Wait for that work to finish and for cleanup, such as closing files, to complete.
-- Retry failed cleanup from the point of failure. Completed cleanup is not repeated, and the pending configuration update or removal can resume.
-- Pass a declarative configuration to the loader to apply changes using stable entry IDs. Unchanged instances keep running, and a failed update triggers an attempt to restore the previous configuration.
-- Inspect plugin state, selected service providers, errors, and the results of configuration changes.
+- Core operations are WIT functions. They cover runtimes, scopes, registrations, loaders, operations, retries, and shutdown recovery.
+- The host owns plugin definitions. A definition's stable identity is the SHA-256 of the final component bytes, and its metadata includes provided and required services and lifecycle exports.
+- The core resolves service dependencies and restarts consumers when a provider is updated.
+- For the test echo service, the host obtains the selected provider and service context from the core, calls the provider's `create`, and bridges the service resource to the consumer. The host runtime passes a service resource directly when its execution environment supports it, and otherwise implements a consumer-facing service resource and forwards calls to the provider. The test contract makes `client.get`, `optional-client.get`, and service operations async. The host currently copies the core service context layers into a host service context. The layers place the usage conditions passed to `get` first, followed by scope usage conditions from `scope.intercept`, from outer to inner scope. An optional consumer starts without a provider; when the provider appears, the core restarts the consumer and its `optional-client.get` returns `Some`. When the provider's `create` fails, the host returns the error to `client.get` and drops the service context; the test host verifies this cleanup. A consumer can acquire and call a service during cleanup while the provider remains active.
+- The host calls a plugin's validation before the core applies a registration, update, or replacement. Stop and cleanup failures resume from the failed step through `retry_stop`.
+- Plugins may omit any lifecycle export. The test host runs a start-only plugin and a plugin without a start export; missing lifecycle steps are completed without calling an absent export.
+- The core records event subscriptions and orders them by ascending priority and registration order. Test sender and receiver plugins use the emit-style `test:tick-events` contract: the host calls the typed handler, dropping a subscription resource stops later delivery, and stopping an activation removes its subscriptions.
+- A `loader` resource applies a declared set of entries by stable declaration ID, replaces changed definitions or configurations, keeps per-entry snapshots, and removes its entries on close.
+- Plugin context resources are created by the core and bridged to plugins by the host runtime. Plugins can register effects, install child plugins, receive futures, and consume or drop streams through the context. The host disposes effects before cleanup, ties child plugins to the parent activation, and cancels dropped streams.
+- The core, host runtime, and plugins use resource, async, future, and stream bindings generated from WIT. The test basic plugin exercises effects, child plugin registration, futures, streams, and cancellation.
+- The core has no JavaScript or native target. Test hosts and test plugins are built with Rust and Wasmtime under `tests/`.
 
-The host implements code loading through `Resolver`. `Loader.reload` prepares all definitions before replacing running plugins and preserves the current configuration if loading fails. File watching and loaders for arbitrary JavaScript or Wasm binaries are not included.
+## Migration status
 
-Service authors are responsible for ensuring that cleanup reverses an operation's changes and that independent operations can be reordered without changing the result. Crystarium retains and executes the cleanup functions. It does not automatically undo data already sent externally or changes to shared state outside its control. For events where order matters, priorities and instance registration order are preserved across restarts.
+The following are implemented and covered by the component tests: the core WIT operations for runtimes, scopes, registrations, loaders, and operations; async operations; host-owned definitions, the core's notification when no registration uses a definition, and host release and regeneration of definitions and component instances; per-registration component instances; configuration validation; stop and cleanup recovery; the plugin context bridge with effects, child plugin registration, futures, streams, and cancellation; declared configuration reconciliation through the loader; optional lifecycle exports; the emit-style event subscription and dispatch protocol with typed sender and receiver plugins, including event scope separation; provider selection, service context acquisition with scope usage conditions, optional-client acquisition, provider creation failure cleanup, cleanup-time service acquisition, typed service calls in the test echo service, host bridging of service resources, and bridging v0.1.0 and v0.2.0 echo contracts; the core's retrieval of the host's supported service and event contract set; service dependency resolution; and consumer restarts after a provider update.
 
 ## Documentation
 
-Browse the [documentation](https://ktmage.github.io/crystarium/docs/en/) or read the [full specification](docs/external-spec.en.md) on GitHub. Each page links to its Japanese version.
+- [WIT contracts](wit/)
+- [Requirements](docs/requirements.md)
+- [Design decisions](docs/design-decisions.md)
+- [Internal specification](docs/internal-spec.md)
 
-- [Run the clock example](https://ktmage.github.io/crystarium/docs/en/getting-started.html)
-- [API reference](https://ktmage.github.io/crystarium/docs/en/external-spec.html)
-- [Startup and shutdown](https://ktmage.github.io/crystarium/docs/en/lifecycle.html)
-- [Errors and recovery](https://ktmage.github.io/crystarium/docs/en/errors.html)
-
-See the [documentation build instructions](docs/README.md) to update the pages.
+The public documentation site is generated from the WIT-boundary external specification.
 
 ## Supported targets
 
-CI uses **MoonBit 1.0.0-rc2** (`moonc` build `ca74ebe6d`) to test JavaScript (`js`) on Node.js 26.13.0 and WebAssembly (`wasm`) on MoonBit's `moonrun`. A [minimum supported MoonBit version](https://ktmage.github.io/crystarium/docs/en/compatibility.html) has not been set.
+The core supports only the Wasm target. JavaScript and native targets are not provided.
+
+The component checks use MoonBit 1.0.0-rc2, Rust 1.100.1 for the test host, Rust 1.94.0 with `wasm32-wasip2` for test plugins, wit-bindgen 0.64.1, wasm-tools 1.264.0, Wasmtime 52.0.1, and Node.js 26.13.0 for documentation checks.
 
 ## Development setup
 
-[mise.toml](mise.toml) specifies the versions and installation methods for MoonBit, Node.js, actionlint, turtles, and Z3. This configuration and CI target macOS on Apple Silicon.
+[mise.toml](mise.toml) specifies MoonBit, Node.js, and actionlint. The core, host, and plugin builds also need Rust and the WIT tools.
 
-Install [mise](https://mise.jdx.dev/getting-started.html) and clone the repository. Review `mise.toml` before running `mise trust`:
+Install [mise](https://mise.jdx.dev/getting-started.html) and Rust with rustup, then run:
 
 ```sh
-git clone https://github.com/ktmage/crystarium.git
-cd crystarium
 mise trust
 mise install
 mise exec -- moon update
+rustup toolchain install 1.100.1
+rustup toolchain install 1.94.0 --target wasm32-wasip2
+cargo +1.100.1 install --locked --version 0.64.1 wit-bindgen-cli
+cargo +1.100.1 install --locked --version 1.264.0 wasm-tools
 ```
 
-## Running the examples
+The test host uses the toolchain selected by [tests/host/rust-toolchain.toml](tests/host/rust-toolchain.toml). The test plugin crates select Rust 1.94.0 and the `wasm32-wasip2` target.
 
-The [clock service example](examples/clock/main.mbt) registers one plugin that provides a time value and another that prints it to the terminal.
+## Running the component tests
+
+Run the component tests from the repository root:
 
 ```sh
-mise exec -- moon run examples/clock --target js
-mise exec -- moon run examples/clock --target wasm
+sh tools/test_component.sh
 ```
 
-Both commands print:
+The script builds the core Wasm Component with MoonBit, embeds its WIT metadata, builds the Rust test plugins for the basic plugin, the echo service provider and required and optional consumers, the start-only plugin, the no-start plugin, and the event sender and receiver plugins, validates the components with wasm-tools, runs Rust unit tests, and runs the Rust/Wasmtime test host. The host tests cover registration, update, removal, per-registration component instances, configuration validation, recovery from stop and cleanup failures, service dependency resolution, consumer `client.get` through the core provider selection, provider `create` with a service context, a typed echo call, service resource and service context disposal, restarting a consumer after a provider update, an optional consumer that starts without a provider and restarts when the provider appears, scope usage conditions in service context layers, service context cleanup when provider `create` fails, service acquisition during cleanup, the core's notification when no registration uses a plugin definition, host release of definitions and component instances and their regeneration on reuse, the core's retrieval of the host's supported contract set, loader reconciliation with configuration replacement and validation rejection, a start-only plugin without stop, cleanup, or validate exports, a plugin without a start export, and typed event delivery through the sender and receiver plugins, including priority order, registration order, subscription removal, activation cleanup, and event scope separation.
 
-```text
-12:00
-13:00
-```
-
-The display plugin can be registered first: it waits until the clock service is available. Registering the clock produces `12:00`; updating its configuration restarts the plugins and produces `13:00`. The example then shuts down all registered plugins.
-
-See the example's [moon.pkg](examples/clock/moon.pkg) for the required package imports. Import `Runtime`, `Plugin`, and `ServiceKey` from the public API package at the module root, `ktmage/crystarium`. The `adapters/async_driver` package implements the `Driver` contract using MoonBit task groups to start and cancel asynchronous work requested by Crystarium.
-
-The [revision update example](examples/reload/main.mbt) keeps plugins running when the same configuration is reapplied and updates the service and its consumer only when the revision changes. Its Resolver selects from prepared definitions to demonstrate the same update flow on JavaScript and Wasm.
+To regenerate the MoonBit bindings from WIT first, run:
 
 ```sh
-mise exec -- moon run examples/reload --target js
-mise exec -- moon run examples/reload --target wasm
+sh tools/generate_component.sh
 ```
-
-Both commands print two lines: `v1` and `v2`. The [command registry](extensions/commands/commands.mbt) demonstrates an extension that uses the service API to register operations and removes them when the consumer stops, without changes to Crystarium's core.
-
-`child()` does not isolate service resolution. Migrate code that needs the previous fallback to parent providers to `shadow()`, or use `isolate()` for strict isolation. Use `isolate_events()` to separate event dispatch channels.
-
-## Wasm plugins in other languages
-
-The [experimental PoC](poc/wasm-plugins/README.md) connects independently built Rust and TypeScript Components to Crystarium. It exercises ordinary file APIs, access denial, service-provider changes, and cleanup on a Node.js host. Its setup and tests are separate from the core checks below.
-
-The [SDK, build, and distribution prototype](sdk/README.md) extends this to Rust, TypeScript, and Python with `hybrid`, `wasm-only`, and `native-embedded` artifacts. Its build and tests are also separate from the core checks below.
 
 ## Tests and static checks
 
-Run the following commands from the Crystarium repository root. CI uses the same commands.
+CI runs the same checks as:
 
 ```sh
-mise run ci js
-mise run ci wasm
+mise run ci
 ```
 
-The [mise `ci` task](mise.toml) checks formatting and workflow syntax, then tests the validation tools themselves. It checks package dependency directions, verifies that generated interfaces and documentation are current, and runs Crystarium's tests and examples on the selected target.
+The task checks MoonBit formatting for the maintained packages, Rust formatting for the test host and test plugins, workflow syntax, the documentation tool tests and generated documentation, regenerates the component bindings, type-checks the MoonBit workspace for Wasm, and runs the component tests.
 
-| Tests | What they verify |
-| --- | --- |
-| Package tests | Individual features return the expected results. |
-| [Public API integration tests](tests/integration/) | Registration, configuration changes, shutdown, and other operations work together. |
-| [Generated operation sequences](tests/sequences/) | Overlapping updates and removals wait for cleanup to finish and leave unrelated plugins running. |
-| [Compile-fail tests](tests/compile_fail/) | The compiler rejects incorrect types and access to private fields. |
-| [Mutation tests](tools/mutations.mbt) | Tests detect changes that turtles makes to the identifier limit check and the loader's entry comparison. |
-| [Proofs of runtime functions](tools/proofs.mbt) | The identifier successor and the lifecycle decision function satisfy their postconditions for every input. |
-| [Context Paradigm proofs](tests/context_paradigm/) | If each undo restores the state just before its operation, undoing in reverse order restores the initial state. Independent operations can be undone in any order. |
-
-Run `mise run prove` to check just the proofs. CI runs them once, in the JS job. The cleanup proofs use a [model of recorded operations](tests/context_paradigm/history.mbt). The [command tests](extensions/commands/composition_test.mbt) check that the actual registry can still run `echo` after `help` is removed.
-
-The test runner compares the number of planned tests with the number completed. Compile-fail tests first compile a valid example, then check that an invalid example is rejected at the expected location for the expected reason.
-
-[GitHub Actions](.github/workflows/ci.yml) runs these checks on pushes and when pull requests are opened or updated. JavaScript and WebAssembly run in separate jobs, so their results can be inspected independently. Manual runs are also supported.
-
-## Source layout
-
-| Directory | Responsibility |
-| --- | --- |
-| [loader](loader/) | Apply declarative configuration changes, update revisions, and restore configurations after failures. |
-| [extensions/commands](extensions/commands/) | Provide reversible command registration as a service. |
-| [docs](docs/) | External specification, site navigation, and development notes that are not rendered on the site. |
-| [tools](tools/) | Run checks and benchmarks in a separate MoonBit module and generate documentation with Node.js. |
-| [crystarium (module root)](./) | Public API for plugin authors and host applications: `Runtime`, `Plugin`, `Context`, `Scope`, `Handle`, and the service and event contracts. |
-| [internal/engine](internal/engine/) | Hold runtime state, schedule changes, and drive startup, shutdown, and recovery. |
-| [core/dependency](core/dependency/) | Resolve service providers and determine shutdown order from dependencies. |
-| [core/service](core/service/) | Store service values and return typed references. |
-| [core/lifecycle](core/lifecycle/) | Request cancellation, wait for asynchronous work to finish, and run cleanup. |
-| [core/event](core/event/) | Register event handlers and invoke them using the selected dispatch mode. |
-| [core/identity](core/identity/) | Issue identifiers for plugins, operations, and other managed objects. |
-| [adapters/async_driver](adapters/async_driver/) | Execute asynchronous work using MoonBit task groups. |
-
-Each package's `pkg.generated.mbti` lists its public types and functions.
-
-The host application implements networking, file operations, and configuration storage. Crystarium itself does not send configuration or diagnostic data to external services.
-
-## Contributing
-
-You can [open an issue](https://github.com/ktmage/crystarium/issues/new/choose) or send a pull request in English or Japanese. The [contributing guide](CONTRIBUTING.md) explains how to reproduce a bug, run focused tests, and update the docs. For security issues, follow the [private reporting instructions](SECURITY.md) instead.
-
-## License
-
-[MIT License](LICENSE). Copyright ktmage.
+The old MoonBit tests and the verification tools that depended on them have been removed. The WIT boundary tests in `tests/` are the test suite.

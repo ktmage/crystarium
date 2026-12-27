@@ -8,7 +8,7 @@ Issues and pull requests are welcome in English or Japanese. You can send a smal
 
 Search [existing issues](https://github.com/ktmage/crystarium/issues) first. If you find a match, add any new reproduction steps there. Otherwise, [open an issue](https://github.com/ktmage/crystarium/issues/new/choose).
 
-- **Bug:** Include the Crystarium commit, `mise exec -- moon version --all`, the target (`js` or `wasm`), and a minimal example. For lifecycle bugs, show the order of registration, updates, and stops, then compare the expected and actual output. Remove secrets and personal paths from logs.
+- **Bug:** Include the Crystarium commit, `mise exec -- moon version --all`, the command you ran, and a minimal reproduction. For lifecycle bugs, show the order of registration, updates, and stops, then compare the expected and actual output. Remove secrets and personal paths from logs.
 - **Documentation:** Link to the page and section, name the language, and tell us which step was unclear or gave a different result.
 - **Feature or API change:** Start with the plugin or host behavior you need. A short example of the code you want to write helps us discuss tradeoffs before you implement it.
 
@@ -17,36 +17,36 @@ Search [existing issues](https://github.com/ktmage/crystarium/issues) first. If 
 ## Make a code change
 
 1. [Fork the repository](https://github.com/ktmage/crystarium/fork). Follow the [development setup](README.md#development-setup), cloning your fork instead of the upstream repository. The pinned tools and CI run on macOS on Apple silicon.
-2. Create a branch from `main`. From the repository root, run `mise exec -- moon run examples/clock --target js`. You should see `12:00` and then `13:00`, each on its own line.
-3. For a bug fix, add a test that fails before the fix. Put package-specific tests beside the code and tests that combine public APIs in [tests/integration](tests/integration/).
+2. Create a branch from `main`. From the repository root, run `sh tools/test_component.sh`. It builds the core WIT component and the Rust test plugins, then runs the Rust/Wasmtime test host.
+3. For a bug fix at the WIT boundary, add a test in the [Rust test host](tests/host/) or a fixture plugin in [tests/plugins](tests/plugins/).
 
-To run just the integration tests, use the target that reproduces the problem:
+Format the hand-maintained MoonBit packages with the same paths as CI:
 
 ```sh
-mise exec -- moon test tests/integration --target js
-mise exec -- moon test tests/integration --target wasm
+mise exec -- moon fmt . core internal loader component/async
 ```
 
-Format the code with `mise exec -- moon fmt`. If an interface changed, run `mise exec -- moon info` and review the `pkg.generated.mbti` diffs rather than editing those files by hand. For the separate [tools module](tools/), use `mise exec -- moon -C tools fmt` and `mise exec -- moon -C tools info`.
+Do not edit generated bindings under `component/gen`, `component/interface`, or `component/async-core` by hand. Regenerate them with `sh tools/generate_component.sh`. If a hand-written interface changes, run `mise exec -- moon info --target wasm` and review the `pkg.generated.mbti` diffs rather than editing those files by hand.
 
 Before submitting code, run the [same checks as CI](README.md#tests-and-static-checks):
 
 ```sh
-mise run ci js
-mise run ci wasm
+mise run ci
 ```
 
 ## Update the documentation
 
 For README edits, keep the [English](README.md) and [Japanese](README.ja.md) versions in sync. No site build is needed for changes to the README or community guides.
 
-For the documentation site, you only need Node.js. In a fresh clone, edit the [Japanese source](docs/external-spec.md) and [English translation](docs/external-spec.en.md). Keep headings, examples, and API signatures aligned. If you add or move a page, update the [manifest](docs/manifest.json). From the repository root, run:
+For the documentation site, you only need Node.js. In a workspace with local notes, edit the [Japanese source](.docs/crystarium/local/外部仕様書_Crystarium.md) and the [English translation](docs/external-spec.en.md). Keep headings, code blocks, tables, lists, and links aligned. If you add or move a page, update the [manifest](docs/manifest.json). From the repository root, run:
 
 ```sh
-node tools/build_docs.js
+node tools/build_docs.js --from-local
 node tools/build_docs.js --check
 node --test tools/build_docs.test.js
 ```
+
+In a fresh clone without local notes, edit [docs/external-spec.md](docs/external-spec.md) and [docs/external-spec.en.md](docs/external-spec.en.md) and generate with `node tools/build_docs.js`.
 
 Commit the generated [pages](site/docs/) with the source changes. Do not edit the generated HTML directly. See the [build instructions](docs/README.md) if your workspace also has local source documents.
 

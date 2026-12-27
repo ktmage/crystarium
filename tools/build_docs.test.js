@@ -26,11 +26,7 @@ function checkout(t) {
   for (const source of [
     "tools/build_docs.js", "tools/vendor/marked.cjs", "site/index.html",
     "site/assets/style.css", "site/assets/docs.css", "site/assets/docs.js",
-    SPEC, EN, "docs/manifest.json", "examples/clock/moon.pkg",
-    "examples/clock/main.mbt", "examples/reload/main.mbt", "pkg.generated.mbti",
-    "internal/engine/pkg.generated.mbti", "loader/pkg.generated.mbti",
-    "extensions/commands/pkg.generated.mbti", "adapters/async_driver/pkg.generated.mbti",
-    ...fs.globSync("core/*/pkg.generated.mbti", { cwd: ROOT }),
+    SPEC, EN, "docs/manifest.json",
   ]) {
     write(source, fs.readFileSync(join(ROOT, source)));
   }
@@ -91,8 +87,8 @@ test("links and fragment pairs point to the same sections in both languages", t 
   const en = "site/docs/en/getting-started.html";
   assert.equal(fragments(ja).get("登録と更新のコード"), "registration-and-updates");
   assert.equal(fragments(en).get("registration-and-updates"), "登録と更新のコード");
-  assert.match(read(en), /href="services\.html#typed-keys"/);
-  assert.match(read("site/docs/en/index.html"), /href="getting-started\.html#run-the-clock-example"/);
+  assert.match(read(en), /href="services\.html#services-and-dependencies"/);
+  assert.match(read("site/docs/en/index.html"), /href="getting-started\.html#run-a-wit-example"/);
   write(en, "stale");
   build(["--check"], "最新ではありません: site/docs/en/getting-started.html");
 });
@@ -109,19 +105,20 @@ test("missing or broken English links on the landing page block publication", t 
 test("only an explicit local build updates the snapshot", t => {
   const { file, read, write, build } = checkout(t);
   const before = read(SPEC);
-  const extra = "\n```text\n## Not a page\n```\n\n[API](#operation)\n";
-  write(LOCAL, before + extra);
+  const extra = lang => "\n```text\n## Not a page\n```\n\n[API](#" +
+    (lang === "ja" ? "api-リファレンス" : "api-reference") + ")\n";
+  write(LOCAL, before + extra("ja"));
   build([], "--from-local");
   build(["--check"], "--from-local");
   assert.equal(read(SPEC), before);
   build(["--from-local"], "日英");
   assert.equal(read(SPEC), before);
-  write(EN, read(EN) + extra);
+  write(EN, read(EN) + extra("en"));
   build(["--from-local"]);
   assert.deepEqual(fs.readFileSync(file(SPEC)), fs.readFileSync(file(LOCAL)));
-  const html = read("site/docs/compatibility.html");
+  const html = read("site/docs/status.html");
   assert.ok(html.includes("## Not a page"));
-  assert.ok(html.includes('href="operation.html#operation"'));
+  assert.ok(read("site/docs/en/status.html").includes('href="external-spec.html#api-reference"'));
   build(["--check"]);
 });
 
@@ -130,7 +127,7 @@ test("rejects unmapped sections, ambiguous IDs and nonpublic links", t => {
   const original = read(SPEC);
   for (const [extra, message] of [
     ["## New page", "manifest.json"],
-    ["### Operation", "重複"],
+    ["### API リファレンス", "重複"],
     ["[Missing](#missing-target)", "参照する節がありません"],
     ["[Private](internal-spec.md)", "公開対象外"],
   ]) {
@@ -139,29 +136,13 @@ test("rejects unmapped sections, ambiguous IDs and nonpublic links", t => {
   }
 });
 
-test("API and example drift block local publication", t => {
-  const { read, write, build } = checkout(t);
-  const before = read(SPEC);
-  for (const [original, changed, message] of [
-    ["Runtime::new(Driver)", "Runtime::new(Unit)", "公開 API の差分"],
-    ['install(fixed_clock, "12:00")', 'install(fixed_clock, "15:00")', "実行例"],
-  ]) {
-    write(LOCAL, before.replaceAll(original, changed));
-    build(["--from-local"], message);
-    assert.equal(read(SPEC), before);
-  }
-});
-
-test("English sections, API, examples and links are checked independently", t => {
+test("English sections and links are checked independently", t => {
   const { read, write, build } = checkout(t);
   const spec = read(EN);
   for (const [original, changed, message] of [
     ["## Using Crystarium", "## Other", "manifest.json"],
     ["### Registration and updates", "#### Registration and updates", "日英"],
-    ["Runtime::new(Driver)", "Runtime::new(Unit)", "公開 API の差分"],
-    ['install(fixed_clock, "12:00")', 'install(fixed_clock, "15:00")', "実行例"],
-    ["loader.reconcile([entry])", "loader.reconcile([])", "日英"],
-    ["(#api-reference)", "(#operation)", "日英のリンク先"],
+    ["(#api-reference)", "(#events)", "日英のリンク先"],
     ["(#api-reference)", "(#not-translated)", "参照する節がありません"],
     ["(#api-reference)", "(internal-spec.md)", "公開対象外"],
   ]) {
@@ -173,7 +154,7 @@ test("English sections, API, examples and links are checked independently", t =>
 
 test("asset URLs change with their contents", t => {
   const { read, write, build } = checkout(t);
-  const cssUrl = () => read("site/docs/runtime.html").match(/docs\.css\?v=[0-9a-f]{10}/)[0];
+  const cssUrl = () => read("site/docs/core.html").match(/docs\.css\?v=[0-9a-f]{10}/)[0];
   build();
   const before = cssUrl();
   write("site/assets/docs.css", "/* changed */\n");

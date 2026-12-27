@@ -4,7 +4,9 @@
 
 Crystariumを実装・保守する開発者に向けて、コードの分割、各部品が保持するデータ、部品間の呼び出しを定める。Crystariumは、アプリケーションからプラグインの登録や変更を受け付け、必要なサービスに応じて起動と停止を進める。
 
-公開APIはモジュール直下の`crystarium/`に置き、内部エンジンは`internal/engine/`に分ける。公開APIの`Runtime`、`Plugin`、`Context`、`Scope`、`Handle`は、内部エンジンの`Engine`と`ActivationPort`を包み、利用者から見える操作と結果を提供する。以下の内部の説明では、特に断らない限りエンジンの型を中心に記す。
+公開境界は WIT で、MoonBit の実装 API は `internal/core/` に置き、内部エンジンは `internal/engine/` に分ける。実装 API の `Runtime`、`Plugin`、`Context`、`Scope`、`Handle` は、内部エンジンの `Engine` と `ActivationPort` を包み、WIT アダプタから使う操作と結果を提供する。以下の内部の説明では、特に断らない限りエンジンの型を中心に記す。
+
+Wasm Component と WIT の境界への移行を進めている。Crystarium のコアを Wasm Component として公開し、ホストランタイムとプラグインの境界、およびコアとホストランタイムの境界を WIT で定める。MoonBit の実装パッケージは internal の下に置き、コアのターゲットは wasm だけにした。sdk/、poc/wasm-plugins/、examples/、旧 MoonBit テストと旧検証ツールは削除した。以下の現在の実装の説明と、後述の「Wasm Component と WIT」を区別して読む。
 
 内部の仕事を三つに分ける。
 
@@ -58,11 +60,26 @@ Crystariumを実装・保守する開発者に向けて、コードの分割、�
 | オペレーション | 一件の登録・変更・解除の要求について、進行状況と完了結果を調べるために返される値 | 時計の設定変更を要求した後、その完了を待つために使う | <code>Operation</code> |
 | 可逆な副作用 | 登録や資源の取得による変更と、その変更を取り消す処理の組。所有者の終了時、または個別の要求で取り消す |  | <code>EffectHandle</code> |
 
+### Wasm Component と WIT
+
+| 用語 | 意味 | 例 | 対応する識別子 |
+| --- | --- | --- | --- |
+| WIT | WebAssembly Component のインターフェイス定義。サービス、イベント、ライフサイクルの契約をパッケージとバージョン付きで書く | `crystarium:clock@0.1.0` |  |
+| Wasm Component | WIT の interface を実装した Wasm のバイナリ | 時計プラグインの `plugin.wasm` |  |
+| コア | Crystarium のうち、依存解決、起動・停止、サービスの対応、イベントの配信順序、取り消しの順序と契機を持つ Wasm Component |  |  |
+| ホストランタイム | ホストのうち、Component の instantiate、import のリンク、OS 機能の提供、サンドボックス、コアが指定した呼び出しの実行を担当する部分。Crystarium の判断を決めない |  |  |
+| プラグイン定義 | ホストランタイムが WIT のリソースとして作り、所有するプラグインの定義。コアは借用して読む。安定した同一性、提供・利用するサービス、ライフサイクル、イベントの import と export を持つ |  |  |
+| プラグイン向けコンテキスト | コアが WIT で export し、ホストランタイムがプラグインの import にリンクする interface |  |  |
+| service resource | サービス操作を持つ WIT のリソース。provider が consumer の service 取得ごとに作る |  |  |
+| service context | コアが service resource ごとに作る、利用条件の層を持つ WIT のリソース |  |  |
+| event contract | emitter interface、handler interface、subscribe interface をまとめたイベントの WIT 契約 |  |  |
+| subscription | イベントの購読を表すホスト実装の WIT リソース。プラグインが所有し、drop で解除する |  |  |
+
 ## コードの構成
 
 ### 内部エンジンの分担
 
-`crystarium/`は公開APIを提供し、`internal/engine/`がアプリケーションからの要求とプラグインの起動・停止をつなぐ。次の図は、内部エンジンの部品と呼び出し方向を示す。プラグインの非同期処理が終わると、完了を記録する関数をキューへ渡し、再び次の動作を判断する。
+`internal/core/`は実装APIを提供し、`internal/engine/`がWITアダプタからの要求とプラグインの起動・停止をつなぐ。次の図は、内部エンジンの部品と呼び出し方向を示す。プラグインの非同期処理が終わると、完了を記録する関数をキューへ渡し、再び次の動作を判断する。
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 360}}}%%
@@ -78,16 +95,16 @@ flowchart TB
 
 図中の名前は`.mbt`ファイルに対応する。何を読むかは、変更したい振る舞いから選べる。
 
-| 変更したいこと | 実装を読む入口 | 確かめるテスト |
-| --- | --- | --- |
-| 登録と設定の検証 | [runtime.mbt](../internal/engine/runtime.mbt)、[registration.mbt](../internal/engine/registration.mbt) | [install_test.mbt](../tests/integration/install_test.mbt)、[型の検査](../tests/compile_fail/) |
-| 変更要求の受付と引き継ぎ | [commands.mbt](../internal/engine/commands.mbt) | [recovery_overlap_test.mbt](../tests/integration/recovery_overlap_test.mbt) |
-| 状態の更新と通知の順序 | [command_queue.mbt](../internal/engine/command_queue.mbt) | [command_queue_wbtest.mbt](../internal/engine/command_queue_wbtest.mbt) |
-| 現在の状態から次の動作を選ぶ | [policy/reconcile.mbt](../internal/policy/reconcile.mbt) | [reconcile_wbtest.mbt](../internal/policy/reconcile_wbtest.mbt)、[動作の事後条件](../internal/policy/reconcile.mbtp) |
-| 複数の変更の進行と、影響する対象の算出 | [scheduling.mbt](../internal/engine/scheduling.mbt)、[change_targets.mbt](../internal/engine/change_targets.mbt) | [concurrency_test.mbt](../tests/integration/concurrency_test.mbt)、[queued_provider_changes_test.mbt](../tests/integration/queued_provider_changes_test.mbt) |
-| 起動・中断・終了の実行 | [starting.mbt](../internal/engine/starting.mbt)、[stopping.mbt](../internal/engine/stopping.mbt) | [shutdown_test.mbt](../tests/integration/shutdown_test.mbt)、[execution_boundaries_test.mbt](../tests/integration/execution_boundaries_test.mbt) |
-| 完了通知の受け付けと、失敗後の停止 | [transitions.mbt](../internal/engine/transitions.mbt)、[failures.mbt](../internal/engine/failures.mbt) | [transitions_wbtest.mbt](../internal/engine/transitions_wbtest.mbt)、[failures_test.mbt](../tests/integration/failures_test.mbt) |
-| 要求の結果と、外から取得する情報 | [operations.mbt](../internal/engine/operations.mbt)、[diagnostics.mbt](../internal/engine/diagnostics.mbt) | [operation_results_test.mbt](../tests/integration/operation_results_test.mbt)、[diagnostics_test.mbt](../tests/integration/diagnostics_test.mbt) |
+| 変更したいこと | 実装を読む入口 |
+| --- | --- |
+| 登録と設定の検証 | [runtime.mbt](../internal/engine/runtime.mbt)、[registration.mbt](../internal/engine/registration.mbt) |
+| 変更要求の受付と引き継ぎ | [commands.mbt](../internal/engine/commands.mbt) |
+| 状態の更新と通知の順序 | [command_queue.mbt](../internal/engine/command_queue.mbt) |
+| 現在の状態から次の動作を選ぶ | [policy/reconcile.mbt](../internal/policy/reconcile.mbt) |
+| 複数の変更の進行と、影響する対象の算出 | [scheduling.mbt](../internal/engine/scheduling.mbt)、[change_targets.mbt](../internal/engine/change_targets.mbt) |
+| 起動・中断・終了の実行 | [starting.mbt](../internal/engine/starting.mbt)、[stopping.mbt](../internal/engine/stopping.mbt) |
+| 完了通知の受け付けと、失敗後の停止 | [transitions.mbt](../internal/engine/transitions.mbt)、[failures.mbt](../internal/engine/failures.mbt) |
+| 要求の結果と、外から取得する情報 | [operations.mbt](../internal/engine/operations.mbt)、[diagnostics.mbt](../internal/engine/diagnostics.mbt) |
 
 共有する`Instance`と`Activation`は`state.mbt`、要求の進行を記録する`Change`は`operations.mbt`に定義する。どの記録を誰が更新するかは[状態を変更する場所](#状態を変更する場所)と[記録と変更の担当](#記録と変更の担当)に示す。
 
@@ -97,9 +114,8 @@ flowchart TB
 
 | パッケージ | 担当する処理 | 主な型 |
 | --- | --- | --- |
-| `crystarium/` | 公開APIを提供し、アプリケーションとプラグインの入口になる | `Runtime`、`Plugin[C]`、`Context`、`Scope`、`Handle` |
-| `loader/` | 宣言IDごとの構成を比較し、変更と失敗時の復元を進める | `Loader`、`Entry`、`ModuleEntry`、`Resolver` |
-| `extensions/commands/` | 呼び出し元が所有するコマンドの登録と解除を実装する | `CommandRegistry`、`Commands` |
+| `internal/core/` | MoonBit の実装 API を提供し、WIT のアダプタとローダーが使う | `Runtime`、`Plugin[C]`、`Context`、`Scope`、`Handle` |
+| `internal/loader/` | 宣言IDごとの構成を比較し、変更と失敗時の復元を進める | `Loader`、`Entry`、`ModuleEntry`、`Resolver` |
 | `internal/engine/` | 要求を受け付け、起動・停止を進め、結果を返す | `Engine`、`ActivationPort`、`BoundPlugin`、`Operation` |
 | `internal/policy/` | 起動、停止、待機、何もしない、のいずれかを選ぶ | `NextAction` |
 | `core/dependency/` | サービスの提供元を探し、停止する順序を求める | `ScopeTree`、`ProviderIndex`、`DependencyGraph` |
@@ -107,14 +123,18 @@ flowchart TB
 | `core/lifecycle/` | タスクの中断と終了を区別し、登録された終了関数を実行する | `TaskSet`、`EffectScope`、`Driver` |
 | `core/event/` | 登録された関数を、イベントの方式に従って呼ぶ | `EventDispatcher`、方式ごとのキー、`Invocation` |
 | `core/identity/` | 対象ごとに異なる型の識別子を発行する | `InstanceId`、`ActivationId`など |
-| `adapters/async_driver/` | `Driver`契約をMoonBitのタスクグループで実装する | `Driver` |
 
-次の矢印は、パッケージが参照してよい方向を示す。`core/`の四つの担当は、互いを参照しない。`internal/engine/`は`core/`の各ドメインと`internal/policy/`を参照する。`internal/policy/`は他のパッケージを参照しない。`crystarium/`は`internal/engine/`と契約型を参照する。`loader/`と`extensions/commands/`は`crystarium/`だけを参照する。`adapters/async_driver/`は`core/lifecycle/`の`Driver`契約を実装する。非同期処理には標準ライブラリの`moonbitlang/core/async`を使う。
+次の矢印は、パッケージが参照してよい方向を示す。`core/`の四つの担当は、互いを参照しない。`internal/engine/`は`core/`の各ドメインと`internal/policy/`を参照する。`internal/policy/`は他のパッケージを参照しない。`internal/core/`は`internal/engine/`と契約型を参照する。`internal/loader/`は`internal/core/`だけを参照する。WIT のアダプタは`internal/core/`、`internal/loader/`、`internal/engine/`を参照する。非同期処理には WIT から生成した`component/async-core`を使う。
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 360}}}%%
 flowchart TD
-    Public["crystarium<br/>公開API"] --> Engine["internal/engine<br/>要求と全体の進行"]
+    WIT["Wasm Component / WIT<br/>公開境界"] --> Adapter["component/gen<br/>WITアダプタ"]
+    Adapter --> Core["internal/core<br/>実装API"]
+    Adapter --> Loader["internal/loader<br/>構成の適用"]
+    Adapter --> Engine["internal/engine<br/>要求と全体の進行"]
+    Core --> Engine
+    Loader --> Core
     Engine --> Policy["internal/policy<br/>次の動作の判断"]
     Engine --> Dependency["dependency<br/>探索と停止する順序"]
     Engine --> Service["service<br/>値と参照の保持"]
@@ -127,24 +147,27 @@ flowchart TD
     Event --> Identity
 ```
 
-他のパッケージの内部フィールドは`priv`で隠す。公開する配列やマップを通じて内部を書き換えられないよう、状態の取得ではコピーを返す。各パッケージの`moon.pkg`が参照先を定め、[依存方向の検査](../tools/architecture.mbt)が`moon tree`の出力を照合する。
+他のパッケージの内部フィールドは`priv`で隠す。公開する配列やマップを通じて内部を書き換えられないよう、状態の取得ではコピーを返す。各パッケージの`moon.pkg`が参照先を定める。
 
 ### ファイル配置
 
-以下はCrystariumリポジトリからの相対パスである。公開APIはモジュール直下の`crystarium/`、内部エンジンは`internal/engine/`に置く。内部エンジンでは、受付、判断、状態の変更、非同期関数の実行を別のファイルへ置く。テストは、対象パッケージ内の`*_test.mbt`と`*_wbtest.mbt`、公開APIを組み合わせる`tests/integration/`に置く。操作順序を生成するテストは`tests/sequences/`に分ける。
+以下はCrystariumリポジトリからの相対パスである。公開境界は WIT とコアの Wasm Component であり、MoonBit の実装パッケージは `internal/` に置く。WIT アダプタは `component/gen/`、内部エンジンは `internal/engine/` に置く。内部エンジンでは、受付、判断、状態の変更、非同期関数の実行を別のファイルへ置く。WIT 境界のテストは `tests/host/` と `tests/plugins/` に置く。
 
 ```text
-crystarium/
-├ context.mbt                Contextの公開API
-├ exports.mbt                契約型の再公開
-├ handle.mbt                 Handleの公開API
-├ plugin.mbt                 Plugin[C]と設定・宣言の検証
-├ runtime.mbt                Runtimeの公開API
-└ scope.mbt                  Scopeの公開API
 internal/
+├ core/
+│ ├ context.mbt             Contextの実装API
+│ ├ exports.mbt             契約型の再公開
+│ ├ handle.mbt              Handleの実装API
+│ ├ plugin.mbt              Plugin[C]と設定・宣言の検証
+│ ├ runtime.mbt             Runtimeの実装API
+│ └ scope.mbt               Scopeの実装API
+├ loader/
+│ ├ entries.mbt             宣言の型とスナップショット
+│ ├ loader.mbt              構成の適用、変更、復元
+│ └ modules.mbt             モジュール参照と解決
 ├ policy/
-│ ├ reconcile.mbt            次の動作を選ぶ純粋関数
-│ └ reconcile.mbtp           動作ごとの必要十分条件
+│ └ reconcile.mbt            次の動作を選ぶ純粋関数
 └ engine/
   ├ runtime.mbt              Engine、Scope、Handleと登録の入口
   ├ registration.mbt         BoundPluginと設定・宣言の検証
@@ -196,7 +219,6 @@ core/
 │ └ waterfall.mbt            nextによる前後の処理と中断の伝達
 └ identity/
   ├ identifiers.mbt          再利用しない識別子の発行
-  ├ identifiers.mbtp         次の番号と上限の事後条件
   ├ realm.mbt                サービスの領域の識別子
   └ extends.mbt              識別子の比較と表示
 ```
@@ -370,7 +392,7 @@ sequenceDiagram
 
 ### 宣言した構成の差分適用
 
-`loader/entries.mbt`の`Entry`は宣言ID、`Plugin[Json]`、設定、有効状態を保持する。`loader.mbt`は最後に成功した宣言と、実際のハンドルを別に保持する。IDの検査と全設定の検証後、不要な登録の解除、変更した定義の交換、新規登録を順に行う。変更のないIDはハンドルと実行を維持する。
+`internal/loader/entries.mbt`の`Entry`は宣言ID、`Plugin[Json]`、設定、有効状態を保持する。`internal/loader/loader.mbt`は最後に成功した宣言と、実際のハンドルを別に保持する。IDの検査と全設定の検証後、不要な登録の解除、変更した定義の交換、新規登録を順に行う。変更のないIDはハンドルと実行を維持する。
 
 同じローダーへの要求は`Mutex`で直列化する。適用と復元はキャンセルから保護する。失敗した適用の後は成功済みの宣言を同じ差分処理で適用し直す。終了失敗は`retry_stop`で再開し、成功済みの終了処理を繰り返さない。復元も失敗すると`dirty`を残し、次回は復元を先に行う。復元は実行を作り直すため、停止中の状態や外部への出力は観測できる。
 
@@ -400,57 +422,137 @@ sequenceDiagram
 
 ## 実行環境との接続
 
-外部の非同期ライブラリには依存せず、各パッケージが標準ライブラリの`moonbitlang/core/async`を読み込む。`Driver`は、非同期関数と完了通知を受け取り、中断を求めるハンドルを返す。`adapters/async_driver/`は、MoonBitのタスクグループを使ってこの操作を実装する。
+コアの非同期処理は、WIT から生成した `component/async-core` のタスクグループと待機条件を使う。`Driver`は、非同期関数と完了通知を受け取り、中断を求めるハンドルを返す。WIT のアダプタは生成 async-core のタスクグループでドライバーを作る。MoonBit 公開 API 向けのドライバーは削除した。
 
 起動処理が戻った後も、`EffectScope`が常駐タスクを保持する。個々のタスクのエラーは完了通知へ変換する。タスクグループの一つのエラーを理由に、無関係なプラグインを一律に中断しない。開始前に中断されたタスクは、プラグインの関数を呼び始めない。
 
 | ターゲット | 検証に使う環境 | 検証する範囲 |
 | --- | --- | --- |
-| `js` | Node.js | コア、実際の非同期ドライバー、公開APIを組み合わせた処理 |
-| `wasm` | MoonBit付属の`moonrun` | 同じテストと、同じ完了件数の照合 |
+| `wasm` | Rust と Wasmtime のテスト用ホスト | コアの Wasm Component、WIT 境界、ホストとプラグインの接続 |
 
-`wasm-gc`、native、ブラウザー固有のI/Oは、この検証に含めない。コードを読み込むホストとの境界は、次の設計に従う。
+`js` と `native` のターゲットは削除した。コアは `wasm` だけを対象にする。`wasm-gc`、native、ブラウザー固有のI/Oは、この検証に含めない。旧 MoonBit API のテストは削除した。テストは WIT 境界の Rust ホストで行う。コードを読み込むホストとの境界は、後述の「Wasm Component と WIT」に従う。
 
 `Operation.wait`の制限は、プラグインのコンテキストから作られたスコープ・ハンドル・オペレーションに付けた印で判断する。ホストは`Engine.observe_operation`で待機用の参照を得られる。`OperationCell`に記録した生成元のランタイムの識別子を照合し、別のランタイムでは待機制限を解除させない。ホストの参照をプラグインへ直接持ち込む経路まで、実行中のコルーチンから自動検出する仕組みではない。
 
-### コードを読み込むホストの設計
+### コードを読み込むホストの設計（移行前）
 
-実装済みの境界は`Resolver(ModuleRef) -> Plugin[Json]`である。ファイルの監視と実行形式への読み込みは、ホスト側で実装する。以下はその接続設計であり、ファイルを直接読み込むアダプターを実装・検証済みとするものではない。
+現行の実装済みの境界は `Resolver(ModuleRef) -> Plugin[Json]` である。ファイルの監視と実行形式への読み込みはホスト側で実装する。移行後は、ホストランタイムが WIT の境界でプラグイン定義を渡し、型付きのサービス呼び出し、イベント、取り消し、設定の変換を担当する。この節の接続は移行前のものであり、Wasm Component と WIT の境界に置き換える。
 
-| 項目 | JavaScriptホスト | WebAssemblyホスト |
+## Wasm Component と WIT
+
+この節は、Crystarium のコアを Wasm Component として公開し、ホストランタイムとプラグインの境界を WIT で定める設計を記す。コア、WIT、テスト用ホストとプラグインの一部は実装した。MoonBit の実装パッケージは internal の下に置き、公開 API は WIT の境界だけにした。ここに挙げる部品、名前、配置は実装済みのものと、将来の機能拡張として残るものを含む。
+
+### 部品の分担
+
+Crystarium の判断はコアに置く。ホストランタイムは、コンポーネントを実行するための基盤とリンカであり、Crystarium の判断を持たない。プラグインのビルドは、各言語の既存のツールチェーンに任せる。Crystarium は SDK、公式サンプル、manifest、独自のビルドツール、静的合成の wasm-only、hybrid、native-embedded を提供しない。
+
+| 部品 | 担当 | 担当しないこと |
 | --- | --- | --- |
-| 新しいリビジョンの準備 | リビジョンごとのES moduleを読み込み、公開記述を検証する | ホストが新しいモジュールをコンパイル・生成し、exportとABIを検証する |
-| Crystariumへ渡す値 | ホストと同じCrystariumの型・キーを使う`Plugin[Json]`へ変換する | 呼び出しをホストへ転送する`Plugin[Json]`をホスト側で組み立てる |
-| モジュール間の識別 | ホストが発行したサービスキーを共有する | 文字列等のプロトコルIDをホストが型付きキーへ対応付ける |
-| 古いリビジョンの解放 | 旧実行の終了まで参照を保持し、完了後にホストの参照を外す | 旧実行の終了までモジュールと資源を保持し、完了後に解放する |
+| Crystarium コア | 登録、依存解決、提供元の選択、起動・停止の順序、サービスの対応、イベントの配信順序と方式の適用、取り消しの順序と契機を決める Wasm Component。プラグイン向けコンテキストを export する | プラグインやホストの実装言語、OS 機能、Component の instantiate を知らない |
+| ホストランタイム | Component の読み込みと instantiate、import のリンク、OS 機能の提供、サンドボックス、コアが指定した呼び出しの実行、完了と失敗の報告 | 依存解決、提供元の選択、起動・停止の順序、イベント配信、取り消しの契機を決めない |
+| プラグイン | WIT のサービス契約とプラグイン向けコンテキストだけを使う Wasm Component。登録ごとに新しいインスタンスを作る | コアとホストランタイムの WIT を直接 import しない。ほかのプラグインの言語や実行方式を知らない |
 
-[MoonBitのFFI](https://docs.moonbitlang.com/en/latest/language/ffi.html)はバックエンドごとに接続方法を定め、Wasmでは外部とのやり取りをホストが実装する。この条件から、Crystariumの型付きオブジェクトやキーを独立したWasmインスタンスへそのまま渡す方式を採らない。ホスト側で対応を作る設計とする。
+ホストランタイムは、対応するサービス契約とイベント契約、それらの版をビルド時に固定し、wit-bindgenなどの既存のWITツールでclient interface、emitter interface、subscribe interfaceを実装し、providerのcreateとhandler interfaceの呼び出しを用意する型付きコードを作る。Crystariumはホスト向けの生成ツールを提供しない。ホストは、対応する集合にないサービス契約やイベント契約を使うプラグインを受け付けない。
 
-HMRのホストは変更を検知したら新しいリビジョンを作り、ビルドとABI検査を終えてから`reload`する。Resolver内の評価ではアプリケーションの登録や通信を開始しない。旧リビジョンの依存先を使う終了処理が終わるまで、旧リビジョンのコードを破棄しない。新しいリビジョンが起動に失敗したときは、ローダーが保持する旧定義で復元する。OSやJavaScriptエンジンがコードの領域を直ちに解放することまでは契約に含めない。
+### WIT パッケージ
+
+WIT は `crystarium:` 名前空間を使い、次のパッケージに分ける。各パッケージは版を持つ。
+
+| パッケージ | 内容 |
+| --- | --- |
+| `crystarium:core` | コアがホストに提供する操作と、登録、Operation のリソース |
+| `crystarium:runtime` | ホストランタイムがコアに提供する、プラグイン定義、アクティベーション、インスタンスの生成と解放、import のリンク、OS 機能、呼び出しと取り消しの実行。プラグイン定義はホストが所有し、コアは借用して読む。アクティベーションはホストが作り、コアは ID で扱う |
+| `crystarium:plugin` | プラグインが実装する開始・停止と、コアが export するプラグイン向けコンテキストと service context。設定、非同期、取り消し、ストリーム、共通のエラー型 |
+| `crystarium:<service>` | 各サービスの契約。`service` interface の `service` resource、`provider` interface、必須依存用の `client` interface、任意依存用の `optional-client` interface。サービス ID はパッケージ名と `service` interface 名で表す |
+| `crystarium:<name>-events` | イベント契約。イベントごとの emitter interface `<event>`、handler interface `<event>-handler`、subscribe interface `<event>-subscribe`。イベント ID はパッケージ名と emitter interface 名で表す |
+
+コア、ホストランタイム、プラグインの WIT の初版を置いた。実行時、スコープ、登録、起動、Operation、設定検証、停止失敗と cleanup 失敗からの再開、構成の差分適用、任意ライフサイクル、ホストランタイムの起動、停止、終了処理、設定検証のコマンドを実装した。サービス契約の WIT と、コアによる提供元の依存解決、provider の更新に伴う consumer の再起動を実装した。テスト用の emit 方式イベント契約 `test:tick-events` を定め、テスト用の送信・受信プラグインと、コア・ホストによる型付き handler の配信、購読 resource の drop、activation 停止時の購読解除、イベント scope の分離を実装した。bail 方式のイベント契約 `tick-bail`、serial 方式のイベント契約 `tick-serial` と、最初の stop までの配送も実装した。parallel 方式のイベント契約 `tick-parallel` と、handler ごとの結果を集める配送も実装した。waterfall 方式のイベント契約 `tick-waterfall` と、ホストの継続 resource を使う配送も実装した。テスト用の echo 契約で client.get、optional-client.get、provider の create、型付きの service 呼び出し、service context の受け渡しを、コアの provider 選択とホストの service resource ラッパーで実装した。プラグイン向けコンテキストに effect、子プラグイン登録、future、stream を追加し、テスト用ホストと基本プラグインで確かめた。v0.1.0 と v0.2.0 の echo 契約の橋渡しも実装した。スコープの利用条件は WIT の `scope.intercept` で設定でき、service context の層に入る。provider の create が失敗したときは、service resource を作らず service context を破棄することを、テスト用ホストで確かめた。終了処理中は client interface から service を取得でき、コアは CleanupContext を使う。プラグインの cleanup はプラグイン向けコンテキストを受け取り、ホストは activation ID を持つコンテキストを渡す。テスト用ホストは provider を起動したまま consumer を削除し、cleanup で service を取得して呼び出すことを確かめた。コアは登録の状態変化を観測して定義の利用数を数え、最後の登録が解除されたときに `definition-unused` でホストに定義の利用終了を通知する。テスト用ホストは通知を受けて定義とコンポーネントインスタンスを解放し、再利用時に生成し直すことを確かめた。ホストは対応するサービス契約とイベント契約、それらの版を `supported-services` と `supported-events` でコアへ示し、コアは実行時作成で取得することをテスト用ホストで確かめた。ホストランタイムは、実行環境が service resource の直接渡しを支持する場合は直接渡し、そうでない場合はホスト所有の service resource で包んで転送する。テスト用ホストは Wasmtime 52 のホストリンカが直接渡しを支持しないため、転送方式を使う。サービス ID とイベント ID は WIT のパッケージ名と interface 名を使い、Crystarium 独自のキーを WIT の境界へ持ち込まない。`crystarium:` 名前空間は Crystarium の契約に予約し、第三者のサービス契約とイベント契約は独自の名前空間を使う。ホストは対応する契約の集合を選ぶ。版は、同じメジャー版を互換、0.x の間は同じマイナー版を互換として照合する。
+
+### WIT の生成と実行の制約
+
+MoonBit の WIT 生成と Wasm Component 化は、wit-bindgen 0.64.1、MoonBit 1.0.0-rc2、wasm-tools 1.264.0、テスト用ホストの Wasmtime 52.0.1 で行う。テスト用ホストが使う Wasmtime の版を上げるときは、生成器と Component の検証をやり直す。
+生成器は resource、async func、future、stream を扱う。error-context は扱わず、future や stream を返す関数は async にする。固定長リストと future や stream は組み合わせない。エクスポートした resource のメソッドと dtor の `self` は rep なので、`self.rep()` と `self.drop()` を呼ばず、`self.0` を使う。
+コアの非同期処理は生成された async-core のタスクグループと待機条件を使う。標準ライブラリの async はコンポーネントの async export から使わない。async export が渡す background-group に、ランタイムの寿命を持つタスクを保持する。
+ホストの import 実装から、コアがその import を待っている間に同じコアの別 export を呼べる。プラグイン向けコンテキストの操作をホストからコアへ転送し、コアが作ったコンテキスト資源のハンドルをホストが保持する。
+コアの WIT の待機にはタイムアウトを付けない。ホストが待機を打ち切るかどうかを決める。
+同期の WIT export から async-core のタスクを spawn すると、コンポーネントのタスクがないため trap する。async export が受け取る TaskGroup を保持し、別の async export から spawn することはできる。そのため、Operation を作るコアの WIT 関数を async にし、ホストが await してハンドルと Operation を受け取る。id や snapshot の参照と scope.child は同期のままにする。
+コアは、登録、更新、置換で受け取ったプラグイン定義の借用ハンドルを、呼び出しの終わりに明示的に drop する。借用ハンドルを残したまま export を終えると、コンポーネントのランタイムが失敗する。
+コアは `crystarium:runtime/host` の start-activation、stop-activation、cleanup-activation、definition-unused、supported-services、supported-events、dispatch-handler、dispatch-handler-decision、dispatch-handler-parallel、dispatch-handler-waterfall、create-effect、install-child、activation-future、activation-stream を import し、プラグインの起動、停止、終了処理、定義の解放通知、対応契約の取得、プラグイン向けコンテキストの effect、子プラグイン登録、future、stream、イベント handler の呼び出しを行う。起動時には起動トークンとプラグイン向けコンテキストを対応付ける。コアは `crystarium:core/host` の context-for を export し、ホストはトークンから `crystarium:plugin/context` の context resource を取得する。ホストは取得した context resource を保持し、プラグインの context import を実装し、起動と終了処理の呼び出しに activation の context resource を渡し、終了処理後に解放する。
+
+プラグイン向けコンテキストの context resource には activation-id に加えて effect、install、activation-future、activation-stream を置く。effect はホストがプラグインの effect interface の create を呼んで effect resource を保持し、cleanup の前に dispose する。install はホストが名前をプラグイン定義に対応付けてコアの install-child を呼び、コアが親 activation の所有する scope に子プラグインを登録する。activation-future と activation-stream はホストが WIT の future と stream を作って返し、プラグインが消費する。コアの context resource のこれらの操作は、ホストの create-effect、install-child、activation-future、activation-stream を呼ぶ。テスト用ホストはプラグインの context import を独自の HostContext resource で実装し、同じ操作をホスト側で行う。
+コアは、プラグイン定義が提供・要求するサービスを、WIT のパッケージ名と interface 名から内部のサービスキーへ対応付ける。同じサービス ID の提供と要求には同じキーを使う。コアは提供するサービスごとに依存解決用のサービスキーを持ち、provider の起動時に提供を登録する。consumer が要求するサービスは、コアの依存解決が提供元を選び、必須の依存では provider が起動するまで consumer の起動を待たせる。任意の依存では provider がなくても consumer を起動し、provider が追加されると選択が変わった consumer を起動し直す。consumer の service 取得ごとに、コアは provider の activation と service context を返す。テスト用のホストは必須の client.get でコアの `acquire-service` を、任意の optional-client.get で `acquire-optional-service` を呼ぶ。`acquire-optional-service` は provider が起動していなければ none を返す。選ばれた provider の create にホストの service context を渡し、provider の service resource を包んで consumer に返す。consumer の service 呼び出しはホストが provider の service resource へ転送する。テスト用ホストは `test:echo@0.1.0` と `test:echo@0.2.0` の双方に対応し、v0.2.0 の consumer が v0.1.0 の provider を取得するときは、v0.2.0 の service resource の呼び出しを v0.1.0 の service resource へ変換して転送する。version の確認はホストの定義作成時に行い、対応する版の集合は supported-services でコアへ示す。service context の layers は `client.get` の利用条件の後に、`scope.intercept` で設定したスコープの利用条件を外側から内側の順に入れる。終了処理中は CleanupContext から service を取得できる。ホストランタイムは、実行環境が直接渡しを支持する場合は直接渡し、そうでない場合は転送する。テスト用のホストは、Component の型情報の import と export からプラグイン定義のサービス、要求、ライフサイクル、イベントの import と export を読む。対応するサービス契約の版を、同じメジャー版、0.x では同じマイナー版を互換として判定する。対応しないサービス契約、対応しない版、対応しないイベント契約を持つ Component からは定義を作らない。現在は `test:echo@0.1.0`、`test:echo@0.2.0`、`test:tick-events@0.1.0` に対応する。ホストは activation の終了で stop を呼び、成功後に cleanup を呼ぶ。コアは stop の失敗で cleanup を呼ばず、再試行で stop から再開する。ホストの stop と cleanup は冪等で、成功済みの関数を呼び直さない。activation とコアの context resource は、stop と cleanup の両方が成功した後に解放する。コアは、プラグイン定義の lifecycle の validate が真なら、Scope.install、Registration.update、Registration.replace で、エンジンへ定義を適用する前に `validate-config` を呼ぶ。ホストは定義の identity に対応するプラグインの validate を呼び、エラーをそのまま返す。検証に失敗した要求は登録や変更を増やさない。
+
+### リソースの所有
+
+| 作る側 | リソース | 使う側 |
+| --- | --- | --- |
+| ホストランタイム | プラグイン定義、アクティベーション、インスタンスのハンドル | ホストが所有する。コアは登録・更新の呼び出しでプラグイン定義の借用ハンドルを受け取り、サービス ID、ライフサイクル、安定した同一性を読む。アクティベーションのハンドルは持たず、ID で開始・停止・解放を指示する |
+| コア | 登録、Operation、プラグイン向けコンテキスト、service context、エフェクトのハンドル | ホストは登録と Operation と service context を扱い、プラグインはコンテキストを使う |
+| provider のプラグイン | consumer の service 取得ごとの service resource、サービスインターフェイスの実装、プラグインの状態 | consumer は service resource のメソッドを呼ぶ。ホストは consumer の service 取得時に provider の create を呼ぶ |
+
+WIT のリソースは、実装した側が破棄処理を担い、own<resource> を受け取った側がハンドルを所有して解放する。service resource は provider が実装し、consumer が所有する。service context はコアが実装し、provider の service resource が所有する。プラグイン定義はホストランタイムが所有し、コアは登録・更新の呼び出しで借用ハンドルを受け取って読む。コアはハンドルを保持せず、定義の生成を指示しない。コアは定義を使う登録がなくなったことを `definition-unused` でホストに伝え、ホストが最後の利用後に破棄する。アクティベーションはホストランタイムが作り、所有する。コアはハンドルを持たず、ホストが発行する ID で開始・停止・解放を指示する。コアとホストは、後始末のためだけに別の owned handle を持たない。
+
+ホストランタイムは、プラグインのコンテキスト import をコアの export にリンクし、service の client interface または optional-client interface を実装する。consumer の service 取得ごとに、ホストはコアの required または optional の取得操作を呼び、provider が選ばれたときだけ provider の create を service context 付きで呼ぶ。
+
+### コマンドと事実
+
+ホストランタイムは、プラグイン定義とアクティベーションを作り、登録・更新時に定義の借用ハンドルをコアに渡す。コアは、登録ごとのインスタンスの生成、提供元サービスの結び付け、開始、停止、解放、イベントハンドラの呼び出し、WIT ハンドルの取り消しをホストランタイムに命令する。ホストは、consumer が client.get を呼ぶたびにコアに service context を求め、コアは consumer の状態と提供元の対応を確かめて作る。ホストは、イベント契約の subscribe interface で受け付けた購読の登録と解除をコアに伝える。コアは購読を順序付ける。ホストランタイムは、インスタンスの生成結果、import の充足可否、開始と停止の完了、失敗した段階、実行中の呼び出しとイベント処理の終了、終了処理の残り、service resource の解放、ハンドルの取り消し結果を返す。
+
+コアは、プラグイン定義の安定した同一性を使って、登録をまたいだ定義の同一性と変更を判断する。定義リソースの identity は、ホストランタイムが読み込んだ最終的な Component のバイト列の SHA-256 とする。ホストランタイムはコアの命令なしに提供元を選ばず、起動と停止の順序を変えない。
+
+### コアが公開する操作
+
+コアは Wasm Component として、実行時の作成、プラグインの登録・更新・解除、宣言した構成の差分適用、状態の参照、閉鎖、起動の再試行、終了処理の再開を WIT で公開する。Operation を作る操作は async 関数で、ホストが await してハンドルと Operation を受け取る。Operation の wait は async 関数で、完了を待つときに呼べる。呼び出し側は、完了を待つか、状態を参照するかを選べる。
+
+差分適用は `operations` interface の `loader` resource で行う。`create-loader` でスコープに結び付け、`reconcile` に宣言 ID、プラグイン定義の借用ハンドル、JSON 設定、有効・無効の一覧を渡す。`reconcile` は各定義をホスト経由で検証してから、登録・交換・解除をコアの操作で適用する。定義の同一性と設定の比較、直前の構成への復元はローダーが受け持ち、`snapshots` でエントリーと登録の状態を返し、`close` で管理する登録を解除する。ローダーはホストから渡されたスコープ自体を閉じない。
+
+イベントでは `operations` interface に `event-subscribe`、`event-dispatch`、`event-dispatch-decision`、`event-dispatch-parallel`、`event-dispatch-waterfall`、`event-waterfall-continue`、`event-unsubscribe` を公開する。購読は activation ID、イベント ID、優先度、イベント scope を持ち、配信は送信元の activation のイベント scope と一致する購読だけを優先度の小さい順、同じ優先度では登録順に並べる。配信はホストの `dispatch-handler` に handler activation、イベント ID、token を渡し、ホストが型付き handler を呼ぶ。bail 方式と serial 方式ではホストの `dispatch-handler-decision` を使い、stop 値を文字列として受け取って最初の stop で打ち切る。bail と serial は WIT の handler がどちらも非同期なので、同じ操作で配送し、イベント定義の方式で区別する。parallel 方式ではホストの `dispatch-handler-parallel` を使い、購読ごとの handler 呼び出しを並行に開始して購読順に結果を集め、成功値は文字列、エラーは failed の結果として受け取る。waterfall 方式では、コアが `event-dispatch-waterfall` で最初の handler を呼び、ホストが継続 resource の呼び出しから `event-waterfall-continue` を呼んで次の handler を選び、終端値または途中の handler の戻り値を返す。テスト用の emit、bail、serial、parallel、waterfall 方式の契約をテスト用の送信・受信プラグインで実装した。購読 resource の drop はホストが保留し、次の `event-dispatch` の前にコアへ反映する。activation の停止時は、コアがその activation の購読を解除する。イベント scope は WIT の `scope.isolate-events` で分け、通常の子スコープは親のイベント scope を継承する。イベント scope の分離はテスト用ホストで確かめた。
+
+サービス取得では `operations` interface に `acquire-service` と `acquire-optional-service` を公開する。consumer の activation、service ID、`client.get` の利用条件を受け取り、`acquire-service` は必須の取得として選んだ provider のホスト activation ID と service context を返し、`acquire-optional-service` は provider が起動していなければ none、起動していれば provider の activation ID と service context を返す。コアは `context-for` でホスト activation ID と内部の activation context を対応付け、consumer が宣言した service key で provider を選ぶ。service context には `client.get` の利用条件の後に、`scope.intercept` で設定したスコープの利用条件を外側から内側の順に layer として入れる。テスト用のホストは service context の layers をホストの service context に写し、選ばれた provider の create を呼び、provider の service resource を包んで consumer に返す。provider の create が失敗したときは、ホストがエラーを client.get に返し、service resource を作らず service context を破棄する。テスト用のホストは、provider の設定で create を失敗させ、service context の作成数と破棄数が一致することを確かめる。終了処理中はコアの CleanupContext を使って service を取得する。テスト用のホストは現在の activation を保って cleanup の client.get をコアへ届け、provider を起動したまま consumer を削除し、cleanup で service を取得して呼び出すことを確かめる。ホストランタイムは、実行環境が service resource の直接渡しを支持する場合は直接渡し、そうでない場合はホスト所有の service resource で包んで転送する。テスト用ホストは Wasmtime 52 のホストリンカが直接渡しを支持しないため、転送方式を使う。
+
+スナップショットと失敗の activation は、ホストが start-activation で発行した ID を返す。ホストがまだ発行していない内部 activation は None とする。コアは内部の activation ID とホスト発行 ID を開始時に一度だけ対応付ける。
+
+### プラグインとの境界
+
+プラグインは Wasm Component として、サービス契約、イベント契約、`crystarium:plugin` のコンテキストを使う。ホストランタイムは Component の WIT の import/export から、提供・利用するサービスとイベント、必要な権限を読み、プラグイン定義リソースを作る。manifest は持たない。
+
+- コアはプラグイン向けのコンテキストを export し、ホストランタイムがプラグインの import にリンクする。プラグインは `crystarium:core` と `crystarium:runtime` を直接 import しない。
+- プラグイン定義リソースは、identity、provides、requires、lifecycle、event-imports、event-exports を読み取る。identity は Component の最終的なバイト列の SHA-256 で、登録 ID、設定、有効・無効、ファイルパス、インスタンス ID を含めない。provides は提供するサービスの ID と版、requires は利用するサービスの ID、版、必須か任意か、lifecycle は開始・停止・終了処理・設定検証の有無、event-imports と event-exports はイベント ID、版、方式を返す。
+- プラグイン定義とアクティベーションはホストランタイムが作り、所有する。コアは登録・更新の呼び出しでプラグイン定義の借用ハンドルを受け取って読み、ハンドルを保持せず、定義の生成を指示しない。コアは定義を使う登録がなくなったことを `definition-unused` でホストに伝え、ホストランタイムは最後の利用後に定義を解放する。コアはアクティベーションのハンドルを持たず、ホストが発行する ID で開始・停止・解放をホストランタイムに指示する。アクティベーションは一回の実行ごとに作り、終了処理の完了後にホストランタイムが解放する。
+- プラグイン向けコンテキストには、エフェクト、子プラグイン登録、終了処理、非同期、取り消し、ストリームを含める。context resource は activation-id、effect、install、activation-future、activation-stream を持ち、プラグインは effect interface を export する。サービスの提供は provider interface の export、取得は client interface または optional-client interface の import で表す。イベントの購読はイベント契約の subscribe interface で表す。
+- サービス契約には、service resource、provider interface、必須依存用の client interface、任意依存用の optional-client interface を置く。consumer は client interface または optional-client interface を import し、get の引数で利用条件を渡して、service resource または option<service> を受け取る。必須か任意かは consumer の WIT import で分かる。プラグイン定義リソースには利用条件を持たせない。テスト用の echo 契約では、ホストがコアと provider の非同期呼び出しを待てるように、client.get、optional-client.get、service の操作を async にする。
+- ホストランタイムは client interface、イベントの emitter interface と subscribe interface を実装し、consumer の service 取得ごとに、コアが選んだ provider の create を service context 付きで呼んで service resource を consumer に渡す。consumer の service 呼び出しは provider へ届き、コアを通らない。ホストランタイムは、実行環境が直接渡しを支持する場合は直接渡し、そうでない場合は consumer 向けの service resource を実装して provider の service resource へ転送する。イベントの型付きの呼び出しもホストランタイムが行う。型の一致は WIT のサービス契約とホストの型付きバインディング、または Component Model のリンカで確かめる。
+- ホストランタイムは、対応するサービス契約とイベント契約、それらの版をビルド時に固定する。ホストは対応する契約と版の集合を `crystarium:runtime/host` の `supported-services` と `supported-events` でコアへ示し、プラグイン作者にはホスト製品のドキュメントで示す。対応する集合にない client interface、emitter interface、subscribe interface を使うプラグインは、プラグイン定義を作るときに拒否する。サービス契約やイベント契約を追加するたびに、ホストの生成と再ビルドが必要になる。
+- コアは、consumer が get で渡した利用条件とスコープの利用条件を順序付きの層として service context に入れ、provider は service resource に保持する。provider は呼び出し時に層を読み、サービス契約の合成規則で合成する。コアは独自の合成関数を持たない。consumer は service resource のメソッドを呼ぶだけで、呼び出しのたびにコンテキスト引数を渡さない。
+- service resource は consumer の終了処理が終わるまで有効で、終了処理中の新しい取得も許す。終了処理が失敗して再開待ちの間も、service resource と provider を残す。provider は、依存する consumer がすべて停止して service resource を解放するまで停止しない。
+- service resource は consumer の外へ渡さない。provider は service context を service resource の外へ持ち出さない。
+- 設定はコアの WIT では JSON の値として渡す。設定の比較と合成はコアが行い、プラグインとの型付きの変換はホストランタイムが起動時に渡す。
+- エラーは種類と詳細を持つ共通の WIT 型で返す。サービス固有のエラーはサービス契約で定義し、呼び出し元へ直接返る。コアはサービス固有のエラーを横取りしない。
+- イベント契約は `crystarium:<name>-events` パッケージに置き、イベント `<event>` ごとに、送る側が import する emitter interface `<event>`、受け取る側が export する handler interface `<event>-handler`、ホストランタイムが実装する subscribe interface `<event>-subscribe` を置く。emitter interface の関数は `emit`、handler interface の関数は `handle`、subscribe interface は `subscription` resource と `subscribe` を持つ。受信側のプラグインは `<event>-handler` を export し、`<event>-subscribe` を呼んで購読 resource を受け取る。購読 resource はホストランタイムが実装し、プラグインが drop すると解除される。購読はプラグインの activation とイベント scope に属し、優先度は購読時に決める。
+- 一つのプラグインは同じイベントに一つの handler interface を export できる。複数の異なる handler が必要なら、プラグイン内で振り分けるか、同じプラグインを複数登録する。同じ handler に対する複数の購読は許す。イベントの方式はイベント契約の emitter interface と handler interface の型で定め、配信の順序、優先度、停止はコアが決め、ホストランタイムがコアの指示で型付きのハンドラ呼び出しを行う。waterfall はホストが作る継続 resource を使う。
+- future や stream のハンドルの取り消しと完了待ちはホストランタイムが行う。コアは停止の順序と取り消しの契機を決める。
+- プラグインは信頼しないコード、コアとホストランタイムは信頼するコードとする。プラグインの WIT import は権限の要求であり、対象には OS 機能、サービス契約、イベント契約の import を含む。ホストランタイムは、登録ごとの Component インスタンスを生成するときに、宣言された import のうち許可したものだけを提供し、許可しない import は満たさない。プラグイン定義を作るときには、ホストが対応しないサービス契約とイベント契約を拒否する。コアは、ホストが許可した契約の範囲でサービスの依存解決と提供元選択を行う。許可の判断と記録、成果物の来歴の確認はホスト製品の責任とし、Crystarium は manifest、署名、検証形式を定めない。Component の成果物の同一性は、プラグイン定義の安定した同一性で扱う。
+- ホストランタイムは、future と stream を含む資源上限と背圧を強制する。具体的な上限値と方式は製品ごとに決める。コアは停止、取り消し、完了待ちの順序と契機を扱う。
+
+### 移行と未決事項
+
+コアのターゲットは wasm だけで、sdk/、poc/wasm-plugins/、examples/、旧 MoonBit テストと旧検証ツールは削除した。コア、ホストランタイム、プラグインの WIT と、実行時、スコープ、登録、起動、Operation、設定検証、停止失敗と cleanup 失敗からの再開、宣言した構成の差分適用、ライフサイクルの任意 export（開始専用プラグインと開始処理を持たないプラグイン）、emit 方式、bail 方式、serial 方式、parallel 方式、waterfall 方式のイベント購読・配信と型付きハンドラ呼び出し、購読 resource の drop、コアの provider 選択と service context、ホストの provider create と型付き service 呼び出し、サービス契約の依存解決、provider の更新に伴う consumer の再起動、ホストによる service resource のブリッジ、プラグイン向けコンテキストの effect、子プラグイン登録、future、stream、v0.1.0 と v0.2.0 の echo 契約の橋渡し、テスト用のホストとプラグインは実装した。MoonBit の実装パッケージは internal の下に移した。テストは WIT 境界の Rust ホストで実行する。次は機能拡張を予定する。
+
+
+外部仕様書と公開ページは WIT 境界に合わせて書き直した。
+
+未決の事項は、ホストの実装言語と実行環境、対応ホストの最低バージョンである。
+
 
 ## 性能
 
-`benchmarks/lifecycle/`は、依存を一列につないだ10、50、100個のプラグインを測定する。登録、同期イベント、先頭を別の定義へ交換する操作、全体の閉鎖を分ける。定義の作成時間は登録の測定に含めない。プラグイン内で測った処理時間と、操作全体の経過時間をそれぞれ出力する。差分には、Crystariumの制御だけでなく、非同期ライブラリの待ち時間と計測自体の負荷も含む。
-
-[計測ツール](../tools/measure.mbt)は、両ターゲットで各22件の測定が重複や欠落なく揃い、メモリの測定値が正であることを確認する。ソースのハッシュ、コンパイラー、実行環境、測定日時とともにJSONへ保存する。イベント全体の時間に加えて、送信から最初の受信関数を呼ぶまでの時間を取得する。次のコマンドはCrystariumリポジトリのルートから実行する。
-
-```sh
-mise run measure _build/measurement.json
-```
-
-上のコマンドは結果を`_build/measurement.json`に保存する。比較用に記録した[測定結果と条件](../benchmarks/results/reference.json)は上書きしない。最適化を有効にしたビルドを各一回測るため、性能の上限や反復測定の平均を示す値ではない。
-
-20ミリ秒の待機を含むプラグインも測り、プラグイン内の経過時間と操作全体の経過時間を分ける。並行した複数の処理を測る場合は、計測した区間に重なりがある。その合計を全体の経過時間から引かない。
-
-各測定は操作の成功と期待する状態を確かめる。全体の閉鎖では、登録した件数すべてが`Removed`になったことも検査する。イベントも全件の成功を確かめ、失敗した場合は測定を中止する。
-
-登録・設定の更新・解除を600回繰り返し、100回ごとにメモリ量を取得する。JavaScriptではGC後のプロセスのヒープ使用量を取得する。WebAssemblyでは、確保した線形メモリの容量を取得する。後者は確保済みの空き領域を含み、生きているオブジェクトだけの使用量ではない。終了した値や登録が台帳に残らないことは、別のテストで検査する。
-
-`Engine.refresh`は、進行のたびにインスタンスと依存関係を調べる。提供元ごとの索引は持つが、再評価全体が変更箇所だけに比例する実装ではない。大きな構成で時間が増える場合は、まずこの探索とグラフの複写を計測する。数値目標は未決である。
+性能の数値目標は未決である。登録・設定変更・停止・イベントの時間とメモリは、WIT 境界のテストを拡張して測る。`Engine.refresh` は進行のたびにインスタンスと依存関係を調べる。提供元ごとの索引は持つが、再評価全体が変更箇所だけに比例する実装ではない。大きな構成で時間が増える場合は、まずこの探索とグラフの複写を計測する。
 
 ## 設定と権限
 
 設定は`Plugin[C]`の型`C`で受け取る。JSON、環境変数、秘密情報の保存方法は、ホストが決める。コアは設定や診断情報を外部へ自動送信しない。
+
+WIT の境界では、コアは設定を JSON の値としてテキストで受け取り、プラグインとの型付きの変換はホストランタイムが行う。
 
 ランタイムやハンドルを持つコードは、その対象へ変更を要求できる。通常のコンテキストでは、一回の実行が使うサービスやイベントを操作する。`CleanupContext`は終了処理用のサービス参照だけを公開し、タスクの追加やサービスの提供はできない。同じプロセスのコードを隔離する仕組みではない。
 
@@ -458,188 +560,72 @@ mise run measure _build/measurement.json
 
 ## テスト
 
-### 部品の振る舞いと公開範囲
+### Wasm Component と WIT のテスト
 
-| 場所 | 検証すること |
+WIT と Wasm Component の境界を実装したときは、次の単位を分けて確かめる。
+
+| 調べる単位 | 確かめること |
 | --- | --- |
-| `core/dependency/*_test.mbt` | キーの領域から提供元を探す。循環する依存関係を拒否する。サービスと所有する子の終了順序を守る |
-| `core/service/*_test.mbt` | 型を保って値を扱う。提供元を保持する。別の管理元から参照させない |
-| `core/lifecycle/*_test.mbt` | 中断要求と実際の終了、取得中の停止、終了関数の逆順と再試行 |
-| `core/event/*_test.mbt` | 五方式の結果、登録後の追加・解除、`next`の制限、中断の伝達 |
-| `core/identity/identifiers_wbtest.mbt` | 最後の番号まで発行でき、上限の次は発行しない |
-| `internal/policy/reconcile_wbtest.mbt` | 必須サービスの不足、利用側の終了待ち、失敗後の起動抑止 |
-| `internal/engine/*_wbtest.mbt` | キューの順序、古い完了通知の無視 |
-| `core/*/retention_wbtest.mbt` | 値、登録、インスタンス、変更の記録を繰り返し使った後の保持量 |
-| `tests/compile_fail/` | 型を取り違えたコードを拒否する。内部フィールドを隠す。終了処理やサービスの呼び出し用のコンテキストからタスクを追加させない |
+| WIT の生成 | Rust のバインディングが生成でき、Wasm Component にできる |
+| コアの WIT | 実行時の作成、登録・更新・解除、構成の差分適用、状態参照、閉鎖、起動の再試行、終了処理の再開、Operation の async の wait、イベントの購読・配信・解除、provider 選択と service context の取得 |
+| プラグイン定義 | identity、provides、requires、lifecycle、event-imports、event-exports を読み取る。同じ Component のバイト列は同じ identity、変更は別の identity にする |
+| 定義の利用終了 | コアが登録の状態変化から定義の利用数を数え、最後の登録が解除されたときに `definition-unused` でホストに通知する。テスト用ホストは通知を受けて定義とコンポーネントインスタンスを解放し、再利用時に生成し直す |
+| ホストの型付きコード | 対応するサービス契約とイベント契約、それらの版から client interface、emitter interface、subscribe interface と provider の create、handler interface の呼び出しの型付きコードを作る。対応する集合を supported-services と supported-events でコアへ示し、未対応の契約を使うプラグインを拒否する |
+| コマンドと事実 | コアの命令でホストランタイムがインスタンスを生成、結び付け、開始、停止、解放し、失敗段階と終了処理の残りを返す。ホストランタイムが提供元や順序を選ばない。service context の生成と受け渡しもコアの判断で行う |
+| リソースの所有 | プラグイン定義とアクティベーションをホストランタイムが作り、所有する。コアは登録・更新の呼び出しでプラグイン定義の借用ハンドルを受け取って読み、ハンドルを保持せず、定義の生成を指示しない。コアは定義を使う登録がなくなったことをホストに伝え、ホストが最後の利用後に定義を解放する。コアはアクティベーションのハンドルを持たず、ホストが発行する ID で開始・停止・解放を指示する。アクティベーションは一回の実行ごとに作り、終了処理の完了後にホストが解放する。登録と Operation とプラグイン向けコンテキストと service context をコアが作る。service resource は consumer が、service context は provider の service resource がハンドルを所有し、実装した側の破棄処理と解放の責任が一致する。ホストランタイムは実行環境に応じて service resource を直接渡すか、ホスト所有の service resource で包んで転送する。テスト用ホストは転送方式を使い、コアの service context の layers をホストの service context に写す |
+| プラグイン向けコンテキスト | プラグインのコンテキスト import をコアの export にリンクし、エフェクト、子プラグイン登録、終了処理を使える |
+| サービスの取得 | 必須の client interface と任意の optional-client interface を import し、get の引数で利用条件を渡して service resource または option<service> を受け取る。ホストランタイムが client interface を実装し、取得のたびにコアから service context を受け取り、コアが選んだ provider の create を service context 付きで呼ぶ。テスト用ホストは required と optional の client interface を使い、provider がないときの none と、provider が追加されたときの再起動と取得を確かめる |
+| サービス呼び出し | consumer が provider のサービスを呼ぶ。呼び出しはコアを通らない。ホストランタイムは実行環境に応じて直接渡すか転送する。consumer はコンテキスト引数を渡さない。テスト用ホストは転送用の service resource を使う |
+| サービス利用条件 | コアが client.get で渡された利用条件とスコープの利用条件を順序付きの層として service context に入れ、provider が保持して呼び出し時に契約の合成規則で合成する。テスト用ホストは二段の `scope.intercept` と client.get の利用条件を層にし、その順序を確かめる |
+| サービス資源の寿命 | client.get ごとに service resource と service context を作る。consumer の終了処理中も取得と利用ができ、終了処理の完了後に解放する。provider は consumer の解放前に止まらない。provider の create が失敗したときは service resource を作らず service context を破棄する。テスト用ホストは drop を保留し、次の activation 操作で provider の service resource を解放し、設定で create を失敗させて service context の破棄を確かめる。provider を起動したまま consumer を削除し、cleanup での service 取得を確かめる |
+| プラグインの境界 | 登録ごとの Component インスタンス、サービスの提供元の交換、起動失敗からの復元、停止後の解放、start・stop・cleanup・validate を省略したプラグイン |
+| 信頼境界と資源 | プラグインを信頼せず、コアとホストを信頼する。ホストは登録ごとの Component インスタンス生成時に、宣言された import のうち許可したものだけを渡す。対象には OS 機能、サービス契約、イベント契約を含む。コアは許可された契約の中で提供元を選ぶ。許可記録と成果物の来歴はホスト製品の責任、future と stream の資源上限と背圧はホストが強制する |
+| 設定とエラー | JSON の比較と合成、共通の WIT エラー型、サービス固有のエラーの直接返却、設定の型付き変換 |
+| イベント | `crystarium:<name>-events` パッケージの `<event>` emitter interface、`<event>-handler` handler interface、`<event>-subscribe` subscribe interface。イベント契約が方式を定め、コアが配信順序、優先度、停止、イベント scope の分離を決め、ホストランタイムがコアの指示で型付きのハンドラ呼び出しを行う |
+| イベントの登録 | プラグインは `<event>-handler` を export し、`<event>-subscribe` で購読 resource を受け取る。購読 resource はホストが実装し、drop で解除する。一つのプラグインは同じイベントに一つの handler interface を export する |
+| 非同期と取り消し | future や stream の取り消しと完了待ち、停止の順序 |
+| バージョン | ホストが対応する版の集合と互換性のない版を、起動前に拒否する |
 
-`*_test.mbt`は公開操作から、`*_wbtest.mbt`はパッケージ内の記録も使って検証する。コンパイル失敗の検査では、正しい対照コードを先にコンパイルする。失敗コードでは診断の種類・ファイル・行を照合し、別の原因による失敗を成功に数えない。
-
-### 合成の契約と拡張
-
-| テスト | 検証する契約 |
-| --- | --- |
-| `core/lifecycle/cleanup_test.mbt` | 個別の取り消し、親との競合、失敗の保持、子タスクの終了待ち |
-| `core/service/metadata_test.mbt` | 既定の結合則と、サービスが指定する単位元・合成 |
-| `tests/integration/realms_test.mbt` | 兄弟間の共有、キーごとの隔離、フォールバックの遮断、利用条件の優先順位 |
-| `tests/integration/composition_test.mbt` | 入れ子の回収、失敗時の取り消し、停止時の購読解除、再起動後の順番 |
-| `extensions/commands/composition_test.mbt` | 呼び出し元ごとの解除、異なる名前の登録順の交換、重複の拒否、再登録後の古い解除 |
-| `loader/reconcile_test.mbt`、`modules_test.mbt` | 変更なしの再適用、部分更新、直列化、復元と再試行、準備失敗時の維持 |
-
-[コマンドのテスト](../extensions/commands/composition_test.mbt)では、同じサービスに`help`と`echo`をどちらから登録しても、`help`の提供元を止めた後に`echo`を実行できることを確かめる。名前が同じ場合は、後の登録が失敗しても先に登録した処理を実行できることを確かめる。
-
-外部コードの読み込みはResolverを差し替えた検査であり、実際のES moduleや別Wasmインスタンスとの接続検証とは区別する。
-
-### コア全体の連携
-
-[tests/integration](../tests/integration/)では、公開APIから登録・交換・停止を行う。処理が通過した箇所と終了してよい時点を`Gate`で制御し、キャンセルの通知と実際の終了を分けて確かめる。完了待ちの時間切れは、`Operation.wait`自体のテストでも扱う。
-
-| テストファイル | 主な条件 |
-| --- | --- |
-| `install_test.mbt` | 提供元を後から登録する。起動完了後も常駐タスクを保持する |
-| `failed_stop_transfer_test.mbt`、`retry_pending_stop_test.mbt` | 終了の失敗を引き継ぎ、再試行した終了関数が戻るまで待つ |
-| `cancelled_task_errors_test.mbt` | 中断を表す例外と通常の例外を区別する。取得処理の失敗を保持し、イベント送信の中断を優先する |
-| `stop_ownership_test.mbt` | 別の要求が対象を引き継いでも、開始済みの停止を完了する |
-| `queued_update_test.mbt` | 待機中に定義が交換された設定更新を適用しない |
-| `cleanup_services_test.mbt` | 終了処理からサービスを連鎖して呼ぶ。呼び出し後の参照と通常の参照を無効に保つ |
-| `replace_test.mbt` | 終了処理が旧サービスを使う。失敗した交換全体を再開する |
-| `provider_changes_test.mbt` | 間接的な依存先まで待つ。近い提供元を優先する。交換先のキーを確保する |
-| `scopes_test.mbt` | スコープごとの提供元、任意依存の追加・解除、所有する子の終了順序 |
-| `overlapping_stop_test.mbt` | 起動中の解除、部分的な閉鎖、同じ要求内での失敗の分離 |
-| `recovery_overlap_test.mbt` | 複数の変更を引き継ぐ。再試行中の更新を拒否する。部分的な解除後に続行する |
-| `execution_boundaries_test.mbt` | 開始前の中断、管理元の分離、受信関数を呼ぶ直前の解除、サービス呼び出しの終了待ち |
-| `queued_provider_changes_test.mbt` | 登録順を待つ。起動できない提供元で再起動させない。間接的に切り替わる参照先まで待つ |
-| `closing_scope_test.mbt` | 閉鎖中に個別解除しても、残る終了処理を待つ |
-| `operation_origin_test.mbt` | 別のランタイムで待機制限を解除させない |
-| `concurrency_test.mbt` | 独立した要求の進行、重なる要求の順序、適用前の再検証 |
-| `shutdown_test.mbt` | 起動中断、終了処理だけの再試行、不正な完了待ちの拒否 |
-| `event_*_test.mbt`、`nested_events_test.mbt` | 送信元と受信元の停止、公開の時点、発生元を保つエラー |
-| `diagnostics_test.mbt`、`operation_results_test.mbt` | 通知からの要求、結果のコピー、時間切れ、観測エラーの分離 |
-
-### 操作順序の生成
-
-[tests/sequences](../tests/sequences/)は、サービスを使うプラグインの終了処理を待たせ、その間に届く要求の順序を変える。次の5操作を並べ替えた120通りを生成する。同じ順序が重複せず、すべての操作を一度ずつ含むことも検査する。
-
-| 操作 | 対象と動作 |
-| --- | --- |
-| 更新 | サービスを提供するプラグインの設定を変更する |
-| 登録解除 | サービスを提供するプラグインを解除する |
-| 再試行 | サービスを使うプラグインの終了処理を再試行する |
-| 閉鎖 | 両方のプラグインを含むスコープを閉じる |
-| 続行 | 待たせていた終了関数を先へ進める |
-
-最初に要求する変更は、設定の更新と定義の交換の2通りとする。さらに、終了処理が失敗する回数を0回・1回・2回に分け、合計720ケースを実行する。各ケースで指定した回数だけ失敗を起こし、再試行して終了まで進める。すべての操作や非同期処理の順序を網羅するものではなく、この5操作と構成を対象にする。
-
-| ファイル | 担当 |
-| --- | --- |
-| `orders_test.mbt` | 操作順序の生成と、重複・欠落の検査 |
-| `fixture_test.mbt` | サービスの提供元、そのサービスを使うプラグイン、独立したプラグインの登録と検証 |
-| `lifecycle_test.mbt` | 変更と失敗の条件を組み合わせ、予定したケース数の完了を確認する |
-
-期待する動作は、外から見える状態とサービスの呼び出しで検査する。終了関数が戻る前に成功を返さず、依存するプラグインが終了するまで提供元を保持する。終了処理では以前と同じ値を取得でき、独立したプラグインは同じ実行を継続する。最後に、解除した対象の終了処理が残っていないことを確かめる。
-
-時間待ちで順序を推測せず、`Gate`で終了関数が進む時点を制御する。失敗時には、最初の変更、失敗回数、操作順序を表示する。同じ入力を同じ順に生成するため、乱数の種を記録せずに再現できる。
-
-### ミューテーションテスト
-
-変異の生成とテストにはMoonBit製の[turtles](https://github.com/gpui-mbt/turtles.mbt)を使う。[mise.toml](../mise.toml)でバージョンを固定し、[turtles.toml](../turtles.toml)で実行例、ベンチマーク、試作コード、検証ツール、テストとその補助コードを変異の対象から外す。テストの実行範囲はモジュール全体のままとする。
-
-CIでは実行時間を抑えるため、JSとWasmで次の2組だけを検査する。候補は実装から生成する。次のコマンドではテストを実行せずに候補を確認できる。
-
-```sh
-mise exec -- turtles --target js --file core/identity/identifiers.mbt --operators boundary --list
-mise exec -- turtles --target js --file loader/entries.mbt --operators boolean --list
-```
-
-| 実装 | 変異 | テストで検出する違い |
-| --- | --- | --- |
-| [識別子の上限判定](../core/identity/identifiers.mbt) | `boundary`：`<`を`<=`に変える | 上限に達しても次の番号を発行してしまう |
-| [ローダーの差分判定](../loader/entries.mbt) | `boolean`：`&&`を一か所ずつ`\|\|`に変える | 設定や有効状態が変わったエントリーを変更なしと扱ってしまう |
-
-[検査ツール](../tools/mutations.mbt)は、毎回新しい出力先でJSONを受け取る。各組で候補が1件以上あり、選択した全件について今回のテストの失敗による`KILLED`が記録された場合だけ成功とする。未完了、時間切れ、ビルドできない変異、結果の再利用はいずれも成功に数えない。調査用のレポートは`_build/turtles-<target>/<operator>/report.json`に残す。
-
-検出率は選んだ範囲だけの値である。特定の関数呼び出しや配列のコピーを削除する変異は生成しない。終了待ちやロールバックなどの動作は通常の回帰テストで検査する。別の箇所を調べるときは、`--file`と`--operators`を変更して`--list`で候補を確認した後、`--list`を外して実行する。`SURVIVED`はテストが通った変異を示す。動作の違いが現れる入力を探し、必要ならテストを追加する。
-
-### 形式証明
-
-[MoonBitの形式検証機能](https://docs.moonbitlang.com/en/stable/language/verification.html)を使い、`moon prove`で本番関数の契約と、操作の取り消しに関する性質を検査する。
-
-#### 本番関数の契約
-
-次の2関数は実装に直接`proof_ensure`を付け、入力に事前条件を置かずに証明する。
-
-| 本番関数 | 証明する性質 |
-| --- | --- |
-| [next_action](../internal/policy/reconcile.mbt) | [動作の条件](../internal/policy/reconcile.mbtp)を9個の真偽値の全組み合わせで満たす。実行があり、停止要求があり、停止中でも利用側の終了待ちでもない場合に限り停止を選ぶ。実行がなく、登録済みで失敗がなく起動が許可されている場合、必須サービスが揃えば起動を選び、不足していてまだ待機中でなければ待機を選ぶ。それ以外は何もしない。 |
-| [successor](../core/identity/identifiers.mbt) | [番号の条件](../core/identity/identifiers.mbtp)をすべての`Int64`入力で満たす。上限未満では元より大きい次の整数を返し、上限では`None`を返す。 |
-
-`Engine.refresh`が引数を正しく組み立てること、非同期処理が必ず終了すること、共有カウンターへの書き戻しは証明の対象外である。実行時の連携は部品テスト、結合テスト、操作順序のテストで確認する。
-
-#### 操作の取り消し
-
-[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)のうち、操作を記録して後から取り消す部分を[履歴のモデル](../tests/context_paradigm/history.mbt)で扱う。1件の記録は操作`f`と、そのときに得た取り消し`g`の組である。状態の型も操作の件数も固定しない。
-
-| 対応箇所 | 証明すること |
-| --- | --- |
-| [定理7、11ページ](https://arxiv.org/pdf/2608.25512v1#page=11) | [track](../tests/context_paradigm/recovery.mbtp)：操作直前の状態を`x`とする。`g(f(x)) == x`なら、新しく1件を記録しても、全部取り消したときの戻り先は変わらない。ほかの状態で同じ`g`が使える必要はない。 |
-| [定理16、15ページ](https://arxiv.org/pdf/2608.25512v1#page=15) | [recover](../tests/context_paradigm/recovery.mbtp)：各記録がこの条件を満たせば、最後の1件を取り消すとその直前の状態に戻る。残った履歴に同じ手順を繰り返せば、最初の状態に戻る。 |
-| [定理43、28ページ](https://arxiv.org/pdf/2608.25512v1#page=28) | [undo_only_selectedとrecover_in_any_order](../tests/context_paradigm/independence.mbtp)：先の取り消しと、後の操作やその取り消しを入れ替えても結果が変わらないなら、どの1件を取り消しても、その1件だけを省いた状態になる。残りも同じ条件を満たすので、任意の順序で最初の状態に戻せる。 |
-
-最後の証明では、残っている履歴の末尾から数えて何件目を取り消すかを`Pick`で指定する。範囲外なら何もせず、`Finish`なら残りを逆順に取り消す。すでに記録した取り消しを使うので、別の順序でプラグインを起動し直しても同じ処理が登録されるとは仮定しない。
-
-[コマンドのモデル](../tests/context_paradigm/commands.mbtp)では、同じサービスの登録表を任意の名前で引いた結果を、空きか登録番号で表す。名前は接頭辞を付けた後のものとし、登録番号は操作ごとに固定する。空きへの登録は解除で元に戻る。名前が違えば登録と解除を入れ替えても結果は変わらない。同じ名前なら先の登録が残り、再登録で番号が変われば古い解除は効かない。
-
-本体では[終了処理を末尾に追加](../core/lifecycle/effects.mbt)し、[停止時に末尾から実行](../core/lifecycle/cleanup.mbt)する。[コマンドの解除](../extensions/commands/commands.mbt)は名前と登録番号が一致したときだけエントリーを削除する。モデルは非同期処理の競合や失敗、登録番号の採番、ハンドラーの動作、任意のプラグイン同士の独立性までは証明しない。
-
-#### 証明の実行漏れの検出
-
-[証明結果の検査](../tools/proofs.mbt)では、毎回空の出力先で証明を実行する。証明設定が外れてパッケージが省略されてもコマンドが成功することがあるため、`core/identity`、`internal/policy`、`tests/context_paradigm`の結果を個別に読む。結果がない場合、証明が0件の場合、未証明の条件が残る場合はいずれも失敗とする。
+テスト用のホストランタイムは Rust と Wasmtime、プラグインは Rust で作り、tests/ に置く。テスト用のホストは、基本プラグインの登録、更新、解除、登録ごとの Component インスタンス、設定検証、停止失敗と cleanup 失敗からの再開、echo サービス契約の provider と consumer の起動順、consumer の `client.get` による provider 選択と service context の取得、任意依存だけを持つ consumer が provider なしで起動して none を受け取り、provider の追加で再起動して service を取得する経路、provider の create、型付き service 呼び出し、二段の `scope.intercept` による利用条件の層と順序、service resource と service context の破棄、provider の create 失敗時の service context 破棄、終了処理中の service 取得、provider の更新に伴う consumer の再起動、ローダーによる宣言した構成の差分適用、設定変更の交換、設定検証と重複 ID の拒否、スナップショットと close、start・stop・cleanup・validate を export しない開始専用プラグインと、開始を export しないプラグインのライフサイクル、イベント契約のテスト用送信・受信プラグインによる型付きハンドラ呼び出し、優先度順、登録順、購読 resource の drop、activation 停止時の購読解除、イベント scope の分離、bail 方式で優先度順に呼び出して最初の stop で打ち切り、stop 値を送り手へ返すこと、serial 方式で stop 値を送り手へ返すこと、parallel 方式で成功と失敗の結果を購読順に集めること、waterfall 方式で継続と終端値を確かめること、プラグイン向けコンテキストの effect と cleanup 前の dispose、子プラグイン登録と親 activation に伴う停止、future と stream の消費と stream の drop、v0.1.0 の provider と v0.2.0 の consumer の橋渡し、コアが定義の利用終了を通知し、ホストが定義とコンポーネントインスタンスを解放して再利用時に生成し直すこと、コアがホストの対応契約集合を取得することを確かめる。製品のサンプルや SDK ではない。CI は mise の ci タスクと GitHub Actions で実行する。
 
 ### 検査の実行
 
-Crystariumリポジトリのルートから実行する。次の手順はCIと同じApple Silicon搭載のmacOS用である。初回はmiseでMoonBit、Node.js、actionlint、turtles、Z3を導入し、依存パッケージを取得する。Z3は公式の配布物から導入し、`moon prove`だけで使う。
+Crystariumリポジトリのルートから実行する。次の手順はCIと同じApple Silicon搭載のmacOS用である。初回はmiseでMoonBit、Node.js、actionlintを導入し、依存パッケージを取得する。Rust のツールチェーンと WIT ツールは rustup と cargo で導入する。
 
 ```sh
 mise install
 mise exec -- moon update
-```
-
-変異と証明だけを確認する場合は、次のコマンドを使う。
-
-```sh
-mise run mutate js
-mise run mutate wasm
-mise run prove
+rustup toolchain install 1.100.1
+rustup toolchain install 1.94.0 --target wasm32-wasip2
+cargo +1.100.1 install --locked --version 0.64.1 wit-bindgen-cli
+cargo +1.100.1 install --locked --version 1.264.0 wasm-tools
 ```
 
 CIと同じ検査をすべて実行するには、次のコマンドを使う。
 
 ```sh
-mise run ci js
-mise run ci wasm
+mise run ci
 ```
 
-[miseの`ci`タスク](../mise.toml)は、次の検査を上から順に実行し、失敗した時点で停止する。[検証ツール](../tools/)は本体と別のMoonBitモジュールとし、JSターゲットでNode.jsの標準ライブラリを使ってコマンドの実行とファイルの読み書きを行う。
+[miseの`ci`タスク](../mise.toml)は、次の検査を上から順に実行し、失敗した時点で停止する。MoonBit の整形は手で保守しているパッケージを対象にし、WIT から生成した `component/gen` と `component/interface`、生成 async-core は除く。Rust の整形はテスト用ホストとテスト用プラグインのクレートを対象にする。
 
 | 検査 | 実行するコマンドまたはファイル |
 | --- | --- |
-| MoonBitの整形 | `moon fmt --check`、`moon -C tools fmt --check` |
+| MoonBitの整形 | 手で保守しているパッケージの `moon fmt --check` |
+| Rustの整形 | テスト用ホストとテスト用プラグインの `cargo fmt --check` |
 | ワークフローの構文 | `actionlint` |
-| 検証ツールのテスト | `moon -C tools test --deny-warn`、`node --test tools/build_docs.test.js` |
-| パッケージ間の依存方向 | [architecture.mbt](../tools/architecture.mbt) |
-| 実装と型宣言の一致 | [interfaces.mbt](../tools/interfaces.mbt)が一時コピーで両モジュールの`moon info --frozen`を実行し、`pkg.generated.mbti`の一覧と内容を照合する |
-| 公開API・実行例と外部仕様書の一致、生成ページの差分 | `node tools/build_docs.js --check` |
-| 形式証明 | [proofs.mbt](../tools/proofs.mbt)。ターゲットに依存しないためJSジョブで一度だけ実行する |
-| 指定したターゲットのテスト | [test_counts.mbt](../tools/test_counts.mbt) |
-| 型の誤用を拒否すること | [compile_fail.mbt](../tools/compile_fail.mbt) |
-| 指定したターゲットのミューテーションテスト | [mutations.mbt](../tools/mutations.mbt) |
-| 時計とリビジョン更新の例 | `moon run examples/clock`、`moon run examples/reload` |
+| ドキュメントツールのテスト | `node --test tools/build_docs.test.js` |
+| 生成ページの差分 | `node tools/build_docs.js --check` |
+| WIT バインディングの再生成 | `sh tools/generate_component.sh` |
+| MoonBit の型検査 | `moon check --target wasm` |
+| WIT 境界のコンポーネントテスト | `sh tools/test_component.sh` |
 
-通常のテストでは`moon test --outline`で予定件数を取得し、完了件数と成功件数を照合する。操作順序のテストは、各テスト内でもケース数を照合する。
+`tools/test_component.sh` は、MoonBit でコアの Wasm Component を構築し、Rust のテスト用プラグインと Wasmtime のテスト用ホストをビルドして、登録、更新、解除、登録ごとの Component インスタンス、設定検証、停止・cleanup 失敗からの再開、ローダーによる構成の差分適用、emit 方式、bail 方式、serial 方式、parallel 方式、waterfall 方式のイベント型付き配送と購読解除、イベント scope の分離、プラグイン向けコンテキストの effect、子プラグイン登録、future、stream、v0.1.0 と v0.2.0 の echo 契約の橋渡し、provider 選択と service context の取得、provider create と型付き service 呼び出し、service resource と service context の破棄、provider create 失敗時の service context 破棄、終了処理中の service 取得、サービスの依存解決、provider 更新に伴う consumer の再起動、コアによる定義の利用終了通知とホストによる定義・コンポーネントインスタンスの解放と再生成、コアによる対応契約集合の取得を確かめる。Rust の単体テストでは、Component の WIT から読んだ名前と版の照合も確かめる。
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml)は、Crystariumリポジトリへのpush、プルリクエスト、手動実行で動く。macOSのApple Silicon環境でJS・Wasmを別々のジョブにし、一方の失敗でも他方の結果を取得する。ジョブの上限時間は15分とする。
+旧 MoonBit テストと、それに依存していた検証ツールは削除した。WIT 境界のテストは `tests/host` と `tests/plugins` に置く。MoonBit の生成 async-core は Component 用の import を持つため、テストは WIT 境界の Rust ホストで行う。
 
-実行環境はCrystariumの`mise.toml`で管理する。Crystal Harness直下の同名ファイルは、そのシンボリックリンクである。依存パッケージを`moon update`で取得した後、ローカルと同じ`mise run ci`にターゲットを渡す。
+[.github/workflows/ci.yml](../.github/workflows/ci.yml)は、Crystariumリポジトリへのpush、プルリクエスト、手動実行で動く。macOSのApple Silicon環境の単一ジョブで、Rust のツールチェーンと WIT ツールを用意してから、ローカルと同じ `mise run ci` を実行する。ジョブの上限時間は60分とする。
 
-依存方向の検査では、`moon tree --package --json --target <target>`で得たグラフから、本体のモジュール内で`source`を含む依存を取り出す。テスト専用の依存は除き、製品コードとテストの両方が使う依存は検査する。[検査のテスト](../tools/architecture_wbtest.mbt)で依存先の制約と対象の選び方を確かめる。
+実行環境はCrystariumの`mise.toml`で管理する。Crystal Harness直下の同名ファイルは、そのシンボリックリンクである。依存パッケージを`moon update`で取得した後、ローカルと同じ`mise run ci`を実行する。
 
-外部の通信先、ファイルシステム固有の制限、ブラウザーや別の非同期ドライバーは、組み込む環境ごとに追加で検証する。
+外部の通信先やファイルシステム固有の制限は、組み込む環境ごとに追加で検証する。

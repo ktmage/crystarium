@@ -13,10 +13,21 @@ Crystariumは、アプリケーションの機能をプラグインに分けて�
 | プラグイン | アプリケーションに追加する機能の実装。Crystariumに登録し、個別に起動・停止する | 時計を読む機能を実装した「時計プラグイン」 |
 | サービス | プラグインがほかのプラグインへ公開する関数や値 | 時計から現在時刻を取得する関数 |
 | イベント | プラグイン間で送る、出来事の通知や処理の依頼。Crystariumが受信関数を呼び出し、送られたデータを渡す | 時計が現在時刻「12:00」を通知し、画面表示が受け取る |
+| サービス契約 | サービスの提供側と利用側が共有する WIT のインターフェイス。名前、入出力、エラー、利用条件、バージョンを定める | 時計の現在時刻を返すサービスの入出力 |
+| イベント契約 | イベントの送信側と受信側が共有する WIT の契約。emitter interface、handler interface、subscribe interface、入出力、エラー、方式、バージョンを定める | 時計が現在時刻を通知するイベントの入出力 |
+| WIT | WebAssembly Component のインターフェイス定義。サービス、イベント、ライフサイクルの契約をパッケージとバージョン付きで書く | 時計サービスを `crystarium:clock@0.1.0` として定義する |
+| Wasm Component | WIT のインターフェイスを実装した Wasm のバイナリ。プラグインと Crystarium のコアの実体 | 時計プラグインの `plugin.wasm` |
+| コア | Crystarium のうち、依存解決、起動・停止の順序、サービスの対応、イベントの配信順序とモードの適用、取り消しの順序と契機を持つ Wasm Component | プラグインの登録と交換を管理する部分 |
+| プラグイン定義 | ホストランタイムが Component の WIT の import/export から作り、所有する WIT のリソース。コアは借用して読む | 時計プラグインのサービス、イベント、ライフサイクルの定義 |
+| ホスト | Crystarium のコアとプラグインの Wasm Component を読み込んで実行し、アプリケーションの設定と OS の機能を提供するプログラム。別リポジトリで作る | アプリケーションに Crystarium のコアを組み込み、プラグインと OS の機能をつなぐ |
+| ホストランタイム | ホストのうち、Component の instantiate、import のリンク、OS 機能の提供、サンドボックス、コアが指定した呼び出しの実行を担当する部分。Crystarium の判断を決めない | プラグインのサービスを提供元へリンクする |
+| プラグイン向けコンテキスト | コアがプラグインに提供する WIT の interface。エフェクト、子プラグイン登録、終了処理、非同期、取り消し、ストリームを使う。サービスはサービス契約、イベントの購読はイベント契約で扱う。ホストがプラグインの import にリンクする | プラグインから時計サービスを使う |
 
 ## なぜやるか
 
 Crystariumは、Cordisの[Context Paradigm](https://arxiv.org/pdf/2608.25512v1)をMoonBitで実現する。プラグインが行った操作を取り消せること、依存先の変化に応じて起動・停止すること、コンテキストを通して操作を組み合わせられることを目指す。API名の一致や、既存のTypeScriptプラグインをそのまま使えることは求めない。
+
+Crystarium本体はMoonBitで実装し、Wasm Componentとして公開する。プラグインを書く言語はMoonBitに限らない。プラグイン開発者は、自分の言語のツールチェーンで、WITのサービス契約を実装したWasm Componentを作る。Crystariumは言語非依存のWITインターフェイスとコアを提供し、プラグインのビルドは各言語の既存のツールチェーンに任せる。既存のTypeScriptプラグインをそのまま動かす互換層ではなく、WITの契約に沿って作ったWasm Componentを対象にする。
 
 Crystal Harnessでは、エージェントループ、モデル接続、ツール、セッションなどを組み替えて実験できるようにしたい。機能を差し替えるたびに依存関係と終了処理を個別に調整せずに済むよう、MoonBitの汎用プラグイン基盤Crystariumを開発する。Crystal Harness以外のアプリケーションにも使えるライブラリとして提供する。
 
@@ -30,7 +41,7 @@ Crystal Harnessでは、エージェントループ、モデル接続、ツー�
 | --- | --- |
 | アプリケーション開発者 | 使うプラグインを選び、アプリケーションを動かしたまま追加・交換する |
 | プラグイン開発者 | 他のプラグインが提供するサービスを使い、自分が作った機能も提供する。終了時に呼ぶ関数を登録する |
-| 実行環境を組み込む開発者 | JavaScriptやWebAssemblyで、プラグインが通信やファイル操作を行えるようにする |
+| ホストを開発する開発者 | Wasm Component を実行するホストを別リポジトリで作り、プラグインがファイルやネットワークを使えるようにする |
 
 ### Crystariumとアプリケーションの役割
 
@@ -73,6 +84,20 @@ HMR（Hot Module Replacement）は、ソースコードの編集を検知し、�
 
 </details>
 
+### Wasm Component のプラグインと WIT
+
+プラグインは、WIT のサービス契約を実装した Wasm Component として書く。プラグイン開発者は、自分の言語のツールチェーンで Component を作る。Crystarium は、コア、ホストランタイム、プラグイン、各サービスの WIT インターフェイスを公開し、言語非依存の契約を定める。プラグインのビルドは、wit-bindgen、wasm-tools、JCO、componentize-py など、各言語の既存のツールチェーンに任せる。
+
+Crystarium は、言語別の SDK、公式サンプル、プラグインの manifest、独自のビルドツールを提供しない。プラグインは WIT と Wasm Component だけで構成し、ホストランタイムは Component の WIT の import/export から、提供・利用するサービスと必要な権限を読む。
+
+ホストは Crystarium とは別のリポジトリで実装し、実装言語と実行環境は製品ごとに選ぶ。ホストランタイムは、Wasm ランタイム、OS の機能、Component の instantiate、import のリンク、サンドボックス、コアが指定した開始・停止・呼び出し・取り消しの実行を担当する。依存解決、提供元の選択、起動・停止の順序、イベントの配信順序と方式、取り消しの契機は決めない。
+
+Crystarium のコアは、依存解決、起動・停止の順序、サービスの対応、イベントの配信順序と方式の適用、取り消しの順序と契機を決める Wasm Component とする。コアはプラグイン向けのコンテキストを WIT で提供し、ホストランタイムがプラグインの import にリンクする。プラグインから見えるのは、サービス契約、イベント契約、プラグイン向けコンテキストである。
+
+ホストが複数の Wasm Component を読み込み、実行中のプラグイン交換を行う。静的に1つの Wasm 成果物へまとめる wasm-only、ネイティブホストのプラグインを混ぜる hybrid、ネイティブ実行ファイルに埋め込む native-embedded は提供しない。プラグインは登録ごとに新しい Component インスタンスを作る。
+
+テスト用の最小のホストとプラグインは、Crystarium リポジトリの `tests/` に置く。テスト用のホストランタイムは Rust と Wasmtime、プラグインは Rust で作り、製品のサンプルや SDK としては扱わない。
+
 ## 機能要件
 
 ### 可逆な操作を合成する
@@ -87,7 +112,7 @@ HMR（Hot Module Replacement）は、ソースコードの編集を検知し、�
 
 ### サービスの利用条件をコンテキストから渡す
 
-利用側が宣言するサービスごとの情報と、外側のコンテキストが指定する情報を、サービスへ渡せる。情報の合成規則はサービスの契約で定める。既定ではコンテキストの指定をプラグインの宣言より優先し、コンテキスト同士は外側から内側へ重ねる。利用側のコードを変更せず、ログの識別情報やサービスの利用範囲を変えられる。
+利用側が宣言するサービスごとの情報と、外側のコンテキストが指定する情報を、サービスへ渡せる。WIT では、利用側が service resource を取得するときに渡す。情報の合成規則はサービスの契約で定める。既定ではコンテキストの指定をプラグインの宣言より優先し、コンテキスト同士は外側から内側へ重ねる。WIT では、コアが順序付きの層として service context に渡し、サービス提供元がこの規則に従って合成する。利用側のコードを変更せず、ログの識別情報やサービスの利用範囲を変えられる。
 
 ### 宣言した構成を実行中の構成へ反映する
 
@@ -149,6 +174,8 @@ flowchart LR
 
 通知したプラグインは、選んだ呼び方に応じた実行結果とエラーを受け取れる。プラグインの停止によって実行中の処理が中止された場合は、最後まで完了した場合と区別できる。
 
+WIT では、送る側のプラグインが emitter interface を import し、受け取る側のプラグインが handler interface を export する。受け取る側はイベント契約の subscribe interface で購読し、優先度を渡す。複数の購読を同じ handler に登録できる。購読 resource を drop すると解除される。一つのプラグインは同じイベントに一つの handler interface を export できる。複数の異なる handler が必要なら、プラグイン内で振り分けるか、同じプラグインを複数登録する。イベント契約が方式を定め、ホストランタイムが型付きの呼び出しを行い、コアが配信順序、優先度、停止を決める。
+
 ### プラグインの停止と終了処理
 
 プラグインは、自分を停止するときに一緒に終了するものとして、次をCrystariumに登録できる。
@@ -188,6 +215,38 @@ flowchart LR
 
 設定変更や交換については、要求ごとに結果を調べられる。進行中なのか、完了したのか、エラーで止まったのかが分かる。停止・再起動したプラグインも確認できる。
 
+### WIT でプラグインとコアの境界を定める
+
+Crystarium は、コア、ホストランタイム、プラグイン、各サービスとイベントの WIT を `crystarium:` 名前空間で定める。コア、ホストランタイム、プラグインのパッケージは `crystarium:core`、`crystarium:runtime`、`crystarium:plugin` とする。Crystarium 自身のサービス契約は `crystarium:<service>`、イベント契約は `crystarium:<name>-events` に置き、それぞれ独立した版を持つ。サービス ID はパッケージ名と `service` interface 名、イベント ID はパッケージ名と emitter interface 名で表す。`crystarium:` 名前空間は Crystarium の契約に予約し、第三者のサービス契約とイベント契約は独自の名前空間を使う。WIT には、サービス契約、イベント契約、プラグイン向けコンテキスト、開始・停止、設定、非同期、取り消し、ストリームを含める。プラグイン向けコンテキストには、エフェクト、子プラグイン登録、終了処理を含める。
+
+各サービスの WIT には、`service` interface の `service` resource、`provider` interface、必須依存用の `client` interface、任意依存用の `optional-client` interface を置く。サービスは WIT の resource であり、consumer は `client` interface または `optional-client` interface の `get` で service resource を受け取る。consumer は `get` の引数で利用条件を渡す。必須か任意かは、プラグインの WIT import で分かる。
+
+イベント契約には、イベント `<event>` ごとに、送る側が import する emitter interface `<event>`、受け取る側が export する handler interface `<event>-handler`、ホストランタイムが実装する subscribe interface `<event>-subscribe` を置く。emitter interface は `emit`、handler interface は `handle`、subscribe interface は `subscription` resource と `subscribe` を持つ。受信側は `<event>-subscribe` の `subscribe` で購読 resource `subscription` を受け取り、購読を登録する。イベント契約のパッケージには複数のイベントを置ける。購読 resource はホストランタイムが実装し、プラグインが drop すると解除される。イベント契約が方式を定め、コアが配信順序、優先度、停止を決め、型付きの呼び出しはホストランタイムが行う。waterfall は、handler interface がホストランタイムの作る継続 resource を使う。一つのプラグインは同じイベントに一つの handler interface を export できる。複数の異なる handler が必要なら、プラグイン内で振り分けるか、同じプラグインを複数登録する。
+
+ホストランタイムは、Component の WIT の import/export からプラグイン定義リソースを作る。プラグイン定義リソースは、Component の最終的なバイト列の SHA-256 の同一性、提供するサービスの ID と版、利用するサービスの ID と版と必須か任意か、イベントの import と export、開始・停止・終了処理・設定検証のライフサイクルの有無を読める。コアは同一性の比較だけに使い、型付きの詳細を持たない。
+
+プラグインは WIT の interface を実装した Wasm Component とし、manifest を持たない。プラグインは `crystarium:core` と `crystarium:runtime` の WIT を直接 import せず、サービス契約、イベント契約、プラグイン向けコンテキストを使う。ホストランタイムは Component の WIT の import/export から、提供・利用するサービスとイベント、必要な権限を読む。Crystarium は SDK、公式サンプル、独自のビルドツールを提供しない。プラグインのビルドは既存の言語ツールチェーンに任せる。
+
+同じプラグインを別の設定で複数登録するときは、登録ごとに新しい Wasm Component のインスタンスを作る。
+
+### コアとホストの間の境界を定める
+
+Crystarium のコアは Wasm Component として公開し、WIT で次の操作をホストに提供する。実行時の作成、プラグインの登録・更新・解除、宣言した構成の差分適用、状態の参照、閉鎖、起動の再試行、終了処理の再開。Operation を作る操作は async 関数で、ホストが await してハンドルと Operation を受け取る。Operation の wait は async 関数で、完了を待つときに呼べる。待機のタイムアウトはホストが決め、コアの wait には付けない。
+
+ホストランタイムは、Component の読み込みと instantiate、import のリンク、OS 機能の提供、サンドボックス、コアが指定した呼び出しの実行を担当する。コアは、依存解決、起動・停止の順序、サービスの対応、イベントの配信順序と方式の適用、取り消しの順序と契機を決める。ホストランタイムは、コアの命令なしに提供元を選ばず、起動と停止の順序を変えない。コアはプラグインやホストの実装言語を知らない。
+
+ホストランタイムは、プラグイン定義を `crystarium:runtime` の WIT のリソースとして作り、所有する。コアは登録・更新の呼び出しで定義の借用ハンドルを受け取って読み、ハンドルを保持せず、定義の生成を指示しない。プラグイン定義は複数の登録とアクティベーションで共用し、コアが定義を使う登録がなくなったことをホストに伝え、ホストランタイムは定義を使う登録とアクティベーションがなくなった後に解放する。アクティベーションは一回の実行ごとにホストランタイムが作り、所有する。コアはハンドルを持たず、ホストが発行する ID で開始・停止・解放をホストランタイムに指示する。ホストランタイムは終了処理の完了後に解放する。コアは、登録、Operation、プラグイン向けコンテキスト、service context のリソースを作る。provider は consumer の service 取得ごとに service resource を作る。
+
+WIT のリソースでは、実装した側が破棄処理を担い、ハンドルを受け取った側が所有して解放する。service resource は provider が実装し、consumer が所有する。service context はコアが実装し、provider の service resource が所有する。プラグイン定義はホストランタイムが所有し、コアは借用して読むため、所有権はコアに移らない。アクティベーションはホストランタイムが所有し、コアはハンドルを持たない。service resource は consumer の終了処理が終わるまで有効で、終了処理中の新しい取得も許す。終了処理が失敗して再開待ちの間も、service resource と provider を残す。
+
+provider は、依存する consumer がすべて停止して service resource を解放するまで停止しない。provider を交換するときも、consumer を止めて解放してから古い provider を止める。
+
+プラグインは、service resource を取得するために client interface または optional-client interface を import する。ホストランタイムは、対応するサービス契約とイベント契約、それらの版をビルド時に固定し、既存の WIT ツールで型付きコードを作る。ホストランタイムが client interface、emitter interface、subscribe interface を実装し、provider の create と handler interface の呼び出しを用意する。consumer が利用条件を引数に `get` を呼ぶたびに、ホストランタイムはコアから service context を受け取り、コアが選んだ provider の `create` を service context 付きで呼び、service resource を consumer に渡す。consumer の service 呼び出しは provider へ届き、コアを通らない。ホストランタイムは、実行環境が provider の service resource を consumer に直接渡せる場合は直接渡し、そうでない場合は consumer 向けの service resource を実装して provider の service resource へ転送する。型の一致は WIT のサービス契約とホストの型付きバインディング、または Component Model のリンカで確かめる。
+
+サービスの利用条件は、service resource に結び付けた service context に置く。consumer は service resource を取得するときに `client.get` の引数で利用条件を渡す。コアは、consumer が渡した利用条件とスコープの利用条件を順序付きの層として service context に入れ、provider が呼び出し時にサービス契約の合成規則で合成する。consumer は service resource のメソッドを呼ぶだけで、呼び出しのたびにコンテキスト引数を渡さない。
+
+コアの WIT では設定を JSON の値として渡す。エラーは種類と詳細を持つ共通の WIT 型で返す。イベントは WIT の interface の関数として型付きで定義し、送る側が emitter interface を import、受け取る側が handler interface を export し、イベント契約の subscribe interface で購読する。サービス固有のエラーはサービス契約で定義し、呼び出し元へ直接返る。ホストは Crystarium とは別のリポジトリで実装する。
+
 ## 非機能要件
 
 ### 合成した操作の独立性
@@ -206,13 +265,9 @@ Crystariumは、Crystal Harness固有の型や処理に依存しない。ファ�
 
 たとえば、独立した二つのフォルダ監視のうち、一つがエラーで止まっても、もう一つの監視は続く。
 
-### JavaScriptとWebAssemblyへの対応
+### WebAssemblyへの対応
 
-対応するJavaScriptとWebAssemblyの実行環境では、同じ条件でプラグインを起動し、同じ順序で交換・停止できる。イベント処理が返す結果と、エラーの区別も一致する。
-
-通信、ファイルの読み書き、時間の計測などは、実行環境に合わせた処理を用意してCrystariumやプラグインから呼び出せる。実行環境を変えるために、Crystariumの依存関係の確認や起動・停止の処理を書き換える必要はない。
-
-対応する具体的な実行環境と最低バージョンは未決である。
+Crystarium のコアは Wasm だけをコンパイルターゲットにし、js と native のターゲットは提供しない。プラグインは Wasm Component として、ホストの Wasm ランタイム上で動かす。Crystarium はコアとホストの境界を WIT で定め、ホストの実装言語が変わっても、依存関係の確認、起動・停止、交換、イベント、エラーの規則が変わらないようにする。対応する具体的なホストと最低バージョンは未決である。
 
 ### エラーと未完了の処理の確認
 
@@ -233,9 +288,43 @@ Crystariumが依存関係を調べたり関数を呼び出したりする時間�
 
 許容する時間とメモリ使用量の数値目標は未決である。プラグインの数や使い方、測定結果を基に定める。
 
+### プラグイン開発者が配線を書かなくて済む
+
+プラグイン開発者は、WIT と自分の言語のツールチェーンで、サービスの中身と終了時に必要な処理を書く。通信の接続先、直列化の形式、サービスを探す処理、起動・停止の順序を書かなくてよい。Crystarium は SDK、モックのテストホスト、ビルドツールを提供しない。ホストランタイムが client interface を実装し、service resource を渡す。型の一致は WIT のサービス契約とホストの型付きバインディング、または Component Model のリンカで確かめる。設定の型付き変換はホストランタイムが行う。
+
+### 言語をまたぐ一貫性
+
+同じ WIT のサービス契約を実装した Wasm Component は、実装言語が違っても同じサービス ID で呼び出せる。Crystarium の依存関係、起動・停止、交換、イベント、エラーの規則は、WIT の境界で同じ意味を持つ。Crystarium は言語別 SDK を提供せず、ホストランタイムが client interface を実装し、型の一致は WIT のサービス契約とホストの型付きバインディング、または Component Model のリンカで確かめる。異なる言語やホストをまたぐ呼び出しでは、遅延や失敗の可能性が変わらないとは保証しない。
+
+### 必要な権限の明示
+
+プラグインの Wasm Component は信頼しないコード、コアとホストランタイムは信頼するコードとする。プラグインは、ファイル、ネットワーク、子プロセスなど、使う OS の機能を WIT の import で要求する。WIT の import には、OS 機能、サービス契約、イベント契約の import を含む。ホストランタイムは、登録ごとの Wasm Component インスタンスを生成するときに、宣言された import のうち許可したものだけを渡す。サービス契約とイベント契約の利用許可は、プラグイン定義の作成時ではなく、登録ごとのインスタンス生成時に判定する。プラグイン定義を作るときには、ホストが対応しないサービス契約とイベント契約を拒否する。コアは、ホストが許可した契約の範囲でサービスの依存解決と提供元選択を行う。許可の判断と記録、成果物の来歴の確認はホスト製品の責任とし、Crystarium は manifest、署名、検証形式を定めない。ホストの実装環境によって制限できる範囲が異なる場合は、その差を条件として示す。
+
+### 資源の上限
+
+ホストランタイムは、future と stream を含む資源上限と背圧を強制する。具体的な上限値と方式は製品ごとに決める。コアは停止、取り消し、完了待ちの順序と契機を扱う。
+
+### WIT のバージョン互換性
+
+WIT パッケージは版を持ち、ホストランタイムはプラグインを起動する前に、要求された版と提供された版を照合する。同じメジャー版を互換とし、0.x の間は同じマイナー版を互換とする。ホストランタイムは、対応するサービス契約とイベント契約、それらの版の集合を持ち、その集合の中でも、ホストがその版の型付きコードや互換アダプタを持たない場合は、プラグインを起動しない。互換性がない場合も起動しない。プラグインのビルドは Crystarium が提供しないため、ビルド時の照合はプラグイン作者とホストのツールに任せる。
+
 ## 制約と前提
 
-- 実装言語はMoonBitとする。
+- Crystarium本体の実装言語はMoonBitとする。Crystarium本体はWasm Componentとして公開し、コンパイルターゲットはWasmだけにする。jsとnativeのターゲットとexamplesは持たない。
+- Crystariumは、言語別のSDK、公式サンプル、プラグインのmanifest、独自のビルドツール、静的合成のwasm-only、hybrid、native-embeddedを提供しない。旧来のsdk/、poc/wasm-plugins/、examples/は置かない。プラグインのビルドは、各言語のコンパイラやツールチェーンに任せる。
+- プラグインはWITとWasm Componentだけで構成し、登録ごとに新しいComponentインスタンスを作る。WITには、サービス契約、イベント契約、プラグイン向けコンテキスト、開始・停止、設定、非同期、取り消し、ストリーム、コアとホストランタイムの境界を含める。プラグイン向けコンテキストには、エフェクト、子プラグイン登録、終了処理を含める。各サービスのWITには、`service` interface の `service` resource、`provider` interface、必須依存用の`client` interface、任意依存用の`optional-client` interfaceを置く。イベント契約には、`<event>` emitter interface、`<event>-handler` handler interface、`<event>-subscribe` subscribe interfaceを置く。
+- プラグインは`crystarium:core`と`crystarium:runtime`のWITを直接importせず、サービス契約、イベント契約、`crystarium:plugin`のコンテキストを使う。
+- ホストはCrystariumとは別のリポジトリで実装し、実装言語と実行環境は製品ごとに選ぶ。Crystariumはホストを提供しない。ホストランタイムは複数のWasm Componentを読み込んで実行中の交換を行い、Crystariumの判断を決めない。
+- ホストランタイムは、対応するサービス契約とイベント契約、それらの版をビルド時に固定し、既存のWITツールでclient interface、emitter interface、subscribe interfaceを実装し、providerのcreateとhandler interfaceの呼び出しを用意する型付きコードを作る。Crystariumはホスト向けの生成ツールを提供しない。ホストは、対応する集合にないサービス契約やイベント契約を使うプラグインを受け付けない。サービス契約やイベント契約を追加するたびにホストの生成と再ビルドが必要になる。
+- プラグイン定義の安定した同一性は、ホストランタイムが読み込んだ最終的なComponentのバイト列のSHA-256とする。登録ID、設定、有効・無効、ファイルパス、インスタンスIDは含めない。コアは同一性の比較だけに使う。
+- プラグイン定義リソースは、identity、provides、requires、lifecycle、event-imports、event-exportsを読み取れる。providesは提供するサービスのIDと版、requiresは利用するサービスのID、版、必須か任意か、lifecycleは開始・停止・終了処理・設定検証の有無、event-importsとevent-exportsはイベントのIDと版と方式を返す。
+- プラグインが宣言するサービスの利用条件は、consumerがservice resourceを取得するときにclient.getの引数で渡す。プラグイン定義リソースには利用条件を持たせない。コアは利用条件を順序付きの層としてservice contextに入れ、providerが契約の合成規則で合成する。
+- プラグイン定義はホストランタイムが所有するWITリソース、登録とOperationとプラグイン向けコンテキストとservice contextはコアが作るWITリソース、service resourceはproviderがconsumerのservice取得ごとに作るWITリソースとする。コアは登録・更新の呼び出しでプラグイン定義の借用ハンドルを受け取って読み、ハンドルを保持せず、定義の生成を指示しない。プラグイン定義は複数の登録とアクティベーションで共用し、コアが定義を使う登録がなくなったことをホストに伝え、ホストランタイムは最後の利用後に解放する。アクティベーションは一回の実行ごとにホストランタイムが作り、所有する。コアはハンドルを持たず、ホストが発行するIDで開始・停止・解放をホストランタイムに指示する。ホストランタイムは終了処理の完了後に解放する。ホストランタイムはclient interfaceを実装し、consumerのservice取得時にproviderのcreateを呼ぶ。consumerのservice呼び出しはproviderへ届き、コアを通らない。ホストランタイムは、実行環境に応じてservice resourceを直接渡すか、consumer向けのservice resourceを実装してproviderへ転送する。service resourceはconsumerの終了処理が終わるまで有効にし、終了処理中の取得も許す。終了処理が失敗して再開待ちの間も残す。providerは、依存するconsumerがすべて停止してservice resourceを解放するまで停止しない。
+- WITのリソースでは、実装した側が破棄処理を担い、ハンドルを受け取った側が所有して解放する。service resourceはconsumer、service contextはproviderのservice resourceがハンドルを所有する。
+- イベントは、送る側がemitter interfaceをimportし、受け取る側がhandler interfaceをexportし、イベント契約のsubscribe interfaceで購読する。イベント契約が方式を定め、コアが配信順序、優先度、停止を決める。購読resourceはホストランタイムが実装し、プラグインがdropすると解除される。購読はプラグインのactivationとイベントscopeに属し、優先度と登録順は購読時に決める。一つのプラグインは同じイベントに一つのhandler interfaceをexportできる。複数の異なるhandlerが必要なら、プラグイン内で振り分けるか、同じプラグインを複数登録する。
+- テスト用の最小のホストとプラグインはtests/に置き、RustとWasmtime、Rustのプラグインで作る。テストは WIT 境界で行い、旧 MoonBit テストは削除した。これは製品のサンプルではない。
+- コアのWITでは、設定をJSON、エラーを共通のWIT型、イベントをWITのinterfaceの関数、サービスIDをWITのパッケージ名とinterface名で表す。WITパッケージは`crystarium:`名前空間を持ち、パッケージごとに版を付ける。ホストランタイムは同じメジャー版を互換、0.xの間は同じマイナー版を互換として照合する。
+- WITの残りのinterfaceの名前とシグネチャは、テスト用の契約とテスト用ホストで定めた。WITの版が異なるinterfaceの橋渡しは、ホストが対応する版の型付きコードと互換アダプタを持つ場合に行い、テスト用ホストは v0.1.0 と v0.2.0 の echo 契約で確かめた。
 - Crystariumは独立したリポジトリで管理し、Crystal HarnessからGitサブモジュールとして参照する。
 - CordisのContext Paradigmに基づき、MoonBitの型付きキーと非同期処理を使う。既存のCrystarium APIもこの方針に合わせて見直す。
-- 対応バックエンド、実行環境の最低バージョン、配布方式、ライセンス、公開APIの互換性方針は、初回リリースの契約として別途確定する。
+- 対応するホストの実行環境と最低バージョン、ライセンス、公開APIの互換性方針は、初回リリースの契約として別途確定する。

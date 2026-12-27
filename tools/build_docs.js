@@ -340,42 +340,6 @@ function validate(output) {
   }
 }
 
-// These files are checks on the specification, never sources of page content.
-function verifyExamplesAndApi(tokens) {
-  const code = tokens.filter(t => t.type === "code");
-  for (const file of ["examples/clock/moon.pkg", "examples/clock/main.mbt", "examples/reload/main.mbt"]) {
-    const example = fs.readFileSync(path.join(ROOT, file), "utf8").trimEnd();
-    if (!code.some(t => t.text === example)) throw new Error(`外部仕様書の実行例と一致しません: ${file}`);
-  }
-
-  const declarations = code.filter(t => t.lang === "mbti").flatMap(t => t.text.split("\n"));
-  const documented = new Set(declarations);
-  if (documented.size !== declarations.length) throw new Error("API 宣言が外部仕様書内で重複しています。");
-  const readApi = pkg => fs.readFileSync(path.join(ROOT, pkg, "pkg.generated.mbti"), "utf8");
-  const rootApi = readApi(".");
-  const exports = new Map();
-  for (const [, pkg, type] of rootApi.matchAll(/^pub using @(\w+) \{type (\w+)\}/gm)) {
-    const dir = pkg === "engine" ? "internal/engine" : `core/${pkg}`;
-    if (!exports.has(dir)) exports.set(dir, new Set());
-    exports.get(dir).add(type);
-  }
-  const missing = [];
-  for (const pkg of [".", "loader", "extensions/commands", "adapters/async_driver", ...exports.keys()]) {
-    const api = pkg === "." ? rootApi : readApi(pkg);
-    for (const [signature, owner, name] of api.matchAll(/^pub (?:async )?fn(?:\[.*?\])? (?:(\w+)::)?(\w+)\(.*$/gm)) {
-      if (exports.has(pkg) && !exports.get(pkg).has(owner)) continue;
-      // Derived traits and operations requiring the non-exported dispatcher are not host/plugin APIs.
-      if (/^(?:to_repr|equal|not_equal|compare|lt|le|gt|ge|op_[gl][et]|hash|hash_combine)$/.test(name)) continue;
-      if (signature.includes("EventDispatcher")) continue;
-      const publicSignature = signature.replace(/@\w+\./g, "");
-      if (!documented.delete(publicSignature)) missing.push(publicSignature);
-    }
-  }
-  if (missing.length || documented.size) {
-    throw new Error(`外部仕様書と公開 API の差分:\n${missing.map(s => `+ ${s}`).join("\n")}\n${[...documented].map(s => `- ${s}`).join("\n")}`);
-  }
-}
-
 // Keep heading/anchor order in sync so switching languages preserves deep links.
 function structure(page) {
   return page.tokens.filter(t => t.type !== "space").map(t => {
@@ -395,7 +359,6 @@ function build(manifest, spec, translation) {
   function parse(ui, text) {
     const tokens = marked.lexer(text);
     const book = splitSpec(tokens, manifest.pages, ui);
-    verifyExamplesAndApi(tokens);
     return book;
   }
   const ja = parse(JA, spec);
