@@ -55,6 +55,7 @@ fn Engine::snapshot(self : Engine, instance : Instance) -> Snapshot {
     runtime: self.id,
     scope: instance.scope,
     instance: instance.id,
+    definition: instance.definition.definition,
     activation: activation.map(fn(a) { a.id }),
     operation: instance.latest,
     state: instance.state,

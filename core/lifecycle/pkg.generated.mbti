@@ -65,6 +65,7 @@ pub fn EffectScope::new() -> Self
 pub fn EffectScope::pending_cleanup(Self) -> Array[@identity.RegistrationId]
 pub fn EffectScope::pending_tasks(Self) -> Int32
 pub fn EffectScope::request_stop(Self) -> Unit
+pub fn EffectScope::seal(Self) -> Unit
 pub fn EffectScope::tasks(Self) -> TaskSet
 
 pub struct TaskHandle {

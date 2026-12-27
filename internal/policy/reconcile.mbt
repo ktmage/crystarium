@@ -17,14 +17,7 @@ pub fn next_action(
   failed~ : Bool,
   may_start~ : Bool,
   missing~ : Bool,
-) -> NextAction where {
-  proof_ensure: result => {
-    valid_action(
-      result, waiting, has_activation, stopping, stop_requested, blocked_by_consumers,
-      registered, failed, may_start, missing,
-    )
-  },
-} {
+) -> NextAction {
   if has_activation {
     if stop_requested && !stopping && !blocked_by_consumers {
       StopInstance

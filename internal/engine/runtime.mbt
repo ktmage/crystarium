@@ -103,7 +103,7 @@ pub fn[C] Scope::install(
 }
 
 ///|
-pub fn Scope::install_bound(
+fn Scope::install_bound(
   self : Scope,
   definition : BoundPlugin,
 ) -> (Handle, Operation) raise {

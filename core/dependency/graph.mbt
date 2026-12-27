@@ -154,15 +154,9 @@ pub fn DependencyGraph::planned_edges(
 ) -> Array[Edge] {
   let result = []
   for instance, record in self.records {
-    let resolution = resolve(
-      tree,
-      providers,
-      record.scope,
-      record.requirements,
-      fn(_, _) { true },
-    )
-    for selection in resolution.selections {
-      if selection.provider is Some(provider) {
+    // A shadow reservation only hides its fallback while it is published.
+    for requirement in record.requirements {
+      for provider in providers.candidates(tree, record.scope, requirement.key) {
         result.push({ before: instance, after: provider, })
       }
     }

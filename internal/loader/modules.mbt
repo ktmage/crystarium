@@ -37,6 +37,7 @@ pub async fn Loader::reload(
   entries : Array[ModuleEntry],
   resolver : Resolver,
 ) -> Unit {
+  let entries = entries.copy()
   self.mutex.acquire()
   defer self.mutex.release()
   guard !self.closed else { raise Closed }
@@ -58,7 +59,7 @@ pub async fn Loader::reload(
     )
   }
   self.validate(target)
-  @async.protect_from_cancel(() => self.commit(target))
+  @runtime_async.protect_from_cancel(() => self.commit(target))
   self.modules.clear()
   for key, plugin in prepared {
     self.modules[key] = plugin

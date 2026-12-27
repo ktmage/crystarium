@@ -1,15 +1,6 @@
 import {
   "ktmage/crystarium/core/identity",
-  "moonbitlang/core/async",
+  "ktmage/crystarium/component/async" @runtime_async,
 }
 
-import {
-  "ktmage/crystarium/core/identity",
-  "moonbitlang/core/async",
-} for "test"
-
-import {
-  "ktmage/crystarium/core/lifecycle",
-  "ktmage/crystarium/adapters/async_driver",
-  "ktmage/crystarium/test_support/manual_driver",
-} for "test"
+supported_targets = "wasm"

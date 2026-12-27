@@ -1,7 +1,7 @@
 ///|
 priv struct CleanupAttempt {
   mut result : Result[Unit, Error]?
-  changed : @async.Cond
+  changed : @runtime_async.CondVar
 }
 
 ///|
@@ -85,7 +85,7 @@ pub fn EffectHandle::unregister(
 
 ///|
 pub async fn EffectHandle::dispose(self : EffectHandle) -> Unit {
-  @async.protect_from_cancel(() => self.entry.dispose())
+  @runtime_async.protect_from_cancel(() => self.entry.dispose())
   self.scope.cleanups.retain(fn(entry) { entry.run is Some(_) })
 }
 
@@ -101,7 +101,7 @@ async fn CleanupEntry::dispose(self : CleanupEntry) -> Unit {
     }
   }
   guard self.run is Some(run) else { return }
-  let attempt = { result: None, changed: @async.Cond(), }
+  let attempt = { result: None, changed: @runtime_async.CondVar(), }
   self.attempt = Some(attempt)
   defer attempt.changed.broadcast()
   if self.stop is Some(stop) {
@@ -126,11 +126,7 @@ pub fn EffectScope::child(
 ) -> (EffectScope, EffectHandle) raise {
   guard !self.tasks.is_stopping() else { raise Stopping }
   let child = EffectScope::new()
-  let handle = self.record_cleanup(
-    () => child.cleanup(),
-    stop=() => child.request_stop(),
-    child~,
-  )
+  let handle = self.record_cleanup(() => child.cleanup(), child~)
   (child, handle)
 }
 
@@ -146,13 +142,44 @@ pub fn EffectScope::pending_cleanup(
 }
 
 ///|
-pub fn EffectScope::request_stop(self : EffectScope) -> Unit {
+/// Close registration throughout the group without running any callbacks.
+pub fn EffectScope::seal(self : EffectScope) -> Unit {
+  self.tasks.stopping = true
+  for entry in self.cleanups {
+    if entry.child is Some(child) {
+      child.seal()
+    }
+  }
+}
+
+///|
+fn EffectScope::withdraw(self : EffectScope) -> Unit {
   for entry in self.cleanups.copy() {
-    if entry.run is Some(_) && entry.stop is Some(stop) {
+    if entry.child is Some(child) {
+      child.withdraw()
+    }
+    if entry.stop is Some(stop) {
       stop()
     }
   }
+}
+
+///|
+fn EffectScope::cancel_tasks(self : EffectScope) -> Unit {
+  for entry in self.cleanups.copy() {
+    if entry.child is Some(child) {
+      child.cancel_tasks()
+    }
+  }
   self.tasks.cancel_all()
+}
+
+///|
+pub fn EffectScope::request_stop(self : EffectScope) -> Unit {
+  // Cancellation callbacks can synchronously re-enter any sibling or parent.
+  self.seal()
+  self.withdraw()
+  self.cancel_tasks()
 }
 
 ///|

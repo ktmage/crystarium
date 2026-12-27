@@ -105,6 +105,20 @@ pub fn[T] ActivationPort::optional_service(
 }
 
 ///|
+pub fn[T] ActivationPort::service_layers(
+  self : ActivationPort,
+  key : @service.ServiceKey[T],
+) -> Array[Json] {
+  let layers = self.instance.definition.intercepts
+    .filter(fn(entry) { entry.0 == key.id() })
+    .map(fn(entry) { entry.1 })
+  layers.append(
+    self.runtime.scopes.interceptions(self.instance.scope, key.id()),
+  )
+  layers
+}
+
+///|
 pub fn[T] CleanupContext::service(
   self : CleanupContext,
   key : @service.ServiceKey[T],
@@ -120,4 +134,17 @@ pub fn[T] CleanupContext::optional_service(
 ) -> ServiceRef[T]? raise {
   self.ensure()
   self.context.get_service(key, false, true)
+}
+
+///|
+pub fn[T] CleanupContext::service_layers(
+  self : CleanupContext,
+  key : @service.ServiceKey[T],
+) -> Array[Json] {
+  self.context.service_layers(key)
+}
+
+///|
+pub fn CleanupContext::event_scope(self : CleanupContext) -> @identity.ScopeId {
+  self.context.event_scope()
 }

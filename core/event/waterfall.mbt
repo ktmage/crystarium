@@ -49,7 +49,7 @@ async fn[I, O] run_chain(
   terminal : async (I) -> O,
   stop : DispatchStop,
 ) -> O {
-  guard !stop.requested && !@async.is_being_cancelled() else {
+  guard !stop.requested && !@runtime_async.is_being_cancelled() else {
     raise DispatchCancelled
   }
   guard index < entries.length() else { return terminal(input) }
@@ -60,8 +60,8 @@ async fn[I, O] run_chain(
   let returned = Ref(false)
   let called = Ref(false)
   let result : Ref[O?] = Ref(None)
-  @async.with_task_group(group => {
-    let next_task : Ref[@async.Task[O]?] = Ref(None)
+  @runtime_async.with_task_group(group => {
+    let next_task : Ref[@runtime_async.Task[O]?] = Ref(None)
     let next_finished = Ref(false)
     (handler.invocation.run)(
       () => {
@@ -87,11 +87,11 @@ async fn[I, O] run_chain(
             defer {
               next_finished.val = true
             }
-            match @async.handle_cancellation(() => task.wait()) {
+            match @runtime_async.handle_cancellation(() => task.wait()) {
               Some(value) => value
               None => {
                 task.cancel()
-                @async.protect_from_cancel(() => {
+                @runtime_async.protect_from_cancel(() => {
                   ignore(task.wait()) catch {
                     _ => ()
                   }
@@ -106,7 +106,7 @@ async fn[I, O] run_chain(
     )
     if next_task.val is Some(task) && !next_finished.val {
       task.cancel()
-      @async.protect_from_cancel(() => ignore(task.wait()) catch { _ => () })
+      @runtime_async.protect_from_cancel(() => ignore(task.wait()) catch { _ => () })
       raise NextNotAwaited
     }
   }) catch {
@@ -148,7 +148,7 @@ pub fn[I, O] WaterfallKey::prepare(
   async fn() {
     let stop : DispatchStop = { requested: false, cancel: None, }
     let result : Ref[O?] = Ref(None)
-    @async.with_task_group(group => {
+    @runtime_async.with_task_group(group => {
       let worker = group.spawn(
         () => run_chain(entries, 0, input, terminal, stop),
         allow_failure=true,

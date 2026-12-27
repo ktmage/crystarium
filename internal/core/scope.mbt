@@ -24,7 +24,7 @@ pub fn[C] Scope::install(
   plugin : Plugin[C],
   config : C,
 ) -> (Handle, @engine.Operation) raise {
-  let (handle, operation) = self.inner.install_bound(plugin.bind(config))
+  let (handle, operation) = self.inner.install(plugin.inner, config)
   ({ inner: handle, }, operation)
 }
 

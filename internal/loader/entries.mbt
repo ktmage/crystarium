@@ -28,6 +28,7 @@ fn Entry::equivalent(self : Entry, other : Entry) -> Bool {
 priv struct Record {
   mut entry : Entry
   mut handle : @crystarium.Handle?
+  mut stalled : Bool
 }
 
 ///|

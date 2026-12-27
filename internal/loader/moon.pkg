@@ -1,0 +1,6 @@
+import {
+  "ktmage/crystarium/internal/core" @crystarium,
+  "ktmage/crystarium/component/async" @runtime_async,
+}
+
+supported_targets = "wasm"

@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/crystarium"
+package "ktmage/crystarium/internal/core"
 
 import {
   "ktmage/crystarium/core/dependency",
@@ -20,11 +20,15 @@ pub struct Context {
   // private fields
 }
 pub async fn[T] Context::acquire(Self, async () -> T, async (T) -> Unit) -> T
+pub fn Context::activation_id(Self) -> @identity.ActivationId
 pub fn[I, O] Context::bail(Self, @event.BailKey[I, O], I) -> @event.Decision[O] raise
 pub fn Context::child_scope(Self) -> Scope raise
 pub fn Context::effect(Self, async (@engine.CleanupContext) -> Unit) -> @lifecycle.EffectHandle raise
 pub fn[I, O] Context::emit(Self, @event.EmitKey[I, O], I) -> Array[@event.Outcome[O]] raise
+pub fn Context::event_scope(Self) -> @identity.ScopeId
 pub fn[C] Context::install(Self, Plugin[C], C) -> (Handle, @engine.Operation) raise
+pub fn Context::instance_id(Self) -> @identity.InstanceId
+pub fn Context::observe_operation(Self, @engine.Operation) -> @engine.Operation raise
 pub fn[I, O] Context::on_bail(Self, @event.BailKey[I, O], (I) -> @event.Decision[O] raise, priority? : Int32) -> @event.Subscription raise
 pub fn[I, O] Context::on_emit(Self, @event.EmitKey[I, O], (I) -> O raise, priority? : Int32) -> @event.Subscription raise
 pub fn[I, O] Context::on_parallel(Self, @event.ParallelKey[I, O], async (I) -> O, priority? : Int32) -> @event.Subscription raise
@@ -37,6 +41,7 @@ pub fn[T] Context::provide_with(Self, @service.ServiceKey[T], (@engine.ServiceCo
 pub fn[T] Context::publish(Self, @service.ServiceKey[T], T) -> (Handle, @engine.Operation) raise
 pub async fn[I, O] Context::serial(Self, @event.SerialKey[I, O], I) -> @event.Decision[O]
 pub fn[T] Context::service(Self, @service.ServiceKey[T]) -> @engine.ServiceRef[T] raise
+pub fn[T] Context::service_layers(Self, @service.ServiceKey[T]) -> Array[@json.Json]
 pub fn Context::spawn(Self, async () -> Unit) -> @lifecycle.TaskHandle raise
 pub async fn[I, O] Context::waterfall(Self, @event.WaterfallKey[I, O], I, async (I) -> O) -> O
 pub async fn[T] Context::with_effect(Self, async (Self) -> T) -> (T, @lifecycle.EffectHandle)
@@ -56,7 +61,7 @@ pub struct Plugin[C] {
   // private fields
 }
 pub fn[C] Plugin::id(Self[C]) -> @identity.KeyId
-pub fn[C] Plugin::new(async (Context, C) -> Unit, provides? : Array[@identity.KeyId], requires? : Array[@dependency.Requirement], intercepts? : Array[(@identity.KeyId, @json.Json)], validate? : (C) -> Unit raise) -> Self[C]
+pub fn[C] Plugin::new(async (Context, C) -> Unit, definition? : String, provides? : Array[@identity.KeyId], requires? : Array[@dependency.Requirement], intercepts? : Array[(@identity.KeyId, @json.Json)], validate? : (C) -> Unit raise) -> Self[C]
 pub fn[C] Plugin::validate(Self[C], C) -> Unit raise
 
 pub struct Runtime {

@@ -14,7 +14,7 @@ pub fn[C] Handle::update(
   plugin : Plugin[C],
   config : C,
 ) -> @engine.Operation raise {
-  self.inner.update_bound(plugin.bind(config))
+  self.inner.update(plugin.inner, config)
 }
 
 ///|
@@ -23,7 +23,7 @@ pub fn[C] Handle::replace(
   plugin : Plugin[C],
   config : C,
 ) -> @engine.Operation raise {
-  self.inner.replace_bound(plugin.bind(config))
+  self.inner.replace(plugin.inner, config)
 }
 
 ///|

@@ -5,7 +5,7 @@ priv struct TaskRecord {
   mut requested : Bool
   mut result : Completion[Unit]?
   on_cancel : Array[() -> Unit]
-  changed : @async.Cond
+  changed : @runtime_async.CondVar
 }
 
 ///|
@@ -17,7 +17,7 @@ pub struct TaskHandle {
 pub struct TaskSet {
   priv records : Map[@identity.RegistrationId, TaskRecord]
   priv mut stopping : Bool
-  priv changed : @async.Cond
+  priv changed : @runtime_async.CondVar
 }
 
 ///|
@@ -32,7 +32,7 @@ pub extend LifecycleError with Debug::{to_repr}
 
 ///|
 pub fn TaskSet::new() -> TaskSet {
-  { records: Map([]), stopping: false, changed: @async.Cond(), }
+  { records: Map([]), stopping: false, changed: @runtime_async.CondVar(), }
 }
 
 ///|
@@ -50,7 +50,7 @@ pub fn TaskSet::spawn(
     requested: false,
     result: None,
     on_cancel: [],
-    changed: @async.Cond(),
+    changed: @runtime_async.CondVar(),
   }
   let handle = { record, }
   self.records[record.id] = record
@@ -158,10 +158,10 @@ pub async fn[T] TaskSet::run(
   let value : Ref[T?] = Ref(None)
   let task = self.spawn(driver, () => value.val = Some(body()))
   task.on_cancel(on_cancel)
-  let result = @async.handle_cancellation(() => task.wait())
+  let result = @runtime_async.handle_cancellation(() => task.wait())
   if result is None {
     task.cancel()
-    @async.protect_from_cancel(() => ignore(task.wait()))
+    @runtime_async.protect_from_cancel(() => ignore(task.wait()))
     return Cancelled
   }
   if task.cancel_requested() {

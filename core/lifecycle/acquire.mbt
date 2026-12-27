@@ -20,10 +20,10 @@ pub async fn[T] EffectScope::acquire(
       value.val = Some(acquired)
     }
   })
-  let observed = @async.handle_cancellation(() => task.wait())
+  let observed = @runtime_async.handle_cancellation(() => task.wait())
   let result = if observed is None {
     task.cancel()
-    @async.protect_from_cancel(() => task.wait())
+    @runtime_async.protect_from_cancel(() => task.wait())
   } else {
     observed.unwrap()
   }

@@ -31,15 +31,7 @@ pub async fn[T, R] ServiceRef::call(
           defer {
             open.val = false
           }
-          let layers = self.context.instance.definition.intercepts
-            .filter(fn(entry) { entry.0 == self.key.id() })
-            .map(fn(entry) { entry.1 })
-          layers.append(
-            runtime.scopes.interceptions(
-              self.context.instance.scope,
-              self.key.id(),
-            ),
-          )
+          let layers = self.context.service_layers(self.key)
           let access = @service.CallAccess::new(
             self.cleanup,
             fn() { open.val },

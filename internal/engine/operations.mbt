@@ -26,7 +26,7 @@ priv struct OperationCell {
   id : @identity.OperationId
   resumed_from : @identity.OperationId?
   mut result : OperationResult?
-  changed : @async.Cond
+  changed : @runtime_async.CondVar
 }
 
 ///|
@@ -47,7 +47,7 @@ fn Operation::new(
       id: @identity.OperationId::fresh(),
       resumed_from,
       result: None,
-      changed: @async.Cond(),
+      changed: @runtime_async.CondVar(),
     },
     managed,
   }
@@ -79,23 +79,12 @@ fn Operation::finish(self : Operation, result : OperationResult) -> Unit {
 ///|
 pub async fn Operation::wait(
   self : Operation,
-  timeout_ms? : Int32,
 ) -> OperationResult {
   guard !self.managed else { raise ReentrantOperation }
-  async fn wait_result() -> OperationResult {
-    while self.cell.result is None {
-      self.cell.changed.wait()
-    }
-    self.cell.result.unwrap().copy()
+  while self.cell.result is None {
+    self.cell.changed.wait()
   }
-  match timeout_ms {
-    None => wait_result()
-    Some(timeout) =>
-      match @async.with_timeout_opt(timeout, wait_result) {
-        Some(result) => result
-        None => raise WaitTimeout
-      }
-  }
+  self.cell.result.unwrap().copy()
 }
 
 ///|

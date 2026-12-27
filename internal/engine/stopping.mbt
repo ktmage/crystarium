@@ -35,6 +35,7 @@ fn Engine::request_stop(
 ) -> Unit {
   guard activation.normal_valid else { return }
   activation.normal_valid = false
+  activation.effects.seal()
   activation.published = false
   instance.state = Stopping
   self.services.withdraw(activation.id)

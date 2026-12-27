@@ -37,7 +37,7 @@ pub fn[I, O] ParallelKey::prepare(
   let entries = self.registry.snapshot(dispatcher.id, scope)
   async fn() {
     let result = []
-    @async.with_task_group(group => {
+    @runtime_async.with_task_group(group => {
       let tasks = entries.map(fn(entry) {
         group.spawn(() => {
           match entry.current() {

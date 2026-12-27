@@ -27,6 +27,27 @@ pub fn ActivationPort::effect(
 }
 
 ///|
+pub fn ActivationPort::instance_id(self : ActivationPort) -> @identity.InstanceId {
+  self.instance.id
+}
+
+///|
+pub fn ActivationPort::activation_id(
+  self : ActivationPort,
+) -> @identity.ActivationId {
+  self.activation.id
+}
+
+///|
+pub fn ActivationPort::observe_operation(
+  self : ActivationPort,
+  operation : Operation,
+) -> Operation raise {
+  self.ensure()
+  self.runtime.observe_operation(operation)
+}
+
+///|
 pub fn ActivationPort::spawn(
   self : ActivationPort,
   body : async () -> Unit,
@@ -71,25 +92,30 @@ pub async fn[T] ActivationPort::acquire(
 
 ///|
 pub fn ActivationPort::child_scope(self : ActivationPort) -> Scope raise {
+  self.owned_scope().0
+}
+
+///|
+fn ActivationPort::owned_scope(
+  self : ActivationPort,
+) -> (Scope, @lifecycle.EffectHandle) raise {
   self.ensure()
   let id = self.runtime.scopes.add(self.instance.scope, owner={
     instance: self.instance.id,
     activation: self.activation.id,
   })
   let scope : Scope = { runtime: self.runtime, id, managed: true, }
-  ignore(
-    self.effects.add(() => {
-      // The runtime stops owned instances before activation cleanup, so only early disposal closes them here.
-      if self.activation.normal_valid {
-        match self.runtime.observe_operation(scope.close()).wait() {
-          Succeeded(_) => ()
-          Cancelled(_, _) if !self.activation.normal_valid => ()
-          _ => raise StopFailed
-        }
+  let cleanup = self.effects.add(() => {
+    // The runtime stops owned instances before activation cleanup, so only early disposal closes them here.
+    if self.activation.normal_valid {
+      match self.runtime.observe_operation(scope.close()).wait() {
+        Succeeded(_) => ()
+        Cancelled(_, _) if !self.activation.normal_valid => ()
+        _ => raise StopFailed
       }
-    }),
-  )
-  scope
+    }
+  })
+  (scope, cleanup)
 }
 
 ///|

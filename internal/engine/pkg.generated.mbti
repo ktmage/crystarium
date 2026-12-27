@@ -39,11 +39,15 @@ pub struct ActivationPort {
   // private fields
 }
 pub async fn[T] ActivationPort::acquire(Self, async () -> T, async (T) -> Unit) -> T
+pub fn ActivationPort::activation_id(Self) -> @identity.ActivationId
 pub fn[I, O] ActivationPort::bail(Self, @event.BailKey[I, O], I) -> @event.Decision[O] raise
 pub fn ActivationPort::child_scope(Self) -> Scope raise
 pub fn ActivationPort::effect(Self, async (CleanupContext) -> Unit) -> @lifecycle.EffectHandle raise
 pub fn[I, O] ActivationPort::emit(Self, @event.EmitKey[I, O], I) -> Array[@event.Outcome[O]] raise
+pub fn ActivationPort::event_scope(Self) -> @identity.ScopeId
 pub fn[C] ActivationPort::install(Self, Plugin[C], C) -> (Handle, Operation) raise
+pub fn ActivationPort::instance_id(Self) -> @identity.InstanceId
+pub fn ActivationPort::observe_operation(Self, Operation) -> Operation raise
 pub fn[I, O] ActivationPort::on_bail(Self, @event.BailKey[I, O], (I) -> @event.Decision[O] raise, priority? : Int32) -> @event.Subscription raise
 pub fn[I, O] ActivationPort::on_emit(Self, @event.EmitKey[I, O], (I) -> O raise, priority? : Int32) -> @event.Subscription raise
 pub fn[I, O] ActivationPort::on_parallel(Self, @event.ParallelKey[I, O], async (I) -> O, priority? : Int32) -> @event.Subscription raise
@@ -56,24 +60,18 @@ pub fn[T] ActivationPort::provide_with(Self, @service.ServiceKey[T], (ServiceCon
 pub fn[T] ActivationPort::publish(Self, @service.ServiceKey[T], T) -> (Handle, Operation) raise
 pub async fn[I, O] ActivationPort::serial(Self, @event.SerialKey[I, O], I) -> @event.Decision[O]
 pub fn[T] ActivationPort::service(Self, @service.ServiceKey[T]) -> ServiceRef[T] raise
+pub fn[T] ActivationPort::service_layers(Self, @service.ServiceKey[T]) -> Array[@json.Json]
 pub fn ActivationPort::spawn(Self, async () -> Unit) -> @lifecycle.TaskHandle raise
 pub async fn[I, O] ActivationPort::waterfall(Self, @event.WaterfallKey[I, O], I, async (I) -> O) -> O
 pub async fn[T] ActivationPort::with_effect(Self, async (Self) -> T) -> (T, @lifecycle.EffectHandle)
 
-pub struct BoundPlugin {
-  identity : @identity.KeyId
-  provides : Array[@identity.KeyId]
-  requires : Array[@dependency.Requirement]
-  intercepts : Array[(@identity.KeyId, @json.Json)]
-  start : async (ActivationPort) -> Unit
-}
-pub fn BoundPlugin::new(@identity.KeyId, Array[@identity.KeyId], Array[@dependency.Requirement], Array[(@identity.KeyId, @json.Json)], async (ActivationPort) -> Unit) -> Self
-
 pub struct CleanupContext {
   // private fields
 }
+pub fn CleanupContext::event_scope(Self) -> @identity.ScopeId
 pub fn[T] CleanupContext::optional_service(Self, @service.ServiceKey[T]) -> ServiceRef[T]? raise
 pub fn[T] CleanupContext::service(Self, @service.ServiceKey[T]) -> ServiceRef[T] raise
+pub fn[T] CleanupContext::service_layers(Self, @service.ServiceKey[T]) -> Array[@json.Json]
 
 pub struct Engine {
   // private fields
@@ -112,12 +110,10 @@ pub struct Handle {
 pub fn Handle::id(Self) -> @identity.InstanceId
 pub fn Handle::remove(Self) -> Operation
 pub fn[C] Handle::replace(Self, Plugin[C], C) -> Operation raise
-pub fn Handle::replace_bound(Self, BoundPlugin) -> Operation raise
 pub fn Handle::retry(Self) -> Operation raise
 pub fn Handle::retry_stop(Self) -> Operation
 pub fn Handle::snapshot(Self) -> Snapshot
 pub fn[C] Handle::update(Self, Plugin[C], C) -> Operation raise
-pub fn Handle::update_bound(Self, BoundPlugin) -> Operation raise
 
 pub struct Observation {
   // private fields
@@ -130,7 +126,7 @@ pub struct Operation {
 pub fn Operation::id(Self) -> @identity.OperationId
 pub fn Operation::result(Self) -> OperationResult?
 pub fn Operation::resumed_from(Self) -> @identity.OperationId?
-pub async fn Operation::wait(Self, timeout_ms? : Int32) -> OperationResult
+pub async fn Operation::wait(Self) -> OperationResult
 
 #derive(@debug.Debug)
 pub(all) enum OperationResult {
@@ -156,7 +152,7 @@ pub struct Plugin[C] {
   // private fields
 }
 pub fn[C] Plugin::id(Self[C]) -> @identity.KeyId
-pub fn[C] Plugin::new(async (ActivationPort, C) -> Unit, provides? : Array[@identity.KeyId], requires? : Array[@dependency.Requirement], intercepts? : Array[(@identity.KeyId, @json.Json)], validate? : (C) -> Unit raise) -> Self[C]
+pub fn[C] Plugin::new(async (ActivationPort, C) -> Unit, definition? : String, provides? : Array[@identity.KeyId], requires? : Array[@dependency.Requirement], intercepts? : Array[(@identity.KeyId, @json.Json)], validate? : (C) -> Unit raise) -> Self[C]
 pub fn[C] Plugin::validate(Self[C], C) -> Unit raise
 
 pub struct Scope {
@@ -166,7 +162,6 @@ pub fn Scope::child(Self) -> Self raise
 pub fn Scope::close(Self) -> Operation
 pub fn Scope::id(Self) -> @identity.ScopeId
 pub fn[C] Scope::install(Self, Plugin[C], C) -> (Handle, Operation) raise
-pub fn Scope::install_bound(Self, BoundPlugin) -> (Handle, Operation) raise
 pub fn[T] Scope::intercept(Self, @service.ServiceKey[T], @json.Json) -> Self raise
 pub fn[T] Scope::isolate(Self, @service.ServiceRealm[T]) -> Self raise
 pub fn Scope::isolate_events(Self) -> Self raise
@@ -191,6 +186,7 @@ pub(all) struct Snapshot {
   runtime : @identity.RuntimeId
   scope : @identity.ScopeId
   instance : @identity.InstanceId
+  definition : String
   activation : @identity.ActivationId?
   operation : @identity.OperationId?
   state : State

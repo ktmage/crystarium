@@ -1,6 +1,7 @@
 ///|
 pub struct Plugin[C] {
   priv identity : @identity.KeyId
+  priv definition : String
   priv provides : Array[@identity.KeyId]
   priv requires : Array[@dependency.Requirement]
   priv intercepts : Array[(@identity.KeyId, Json)]
@@ -9,8 +10,9 @@ pub struct Plugin[C] {
 }
 
 ///|
-pub struct BoundPlugin {
+priv struct BoundPlugin {
   identity : @identity.KeyId
+  definition : String
   provides : Array[@identity.KeyId]
   requires : Array[@dependency.Requirement]
   intercepts : Array[(@identity.KeyId, Json)]
@@ -18,19 +20,9 @@ pub struct BoundPlugin {
 }
 
 ///|
-pub fn BoundPlugin::new(
-  identity : @identity.KeyId,
-  provides : Array[@identity.KeyId],
-  requires : Array[@dependency.Requirement],
-  intercepts : Array[(@identity.KeyId, Json)],
-  start : async (ActivationPort) -> Unit,
-) -> BoundPlugin {
-  { identity, provides, requires, intercepts, start, }
-}
-
-///|
 pub fn[C] Plugin::new(
   start : async (ActivationPort, C) -> Unit,
+  definition~ : String = "",
   provides~ : Array[@identity.KeyId] = [],
   requires~ : Array[@dependency.Requirement] = [],
   intercepts~ : Array[(@identity.KeyId, Json)] = [],
@@ -38,6 +30,7 @@ pub fn[C] Plugin::new(
 ) -> Plugin[C] {
   {
     identity: @identity.KeyId::fresh(),
+    definition,
     provides: provides.copy(),
     requires: requires.copy(),
     intercepts: intercepts.copy(),
@@ -47,7 +40,7 @@ pub fn[C] Plugin::new(
 }
 
 ///|
-fn[C] Plugin::bind(self : Plugin[C], config : C) -> BoundPlugin raise {
+pub fn[C] Plugin::validate(self : Plugin[C], config : C) -> Unit raise {
   (self.validate)(config) catch {
     error => raise InvalidConfig(error)
   }
@@ -65,11 +58,17 @@ fn[C] Plugin::bind(self : Plugin[C], config : C) -> BoundPlugin raise {
     }
     seen[requirement.key] = ()
   }
+}
+
+///|
+fn[C] Plugin::bind(self : Plugin[C], config : C) -> BoundPlugin raise {
+  self.validate(config)
   {
     identity: self.identity,
-    provides: self.provides.copy(),
-    requires: self.requires.copy(),
-    intercepts: self.intercepts.copy(),
+    definition: self.definition,
+    provides: self.provides,
+    requires: self.requires,
+    intercepts: self.intercepts,
     start: ctx => (self.start)(ctx, config),
   }
 }
@@ -96,9 +95,4 @@ fn Engine::validate_definition(
 ///|
 pub fn[C] Plugin::id(self : Plugin[C]) -> @identity.KeyId {
   self.identity
-}
-
-///|
-pub fn[C] Plugin::validate(self : Plugin[C], config : C) -> Unit raise {
-  ignore(self.bind(config))
 }

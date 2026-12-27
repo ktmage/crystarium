@@ -24,27 +24,6 @@ pub fn[C] Handle::replace(
 }
 
 ///|
-pub fn Handle::update_bound(
-  self : Handle,
-  definition : BoundPlugin,
-) -> Operation raise {
-  guard self.instance.definition.identity == definition.identity else {
-    raise ContractViolation(
-      "update requires the installed plugin definition; use replace",
-    )
-  }
-  self.request_replacement(definition, expected_definition=definition.identity)
-}
-
-///|
-pub fn Handle::replace_bound(
-  self : Handle,
-  definition : BoundPlugin,
-) -> Operation raise {
-  self.request_replacement(definition)
-}
-
-///|
 fn Handle::request_replacement(
   self : Handle,
   definition : BoundPlugin,

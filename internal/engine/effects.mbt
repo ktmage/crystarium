@@ -33,7 +33,7 @@ pub async fn[T] ActivationPort::with_effect(
 }
 
 ///|
-fn ActivationPort::event_scope(self : ActivationPort) -> @identity.ScopeId {
+pub fn ActivationPort::event_scope(self : ActivationPort) -> @identity.ScopeId {
   self.runtime.scopes.event_scope(self.instance.scope)
 }
 
@@ -59,7 +59,15 @@ pub fn[C] ActivationPort::install(
   plugin : Plugin[C],
   config : C,
 ) -> (Handle, Operation) raise {
-  self.child_scope().install(plugin, config)
+  self.ensure()
+  let definition = plugin.bind(config)
+  let (scope, cleanup) = self.owned_scope()
+  // A synchronous rejection precedes commit; no one else owns this scope.
+  errdefer {
+    self.runtime.scopes.forget(scope.id)
+    try! cleanup.unregister()
+  }
+  scope.install_bound(definition)
 }
 
 ///|

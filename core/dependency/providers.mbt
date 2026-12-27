@@ -44,12 +44,17 @@ pub fn ProviderIndex::get(
   scope : @identity.ScopeId,
   key : @identity.KeyId,
 ) -> @identity.InstanceId? {
-  for realm in tree.realms(scope, key) {
-    if self.get_realm(realm, key) is Some(provider) {
-      return Some(provider)
-    }
-  }
-  None
+  self.candidates(tree, scope, key).next()
+}
+
+///|
+fn ProviderIndex::candidates(
+  self : ProviderIndex,
+  tree : ScopeTree,
+  scope : @identity.ScopeId,
+  key : @identity.KeyId,
+) -> Iter[@identity.InstanceId] {
+  tree.realms(scope, key).iter().filter_map(realm => self.get_realm(realm, key))
 }
 
 ///|

@@ -66,6 +66,7 @@ pub(all) struct Snapshot {
   runtime : @identity.RuntimeId
   scope : @identity.ScopeId
   instance : @identity.InstanceId
+  definition : String
   activation : @identity.ActivationId?
   operation : @identity.OperationId?
   state : State

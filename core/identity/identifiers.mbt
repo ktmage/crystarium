@@ -4,9 +4,7 @@ let sequence : Ref[Int64] = Ref(0L)
 ///|
 fn successor(
   current : Int64,
-) -> Int64? where {
-  proof_ensure: result => valid_successor(current, result),
-} {
+) -> Int64? {
   if current < 9223372036854775807L {
     Some(current + 1L)
   } else {

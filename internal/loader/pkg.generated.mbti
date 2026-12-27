@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "ktmage/crystarium/loader"
+package "ktmage/crystarium/internal/loader"
 
 import {
-  "ktmage/crystarium",
+  "ktmage/crystarium/internal/core",
   "ktmage/crystarium/internal/engine",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
@@ -24,11 +24,11 @@ pub fn LoaderError::to_repr(Self) -> @debug.Repr
 // Types and methods
 pub(all) struct Entry {
   id : String
-  plugin : @crystarium.Plugin[@json.Json]
+  plugin : @core.Plugin[@json.Json]
   config : @json.Json
   enabled : Bool
 }
-pub fn Entry::new(String, @crystarium.Plugin[@json.Json], @json.Json, enabled? : Bool) -> Self
+pub fn Entry::new(String, @core.Plugin[@json.Json], @json.Json, enabled? : Bool) -> Self
 
 #derive(@debug.Debug)
 pub(all) struct EntrySnapshot {
@@ -42,7 +42,7 @@ pub struct Loader {
   // private fields
 }
 pub async fn Loader::close(Self) -> Unit
-pub fn Loader::new(@crystarium.Scope) -> Self
+pub fn Loader::new(@core.Scope) -> Self
 pub async fn Loader::reconcile(Self, Array[Entry]) -> Unit
 pub async fn Loader::reload(Self, Array[ModuleEntry], Resolver) -> Unit
 pub fn Loader::snapshots(Self) -> Array[EntrySnapshot]
@@ -66,7 +66,7 @@ pub fn ModuleRef::to_repr(Self) -> @debug.Repr
 pub struct Resolver {
   // private fields
 }
-pub fn Resolver::new(async (ModuleRef) -> @crystarium.Plugin[@json.Json]) -> Self
+pub fn Resolver::new(async (ModuleRef) -> @core.Plugin[@json.Json]) -> Self
 
 // Type aliases
 

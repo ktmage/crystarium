@@ -5,9 +5,7 @@ import {
   "ktmage/crystarium/core/service",
   "ktmage/crystarium/core/event",
   "ktmage/crystarium/internal/policy",
-  "moonbitlang/core/async",
+  "ktmage/crystarium/component/async" @runtime_async,
 }
 
-import {
-  "ktmage/crystarium/adapters/async_driver",
-} for "wbtest"
+supported_targets = "wasm"

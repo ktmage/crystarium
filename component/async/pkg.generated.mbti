@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ktmage/crystarium/component/async"
+
+import {
+  "ktmage/crystarium/component/async-core",
+}
+
+// Values
+pub async fn[X] handle_cancellation(async () -> X) -> X?
+
+pub fn is_being_cancelled() -> Bool
+
+pub async fn[X] protect_from_cancel(async () -> X) -> X nocancel
+
+pub async fn[X] with_task_group(async (@async-core.TaskGroup[X]) -> X) -> X
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @async-core {type CondVar}
+
+pub using @async-core {type Future}
+
+pub using @async-core {type Mutex}
+
+pub using @async-core {type Promise}
+
+pub using @async-core {type Semaphore}
+
+pub using @async-core {type Sink}
+
+pub using @async-core {type Stream}
+
+pub using @async-core {type Task}
+
+pub using @async-core {type TaskGroup}
+
+// Traits

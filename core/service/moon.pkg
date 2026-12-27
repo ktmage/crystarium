@@ -1,7 +1,3 @@
 import {
   "ktmage/crystarium/core/identity",
 }
-
-import {
-  "ktmage/crystarium/core/identity",
-} for "test"

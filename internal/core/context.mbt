@@ -21,6 +21,28 @@ pub fn Context::effect(
 }
 
 ///|
+pub fn Context::instance_id(self : Context) -> @identity.InstanceId {
+  self.inner.instance_id()
+}
+
+///|
+pub fn Context::activation_id(self : Context) -> @identity.ActivationId {
+  self.inner.activation_id()
+}
+
+pub fn Context::observe_operation(
+  self : Context,
+  operation : @engine.Operation,
+) -> @engine.Operation raise {
+  self.inner.observe_operation(operation)
+}
+
+///|
+pub fn Context::event_scope(self : Context) -> @identity.ScopeId {
+  self.inner.event_scope()
+}
+
+///|
 pub fn Context::spawn(
   self : Context,
   body : async () -> Unit,
@@ -155,6 +177,14 @@ pub fn[T] Context::optional_service(
 }
 
 ///|
+pub fn[T] Context::service_layers(
+  self : Context,
+  key : @service.ServiceKey[T],
+) -> Array[Json] {
+  self.inner.service_layers(key)
+}
+
+///|
 pub fn[T] Context::provide_with(
   self : Context,
   key : @service.ServiceKey[T],
@@ -177,7 +207,8 @@ pub fn[C] Context::install(
   plugin : Plugin[C],
   config : C,
 ) -> (Handle, @engine.Operation) raise {
-  self.child_scope().install(plugin, config)
+  let (handle, operation) = self.inner.install(plugin.inner, config)
+  ({ inner: handle, }, operation)
 }
 
 ///|
@@ -186,8 +217,6 @@ pub fn[T] Context::publish(
   key : @service.ServiceKey[T],
   value : T,
 ) -> (Handle, @engine.Operation) raise {
-  self.install(
-    Plugin::new((ctx, _) => ctx.provide(key, value), provides=[key.id()]),
-    (),
-  )
+  let (handle, operation) = self.inner.publish(key, value)
+  ({ inner: handle, }, operation)
 }

@@ -30,9 +30,8 @@ pub fn resolve(
   let missing = []
   for requirement in requirements {
     let mut provider = None
-    for realm in tree.realms(scope, requirement.key) {
-      if providers.get_realm(realm, requirement.key) is Some(candidate) &&
-        available(candidate, requirement.key) {
+    for candidate in providers.candidates(tree, scope, requirement.key) {
+      if available(candidate, requirement.key) {
         provider = Some(candidate)
         break
       }

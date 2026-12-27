@@ -6,3 +6,5 @@ import {
   "ktmage/crystarium/core/event",
   "ktmage/crystarium/core/identity",
 }
+
+supported_targets = "wasm"
