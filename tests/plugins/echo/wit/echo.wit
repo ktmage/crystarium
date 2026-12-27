@@ -1,0 +1,53 @@
+package test:echo@0.1.0;
+
+interface service {
+  resource service {
+    echo: async func(message: string) -> string;
+  }
+}
+
+interface provider {
+  use service.{service};
+  use crystarium:plugin/types@0.1.0.{error, service-context};
+
+  create: func(context: own<service-context>) -> result<own<service>, error>;
+}
+
+interface client {
+  use service.{service};
+  use crystarium:plugin/types@0.1.0.{error, config};
+
+  get: async func(conditions: config) -> result<own<service>, error>;
+}
+
+interface optional-client {
+  use service.{service};
+  use crystarium:plugin/types@0.1.0.{error, config};
+
+  get: async func(conditions: config) -> result<option<own<service>>, error>;
+}
+
+world provider-plugin {
+  import crystarium:plugin/context@0.1.0;
+  export crystarium:plugin/start@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+  export provider;
+  export service;
+}
+
+world consumer-plugin {
+  import crystarium:plugin/context@0.1.0;
+  import client;
+  export crystarium:plugin/start@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+}
+
+world optional-consumer-plugin {
+  import crystarium:plugin/context@0.1.0;
+  import optional-client;
+  export crystarium:plugin/start@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+}

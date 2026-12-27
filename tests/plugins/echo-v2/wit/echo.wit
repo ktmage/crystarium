@@ -1,0 +1,22 @@
+package test:echo@0.2.0;
+
+interface service {
+  resource service {
+    echo: async func(message: string, suffix: string) -> string;
+  }
+}
+
+interface client {
+  use service.{service};
+  use crystarium:plugin/types@0.1.0.{error, config};
+
+  get: async func(conditions: config) -> result<own<service>, error>;
+}
+
+world consumer-plugin {
+  import crystarium:plugin/context@0.1.0;
+  import client;
+  export crystarium:plugin/start@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+}

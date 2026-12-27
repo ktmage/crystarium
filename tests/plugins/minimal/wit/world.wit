@@ -1,0 +1,6 @@
+package crystarium:test-minimal@0.1.0;
+
+world plugin-minimal {
+  import crystarium:plugin/context@0.1.0;
+  export crystarium:plugin/start@0.1.0;
+}

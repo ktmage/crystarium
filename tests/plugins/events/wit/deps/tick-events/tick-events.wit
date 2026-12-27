@@ -1,0 +1,137 @@
+package test:tick-events@0.1.0;
+
+interface tick {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  emit: async func(value: u32) -> result<_, error>;
+}
+
+interface tick-handler {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  handle: async func(value: u32) -> result<_, error>;
+}
+
+interface tick-subscribe {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  resource subscription {}
+
+  subscribe: async func(priority: s32) -> result<own<subscription>, error>;
+}
+
+interface tick-bail {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  variant decision {
+    continue,
+    stop(u32),
+  }
+
+  emit: async func(value: u32) -> result<decision, error>;
+}
+
+interface tick-bail-handler {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  variant decision {
+    continue,
+    stop(u32),
+  }
+
+  handle: async func(value: u32) -> result<decision, error>;
+}
+
+interface tick-bail-subscribe {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  resource subscription {}
+
+  subscribe: async func(priority: s32) -> result<own<subscription>, error>;
+}
+
+interface tick-serial {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  variant decision {
+    continue,
+    stop(u32),
+  }
+
+  emit: async func(value: u32) -> result<decision, error>;
+}
+
+interface tick-serial-handler {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  variant decision {
+    continue,
+    stop(u32),
+  }
+
+  handle: async func(value: u32) -> result<decision, error>;
+}
+
+interface tick-serial-subscribe {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  resource subscription {}
+
+  subscribe: async func(priority: s32) -> result<own<subscription>, error>;
+}
+
+interface tick-parallel {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  variant outcome {
+    success(u32),
+    failed(error),
+    cancelled,
+    skipped,
+  }
+
+  emit: async func(value: u32) -> result<list<outcome>, error>;
+}
+
+interface tick-parallel-handler {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  handle: async func(value: u32) -> result<u32, error>;
+}
+
+interface tick-parallel-subscribe {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  resource subscription {}
+
+  subscribe: async func(priority: s32) -> result<own<subscription>, error>;
+}
+
+interface tick-waterfall-next {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  resource next {
+    call: async func(value: u32) -> result<u32, error>;
+  }
+}
+
+interface tick-waterfall {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  emit: async func(value: u32, terminal: u32) -> result<u32, error>;
+}
+
+interface tick-waterfall-handler {
+  use crystarium:plugin/types@0.1.0.{error};
+  use tick-waterfall-next.{next};
+
+  handle: async func(value: u32, next: own<next>) -> result<u32, error>;
+}
+
+interface tick-waterfall-subscribe {
+  use crystarium:plugin/types@0.1.0.{error};
+
+  resource subscription {}
+
+  subscribe: async func(priority: s32) -> result<own<subscription>, error>;
+}

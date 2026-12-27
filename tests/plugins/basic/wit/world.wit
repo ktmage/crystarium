@@ -1,0 +1,10 @@
+package crystarium:test-basic@0.1.0;
+
+world plugin {
+  import crystarium:plugin/context@0.1.0;
+  export crystarium:plugin/start@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+  export crystarium:plugin/validate@0.1.0;
+  export crystarium:plugin/effect@0.1.0;
+}

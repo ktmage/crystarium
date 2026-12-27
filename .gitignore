@@ -4,3 +4,13 @@
 /target/
 /tools/_build/
 /tools/.mooncakes/
+/tests/host/target/
+/tests/plugins/basic/target/
+/tests/plugins/echo/provider/target/
+/tests/plugins/echo/consumer/target/
+/tests/plugins/echo/optional-consumer/target/
+/tests/plugins/echo-v2/consumer/target/
+/tests/plugins/minimal/target/
+/tests/plugins/no-start/target/
+/tests/plugins/events/sender/target/
+/tests/plugins/events/receiver/target/

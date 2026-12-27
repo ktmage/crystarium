@@ -1,0 +1,7 @@
+package crystarium:test-no-start@0.1.0;
+
+world plugin-no-start {
+  import crystarium:plugin/context@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+}

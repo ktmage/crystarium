@@ -1,0 +1,31 @@
+package test:event-plugins@0.1.0;
+
+world sender-plugin {
+  import crystarium:plugin/context@0.1.0;
+  import test:tick-events/tick@0.1.0;
+  import test:tick-events/tick-bail@0.1.0;
+  import test:tick-events/tick-serial@0.1.0;
+  import test:tick-events/tick-parallel@0.1.0;
+  import test:tick-events/tick-waterfall@0.1.0;
+  export crystarium:plugin/start@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+}
+
+world receiver-plugin {
+  import crystarium:plugin/context@0.1.0;
+  import test:tick-events/tick-subscribe@0.1.0;
+  import test:tick-events/tick-bail-subscribe@0.1.0;
+  import test:tick-events/tick-serial-subscribe@0.1.0;
+  import test:tick-events/tick-parallel-subscribe@0.1.0;
+  import test:tick-events/tick-waterfall-subscribe@0.1.0;
+  import test:tick-events/tick-waterfall-next@0.1.0;
+  export crystarium:plugin/start@0.1.0;
+  export crystarium:plugin/stop@0.1.0;
+  export crystarium:plugin/cleanup@0.1.0;
+  export test:tick-events/tick-handler@0.1.0;
+  export test:tick-events/tick-bail-handler@0.1.0;
+  export test:tick-events/tick-serial-handler@0.1.0;
+  export test:tick-events/tick-parallel-handler@0.1.0;
+  export test:tick-events/tick-waterfall-handler@0.1.0;
+}
