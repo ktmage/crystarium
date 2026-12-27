@@ -1,3 +1,0 @@
-pub fn cleanup(context : @crystarium.CleanupContext) -> Unit raise {
-  ignore(context.spawn(() => ()))
-}

@@ -10,8 +10,8 @@ license = "MIT"
 
 keywords = [ "plugin", "dependency-injection", "events", "lifecycle" ]
 
-description = "MoonBit向けのプラグイン管理ライブラリ"
+description = "WIT と Wasm Component でプラグインを管理するコア"
 
-preferred_target = "js"
+preferred_target = "wasm"
 
-supported_targets = "+native+js+wasm"
+supported_targets = "+wasm"

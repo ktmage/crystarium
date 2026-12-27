@@ -1,3 +1,0 @@
-pub fn clear(runtime : @crystarium.Runtime) -> Unit {
-  runtime.instances.clear()
-}

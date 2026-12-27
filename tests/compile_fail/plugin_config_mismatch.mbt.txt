@@ -1,3 +1,0 @@
-pub fn install(scope : @crystarium.Scope, plugin : @crystarium.Plugin[Int]) -> Unit raise {
-  ignore(scope.install(plugin, "42"))
-}

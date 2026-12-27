@@ -1,7 +1,0 @@
-import {
-  "ktmage/crystarium",
-  "ktmage/crystarium/loader",
-  "ktmage/crystarium/adapters/async_driver",
-}
-
-pkgtype(kind: "executable")
